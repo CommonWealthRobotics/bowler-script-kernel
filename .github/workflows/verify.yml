@@ -52,6 +52,7 @@ jobs:
            sudo apt install -y wget inkscape meshlab
            wget https://github.com/FreeCAD/FreeCAD/releases/download/1.1.3/FreeCAD_1.1.3-Linux-x86_64-py311.AppImage -O freecad
            sudo mv freecad /usr/bin/
+           sudo snap install blender --classic
 
     - name: Pull a JavaFX JDK
       timeout-minutes: 30
