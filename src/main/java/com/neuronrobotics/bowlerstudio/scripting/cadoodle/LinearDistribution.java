@@ -52,6 +52,9 @@ public class LinearDistribution extends AbstractAddFrom {
 		LengthParameter rad = new LengthParameter(getDb(), getName() + "_CaDoodle_Spacing", 21.0,
 				new ArrayList<>(Arrays.asList(0.001, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 20.0, 30.0,
 						40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 1000.0)));
+		LengthParameter offset = new LengthParameter(getDb(), getName() + "_CaDoodle_X-offset", 0.0,
+				new ArrayList<>(Arrays.asList(-rad.getMM(),0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 20.0, 30.0,
+						40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 1000.0)));
 		StringParameter hexLin = new StringParameter(getDb(), getName() + "_CaDoodle_Hex/Lin", "Honeycomb",
 				new ArrayList<>(Arrays.asList("Honeycomb", "Linear")));
 		boolean hex = hexLin.getStrValue().contentEquals("Honeycomb");
@@ -64,6 +67,7 @@ public class LinearDistribution extends AbstractAddFrom {
 			x = mm;
 			y = mm;
 		}
+		x+=offset.getMM();
 		for (int z = 0; z < objectZ.getMM(); z++) {
 			for (int i = 0; i < objectX.getMM(); i++) {
 				boolean isSkipRow = i % 2 != 0 && hex;
@@ -92,7 +96,7 @@ public class LinearDistribution extends AbstractAddFrom {
 									c.setParameter(getDb(), objectY);
 									c.setParameter(getDb(), objectZ);
 									c.setParameter(getDb(), hexLin);
-
+									c.setParameter(getDb(), offset);
 								}
 								return copyPasteMoved;
 							}
