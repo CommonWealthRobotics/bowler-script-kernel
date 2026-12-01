@@ -324,7 +324,7 @@ dependencies {
 
 	//MuJoCo
 	implementation group: 'org.bytedeco', name: 'javacpp', version: '1.5.7'
-	implementation group: 'com.github.madhephaestus', name: 'mujoco-java', version:'4.0.1-pre2'
+	implementation group: 'com.github.madhephaestus', name: 'mujoco-java', version:'4.1.0-pre1'
 	//Java17 update
 	// JAXB API
 	implementation 'javax.xml.bind:jaxb-api:2.3.1'
