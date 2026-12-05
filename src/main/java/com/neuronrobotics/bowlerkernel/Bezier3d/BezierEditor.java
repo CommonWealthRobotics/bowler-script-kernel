@@ -1,57 +1,86 @@
 package com.neuronrobotics.bowlerkernel.Bezier3d;
 
+import eu.mihosoft.vrl.v3d.loft.BezierLoft;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.Future;
+import java.util.concurrent.CopyOnWriteArrayList;
+import javafx.event.EventHandler;
+import javafx.scene.input.MouseEvent;
+import java.util.Objects;
+import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
+
 import com.neuronrobotics.bowlerstudio.BowlerKernel;
-//import com.neuronrobotics.bowlerstudio.BowlerStudio
 import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
 import com.neuronrobotics.sdk.addons.kinematics.math.RotationNR;
 import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
 import javafx.application.Platform;
 import javafx.scene.transform.Affine;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.reflect.TypeToken;
 import com.neuronrobotics.bowlerstudio.scripting.ScriptingEngine;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.lang.reflect.Type;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 
-import org.apache.commons.io.FileUtils;
-import org.apache.commons.io.IOUtils;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.api.errors.InvalidRemoteException;
 import org.eclipse.jgit.api.errors.TransportException;
 
-import eu.mihosoft.vrl.v3d.*;
+import eu.mihosoft.vrl.v3d.CSG;
+import eu.mihosoft.vrl.v3d.Cylinder;
+import eu.mihosoft.vrl.v3d.Extrude;
+import eu.mihosoft.vrl.v3d.MissingManipulatorException;
+import eu.mihosoft.vrl.v3d.Plane;
+import eu.mihosoft.vrl.v3d.Polygon;
+import eu.mihosoft.vrl.v3d.Transform;
+import eu.mihosoft.vrl.v3d.Vector3d;
 import javafx.scene.shape.Line;
 
 public class BezierEditor {
-	Type TT_mapStringString = new TypeToken<HashMap<String, HashMap<String, List<Double>>>>() {
-	}.getType();
-	Gson gson = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create();
 	File cachejson;
 	TransformNR end = new TransformNR();
 	TransformNR cp1 = new TransformNR();
 	TransformNR cp2 = new TransformNR();
 	TransformNR strt = new TransformNR();
-	private ArrayList<CSG> partsInternal = null;
+	private volatile ArrayList<CSG> partsInternal = null;
 	CSG displayPart = new Cylinder(5, 0, 20, 10).toCSG().toZMax().roty(-90);
 
 	private CartesianManipulator endManip;
 	CartesianManipulator cp1Manip;
 	CartesianManipulator cp2Manip;
 	private CartesianManipulator start;
-	HashMap<String, HashMap<String, List<Double>>> database;
+	private BezierPersistence database;
 	boolean updating = false;
 	private String url;
 	private String gitfile;
-	private boolean saving;
+	public enum GeometryState {
+		UNCONFIGURED, PENDING, READY, INVALID
+	}
+	private volatile GeometryState geometryState = GeometryState.UNCONFIGURED;
+	private Polygon firstProfile, secondProfile;
+	private volatile BezierLoft prepared;
+	private volatile Throwable geometryFailure;
+	private final ExecutorService geometryWorker = Executors.newSingleThreadExecutor(r -> {
+		Thread thread = new Thread(r, "bezier-geometry");
+		thread.setDaemon(true);
+		return thread;
+	});
+	private final AtomicLong generation = new AtomicLong();
+	private volatile Future<?> geometryTask;
+	private int sectionCount;
+	private double displayThickness = BezierLoft.DEFAULT_DISPLAY_THICKNESS;
+	private final List<Runnable> refreshListeners = new CopyOnWriteArrayList<>();
+	private final ExecutorService writer = Executors.newSingleThreadExecutor(r -> {
+		Thread thread = new Thread(r, "bezier-save");
+		thread.setDaemon(true);
+		return thread;
+	});
+	private Future<?> latestSave;
+	private final Runnable startSaveListener = () -> save();
+	private final EventHandler<MouseEvent> startMoveListener = e -> update();
 	private ArrayList<BezierEditor> nextBez = new ArrayList<>();
 	private Line cp1Line = new Line();
 	private Line cp2Line = new Line();
@@ -67,51 +96,21 @@ public class BezierEditor {
 
 	public BezierEditor(File data, int numPoints) {
 		cachejson = data;
-		String jsonString = null;
-		boolean loaded = false;
-		try {
-			if (cachejson.exists()) {
-				InputStream inPut = null;
-				inPut = FileUtils.openInputStream(cachejson);
-				jsonString = IOUtils.toString(inPut);
-				database = gson.fromJson(jsonString, TT_mapStringString);
-
-				List<Double> cp1in = (List<Double>) database.get("bezier").get("control one");
-				List<Double> cp2in = (List<Double>) database.get("bezier").get("control two");
-				List<Double> ep = (List<Double>) database.get("bezier").get("end point");
-				List<Double> st = (List<Double>) database.get("bezier").get("start point");
-				end.setX(ep.get(0));
-				end.setY(ep.get(1));
-				end.setZ(ep.get(2));
-				cp1.setX(cp1in.get(0));
-				cp1.setY(cp1in.get(1));
-				cp1.setZ(cp1in.get(2));
-				cp2.setX(cp2in.get(0));
-				cp2.setY(cp2in.get(1));
-				cp2.setZ(cp2in.get(2));
-
-				strt.setX(st.get(0));
-				strt.setY(st.get(1));
-				strt.setZ(st.get(2));
-				loaded = true;
-			}
-		} catch (Throwable t) {
-			t.printStackTrace();
+		database = new BezierPersistence(data);
+		sectionCount = database.count(numPoints);
+		loadPoint("end point", end, 100, 100, 100);
+		loadPoint("control one", cp1, 50, -50, 50);
+		loadPoint("control two", cp2, 0, 50, -50);
+		loadPoint("start point", strt, 0, 0, 0);
+		if (database.has("profile first") != database.has("profile second"))
+			throw new IllegalArgumentException("Both endpoint profiles are required");
+		if (database.has("profile first")) {
+			firstProfile = database.profile("profile first");
+			secondProfile = database.profile("profile second");
 		}
-
-		if (!loaded) {
-			end.setX(100);
-			end.setY(100);;
-			end.setZ(100);
-			cp1.setX(50);
-			cp1.setY(-50);
-			cp1.setZ(50);
-			cp2.setX(0);
-			cp2.setY(50);
-			cp2.setZ(-50);
-
-			database = new HashMap<>();
-		}
+		if (database.has("display thickness"))
+			displayThickness = database.read("display thickness", 1)[0];
+		validateThickness(displayThickness);
 
 		endManip = new CartesianManipulator(end);
 		cp1Manip = new CartesianManipulator(cp1);
@@ -141,7 +140,7 @@ public class BezierEditor {
 			update();
 		});
 		ArrayList<CSG> parts = new ArrayList<>();
-		for (int i = 0; i < numPoints; i++) {
+		for (int i = 0; i < sectionCount; i++) {
 			CSG part = displayPart.clone();
 			parts.add(part);
 		}
@@ -151,7 +150,227 @@ public class BezierEditor {
 
 		cp2Line.getTransforms().addAll(endManip.manipulationMatrix, cp2LinePose);
 		update();
+	}
+
+	private void loadPoint(String key, TransformNR point, double x, double y, double z) {
+		double[] xyz = database.has(key) ? database.read(key, 3) : new double[]{x, y, z};
+		point.setX(xyz[0]);
+		point.setY(xyz[1]);
+		point.setZ(xyz[2]);
+	}
+
+	public BezierEditor(File data, int count, Polygon first, Polygon second) {
+		this(data, count);
+		setProfiles(first, second);
+	}
+
+	public synchronized void setProfiles(Polygon first, Polygon second) {
+		if (first == null || second == null)
+			throw new IllegalArgumentException("Both profiles are required");
+		if (!hasProfiles())
+			sectionCount = getNumParts();
+		firstProfile = first.clone();
+		secondProfile = second.clone();
+		update();
 		save();
+	}
+
+	public boolean hasProfiles() {
+		return firstProfile != null;
+	}
+
+	public Polygon getFirstProfile() {
+		if (!hasProfiles())
+			throw new IllegalStateException("Profiles are not configured");
+		return firstProfile.clone();
+	}
+
+	public Polygon getSecondProfile() {
+		if (!hasProfiles())
+			throw new IllegalStateException("Profiles are not configured");
+		return secondProfile.clone();
+	}
+
+	public GeometryState getGeometryState() {
+		return geometryState;
+	}
+
+	public double getArcLength() {
+		synchronized (generation) {
+			requireGeometry();
+			return prepared.getArcLength();
+		}
+	}
+
+	public Throwable getGeometryFailure() {
+		synchronized (generation) {
+			if (geometryState != GeometryState.INVALID)
+				throw new IllegalStateException("Geometry is not invalid");
+			return geometryFailure;
+		}
+	}
+
+	public int getSectionCount() {
+		return firstProfile == null ? getNumParts() : sectionCount;
+	}
+
+	public synchronized void setSectionCount(int count) {
+		if (count < 2)
+			throw new IllegalArgumentException("Section count must be >= 2");
+		sectionCount = count;
+		if (!hasProfiles()) {
+			ArrayList<CSG> parts = new ArrayList<>();
+			for (int i = 0; i < count; i++)
+				parts.add(displayPart.clone());
+			setPartsInternal(parts);
+			notifyRefresh();
+		} else
+			update();
+		save();
+	}
+
+	public double getDisplayThickness() {
+		return displayThickness;
+	}
+
+	private static void validateThickness(double value) {
+		if (!Double.isFinite(value) || value <= Plane.getEPSILON())
+			throw new IllegalArgumentException("Display thickness must exceed model resolution");
+	}
+
+	public synchronized void setDisplayThickness(double value) {
+		validateThickness(value);
+		displayThickness = value;
+		update();
+		save();
+	}
+
+	public void addRefreshListener(Runnable listener) {
+		refreshListeners.add(Objects.requireNonNull(listener));
+	}
+
+	public void removeRefreshListener(Runnable listener) {
+		refreshListeners.remove(listener);
+	}
+
+	private void notifyRefresh() {
+		for (Runnable listener : refreshListeners)
+			listener.run();
+	}
+
+	private static Vector3d point(CartesianManipulator m) {
+		return new Vector3d(m.getX(), m.getY(), m.getZ());
+	}
+
+	private void requireGeometry() {
+		if (geometryState != GeometryState.READY)
+			throw new IllegalStateException("Bezier geometry is " + geometryState, geometryFailure);
+	}
+
+	/** Manufacturing solid; preview skeleton metadata is never propagated. */
+	public CSG getLoft() throws Throwable {
+		final BezierLoft current;
+		final long version;
+		synchronized (generation) {
+			requireGeometry();
+			current = prepared;
+			version = generation.get();
+		}
+		CSG result = current.toCSG();
+		if (generation.get() != version)
+			throw new IllegalStateException("Curve changed during loft generation");
+		return result;
+	}
+
+	public CSG toCSG() throws Throwable {
+		return getLoft();
+	}
+
+	public void awaitGeometry() throws Exception {
+		Future<?> task = geometryTask;
+		if (task != null)
+			task.get();
+	}
+
+	private void refreshGeometry() {
+		final long version;
+		synchronized (generation) {
+			version = generation.incrementAndGet();
+			prepared = null;
+			geometryFailure = null;
+			geometryState = GeometryState.PENDING;
+		}
+		final Polygon first = firstProfile.clone(), second = secondProfile.clone();
+		final Vector3d p0 = point(start), p1 = point(cp1Manip), p2 = point(cp2Manip), p3 = point(endManip);
+		final int count = sectionCount;
+		final double thickness = displayThickness;
+		hidePreview(version);
+		geometryTask = geometryWorker.submit(() -> {
+			if (generation.get() != version)
+				return;
+			try {
+				final BezierLoft result = BezierLoft.prepare(first, second, p0, p1, p2, p3, count, thickness);
+				synchronized (generation) {
+					if (generation.get() != version)
+						return;
+					prepared = result;
+					geometryFailure = null;
+					geometryState = GeometryState.READY;
+				}
+				Platform.runLater(() -> {
+					if (applyPreparedGeometry(result, version))
+						notifyRefresh();
+				});
+			} catch (Throwable failure) {
+				synchronized (generation) {
+					if (generation.get() != version)
+						return;
+					geometryFailure = failure;
+					prepared = null;
+					geometryState = GeometryState.INVALID;
+				}
+				Platform.runLater(() -> {
+					if (generation.get() == version)
+						notifyRefresh();
+				});
+			}
+		});
+	}
+
+	private synchronized boolean applyPreparedGeometry(BezierLoft result, long version) {
+		if (generation.get() != version)
+			return false;
+		List<CSG> sections = result.getDisplaySections();
+		List<Transform> frames = result.getTransforms();
+		if (partsInternal.size() != sections.size())
+			installParts(new ArrayList<>(sections));
+		try {
+			for (int i = 0; i < sections.size(); i++) {
+				CSG target = partsInternal.get(i), section = sections.get(i);
+				target.setVertices(section.getVertices().clone());
+				target.setTriangles(section.getTriangles().clone());
+				target.setVolume(section.getVolume());
+				target.setSurfaceArea(section.getSurfaceArea());
+				TransformFactory.nrToAffine(TransformFactory.csgToNR(frames.get(i)), target.getManipulator());
+				if (target.getCurrentMeshView() != null) {
+					target.getCurrentMeshView().setMesh(target.newMesh().getMesh());
+					target.getCurrentMeshView().setVisible(true);
+				}
+			}
+		} catch (Exception e) {
+			throw new IllegalStateException("Cannot refresh section mesh", e);
+		}
+		return true;
+	}
+
+	private void hidePreview(long version) {
+		final ArrayList<CSG> targets = new ArrayList<>(partsInternal);
+		Platform.runLater(() -> {
+			if (generation.get() != version)
+				return;
+			for (CSG target : targets)
+				target.getMesh().setVisible(false);
+		});
 	}
 
 	public ArrayList<CSG> getCSG() {
@@ -176,48 +395,53 @@ public class BezierEditor {
 		return back;
 	}
 
-	public void update() {
+	public synchronized void update() {
 		if (updating) {
 			return;
 		}
 		updating = true;
-		ArrayList<Transform> transforms = transforms();
-		for (int i = 0; i < getNumParts(); i++) {
-			TransformNR nr = TransformFactory.csgToNR(transforms.get(i));
-			Affine partsGetGetManipulator;
-			try {
-				partsGetGetManipulator = getPartsInternal().get(i).getManipulator();
-				BowlerKernel.runLater(() -> {
-					TransformFactory.nrToAffine(nr, partsGetGetManipulator);
-				});
-			} catch (MissingManipulatorException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
+		try {
+			if (firstProfile != null)
+				refreshGeometry();
+			ArrayList<Transform> transforms = firstProfile != null ? new ArrayList<>() : transforms();
+			for (int i = 0; i < transforms.size(); i++) {
+				TransformNR nr = TransformFactory.csgToNR(transforms.get(i));
+				Affine partsGetGetManipulator;
+				try {
+					partsGetGetManipulator = getPartsInternal().get(i).getManipulator();
+					BowlerKernel.runLater(() -> {
+						TransformFactory.nrToAffine(nr, partsGetGetManipulator);
+					});
+				} catch (MissingManipulatorException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				}
+
 			}
 
+			updateLines(start, cp1Manip, cp1Line, cp1LinePose);
+
+			TransformNR endVector = updateLines(endManip, cp2Manip, cp2Line, cp2LinePose);
+			if (!endManip.isMoving())
+				for (BezierEditor b : nextBez) {
+					CartesianManipulator m = b.cp1Manip;
+					CartesianManipulator p = endManip;
+
+					double cp1XDiff = m.getX() - p.getX();
+					double cp1Ydiff = m.getY() - p.getY();
+					double cp1ZDiff = m.getZ() - p.getZ();
+					double distCP1 = Math.sqrt(Math.pow(cp1XDiff, 2) + Math.pow(cp1Ydiff, 2) + Math.pow(cp1ZDiff, 2));
+					TransformNR vect = endVector.times(new TransformNR(0, distCP1, 0, new RotationNR()));
+					double newX = vect.getX() + p.getX();
+					double newY = vect.getY() + p.getY();
+					double newZ = vect.getZ() + p.getZ();
+					m.set(newX, newY, newZ);
+
+				}
+
+		} finally {
+			updating = false;
 		}
-
-		updateLines(start, cp1Manip, cp1Line, cp1LinePose);
-
-		TransformNR endVector = updateLines(endManip, cp2Manip, cp2Line, cp2LinePose);
-		if (!endManip.isMoving())
-			for (BezierEditor b : nextBez) {
-				CartesianManipulator m = b.cp1Manip;
-				CartesianManipulator p = endManip;
-
-				double cp1XDiff = m.getX() - p.getX();
-				double cp1Ydiff = m.getY() - p.getY();
-				double cp1ZDiff = m.getZ() - p.getZ();
-				double distCP1 = Math.sqrt(Math.pow(cp1XDiff, 2) + Math.pow(cp1Ydiff, 2) + Math.pow(cp1ZDiff, 2));
-				TransformNR vect = endVector.times(new TransformNR(0, distCP1, 0, new RotationNR()));
-				double newX = vect.getX() + p.getX();
-				double newY = vect.getY() + p.getY();
-				double newZ = vect.getZ() + p.getZ();
-				m.set(newX, newY, newZ);
-
-			}
-
-		updating = false;
 	}
 
 	private TransformNR updateLines(CartesianManipulator m, CartesianManipulator p, Line l, Affine poseAF) {
@@ -287,7 +511,13 @@ public class BezierEditor {
 		this.setEnd(point.x, point.y, point.z);
 	}
 
-	public ArrayList<Transform> transforms() {
+	public synchronized ArrayList<Transform> transforms() {
+		if (firstProfile != null) {
+			synchronized (generation) {
+				requireGeometry();
+				return new ArrayList<>(prepared.getTransforms());
+			}
+		}
 		ArrayList<Transform> tf = Extrude.bezierToTransforms(
 				new Vector3d(cp1Manip.getX() - getStartManip().getX(), cp1Manip.getY() - getStartManip().getY(),
 						cp1Manip.getZ() - getStartManip().getZ()), // Control point one
@@ -309,58 +539,65 @@ public class BezierEditor {
 		return getPartsInternal().size();
 	}
 
-	public void save() {
-		if (saving)
-			return;
-		saving = true;
-		database.clear();
-		HashMap<String, List<Double>> bezData = new HashMap<>();
-
-		bezData.put("control one", Arrays.asList(cp1Manip.getX(), cp1Manip.getY(), cp1Manip.getZ()));
-		bezData.put("control two", Arrays.asList(cp2Manip.getX(), cp2Manip.getY(), cp2Manip.getZ()));
-		bezData.put("end point", Arrays.asList(getEndManip().getX(), getEndManip().getY(), getEndManip().getZ()));
-		bezData.put("start point",
-				Arrays.asList(getStartManip().getX(), getStartManip().getY(), getStartManip().getZ()));
-		bezData.put("number of points", Arrays.asList((double) getNumParts()));
-		database.put("bezier", bezData);
-
-		new Thread(() -> {
-			com.neuronrobotics.sdk.common.Log.error("Saving to file " + cachejson.getAbsolutePath());
-			String writeOut = gson.toJson(database, TT_mapStringString);
-			if (url != null) {
-				try {
-					ScriptingEngine.pushCodeToGit(url, ScriptingEngine.getFullBranch(url), gitfile, writeOut,
+	public synchronized void save() {
+		database.put("control one", cp1Manip.getX(), cp1Manip.getY(), cp1Manip.getZ());
+		database.put("control two", cp2Manip.getX(), cp2Manip.getY(), cp2Manip.getZ());
+		database.put("end point", endManip.getX(), endManip.getY(), endManip.getZ());
+		database.put("start point", start.getX(), start.getY(), start.getZ());
+		database.put("number of points", firstProfile == null ? getNumParts() : sectionCount);
+		database.put("display thickness", displayThickness);
+		if (firstProfile != null) {
+			database.profile("profile first", firstProfile);
+			database.profile("profile second", secondProfile);
+		} else {
+			database.remove("profile first");
+			database.remove("profile second");
+		}
+		final String snapshot = database.snapshot();
+		final String saveUrl = url, savePath = gitfile;
+		latestSave = writer.submit(() -> {
+			try {
+				if (saveUrl != null) {
+					ScriptingEngine.pushCodeToGit(saveUrl, ScriptingEngine.getFullBranch(saveUrl), savePath, snapshot,
 							"Saving Bezier");
-				} catch (Exception e) {
-					// Auto-generated catch block
-					e.printStackTrace();
+				} else {
+					File parent = cachejson.getAbsoluteFile().getParentFile();
+					Files.createDirectories(parent.toPath());
+					Files.write(cachejson.toPath(), snapshot.getBytes(StandardCharsets.UTF_8));
 				}
-			} else {
-				if (!cachejson.exists())
-					try {
-						cachejson.createNewFile();
-					} catch (IOException e) {
-						// Auto-generated catch block
-						e.printStackTrace();
-					}
-				OutputStream out = null;
-				try {
-					out = FileUtils.openOutputStream(cachejson, false);
-					IOUtils.write(writeOut, out);
-					out.close(); // don't swallow close Exception if copy
-					// completes
-					// normally
-				} catch (IOException e) {
-					// Auto-generated catch block
-					e.printStackTrace();
-				} finally {
-					IOUtils.closeQuietly(out);
-				}
+			} catch (Exception e) {
+				IllegalStateException failure = new IllegalStateException("Cannot save Bezier", e);
+				failure.printStackTrace();
+				throw failure;
 			}
-			saving = false;
-		}).start();
+		});
 		for (BezierEditor b : nextBez)
 			b.save();
+	}
+
+	public void awaitSaves() throws Exception {
+		Future<?> pending;
+		synchronized (this) {
+			pending = latestSave;
+		}
+		if (pending != null)
+			pending.get();
+	}
+
+	public synchronized Vector3d getStartPoint() {
+		return new Vector3d(start.getX(), start.getY(), start.getZ());
+	}
+
+	public synchronized Vector3d getControlOne() {
+		return new Vector3d(cp1Manip.getX(), cp1Manip.getY(), cp1Manip.getZ());
+	}
+
+	public synchronized Vector3d getControlTwo() {
+		return new Vector3d(cp2Manip.getX(), cp2Manip.getY(), cp2Manip.getZ());
+	}
+
+	public synchronized Vector3d getEndPoint() {
+		return new Vector3d(endManip.getX(), endManip.getY(), endManip.getZ());
 	}
 
 	public CartesianManipulator getEndManip() {
@@ -374,38 +611,48 @@ public class BezierEditor {
 		return start;
 	}
 
-	public void setStartManip(CartesianManipulator start) {
-		if (this.start != null)
-			this.start.clearListeners();
+	public synchronized void setStartManip(CartesianManipulator start) {
+		if (this.start != null) {
+			this.start.removeSaveListener(startSaveListener);
+			this.start.removeEventListener(startMoveListener);
+			this.start.removeDependant(cp1Manip);
+		}
 		this.start = start;
-		start.addSaveListener(() -> {
-			save();
-		});
-		start.addEventListener(e -> {
-			update();
-		});
+		start.addSaveListener(startSaveListener);
+		start.addEventListener(startMoveListener);
 		start.addDependant(cp1Manip);
-		cp1Line.getTransforms().clear();
-		cp1Line.getTransforms().addAll(start.manipulationMatrix, cp1LinePose);
+		Platform.runLater(() -> {
+			synchronized (BezierEditor.this) {
+				if (this.start != start)
+					return;
+				cp1Line.getTransforms().clear();
+				cp1Line.getTransforms().addAll(start.manipulationMatrix, cp1LinePose);
+			}
+		});
 
 	}
 
-	public void addBezierToTheEnd(BezierEditor b) {
+	public synchronized void addBezierToTheEnd(BezierEditor b) {
 		nextBez.add(b);
 		b.setStartManip(endManip);
+		b.update();
 	}
 
 	public ArrayList<CSG> getPartsInternal() {
 		return partsInternal;
 	}
 
-	public void setPartsInternal(ArrayList<CSG> partsInternal) {
+	public synchronized void setPartsInternal(ArrayList<CSG> partsInternal) {
+		installParts(partsInternal);
+		update();
+	}
+
+	private void installParts(ArrayList<CSG> partsInternal) {
 		this.partsInternal = partsInternal;
 		for (int i = 0; i < partsInternal.size(); i++) {
 			partsInternal.get(i).setManipulator(new Affine());
 			partsInternal.get(i).setMfg(incoming -> null);
 			partsInternal.get(i).getStorage().set("skeleton", true);
 		}
-		update();
 	}
 }

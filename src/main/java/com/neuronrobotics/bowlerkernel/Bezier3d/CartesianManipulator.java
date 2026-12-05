@@ -74,6 +74,21 @@ public class CartesianManipulator {
 		return false;
 	}
 
+	public void removeEventListener(EventHandler<MouseEvent> listener) {
+		for (Manipulation manipulation : manipulationList)
+			manipulation.removeEventListener(listener);
+	}
+
+	public void removeSaveListener(Runnable listener) {
+		for (Manipulation manipulation : manipulationList)
+			manipulation.removeSaveListener(listener);
+	}
+
+	public void removeDependant(CartesianManipulator dependant) {
+		for (int i = 0; i < 3; i++)
+			manipulationList[i].removeDependant(dependant.manipulationList[i]);
+	}
+
 	public void clearListeners() {
 		// Auto-generated method stub
 		for (int i = 0; i < 3; i++)

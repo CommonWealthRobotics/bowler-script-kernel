@@ -1,6 +1,6 @@
 package com.neuronrobotics.bowlerkernel.Bezier3d;
 
-import java.util.ArrayList;
+import java.util.concurrent.CopyOnWriteArrayList;
 import javafx.geometry.Point3D;
 
 import java.util.HashMap;
@@ -60,9 +60,9 @@ public class Manipulation {
 		}
 	};
 
-	private ArrayList<EventHandler<MouseEvent>> eventListeners = new ArrayList<>();
-	private ArrayList<Runnable> saveListeners = new ArrayList<>();
-	private ArrayList<Manipulation> dependants = new ArrayList<>();
+	private final CopyOnWriteArrayList<EventHandler<MouseEvent>> eventListeners = new CopyOnWriteArrayList<>();
+	private final CopyOnWriteArrayList<Runnable> saveListeners = new CopyOnWriteArrayList<>();
+	private final CopyOnWriteArrayList<Manipulation> dependants = new CopyOnWriteArrayList<>();
 	private Affine manipulationMatrix;
 	private TransformNR orientation;
 	private TransformNR globalPose = new TransformNR();
@@ -179,24 +179,27 @@ public class Manipulation {
 	public long affineWritesForTest = 0;
 
 	public void addEventListener(EventHandler<MouseEvent> r) {
-		if (eventListeners.contains(r))
-			return;
-
-		eventListeners.add(r);
+		eventListeners.addIfAbsent(r);
 	}
 
 	public void addDependant(Manipulation r) {
-		if (dependants.contains(r))
-			return;
-
-		dependants.add(r);
+		dependants.addIfAbsent(r);
 	}
 
 	public void addSaveListener(Runnable r) {
-		if (saveListeners.contains(r))
-			return;
+		saveListeners.addIfAbsent(r);
+	}
 
-		saveListeners.add(r);
+	public void removeEventListener(EventHandler<MouseEvent> listener) {
+		eventListeners.remove(listener);
+	}
+
+	public void removeSaveListener(Runnable listener) {
+		saveListeners.remove(listener);
+	}
+
+	public void removeDependant(Manipulation dependant) {
+		dependants.remove(dependant);
 	}
 
 	public void clearListeners() {
