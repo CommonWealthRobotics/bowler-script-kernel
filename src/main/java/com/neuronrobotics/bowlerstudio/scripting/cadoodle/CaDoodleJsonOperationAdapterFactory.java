@@ -31,6 +31,7 @@ public class CaDoodleJsonOperationAdapterFactory implements TypeAdapterFactory {
 		registerType("Allign", Align.class);// Legacy spelling mistake
 		registerType("Delete", Delete.class);
 		registerType("BreakUp", BreakUp.class);
+		registerType("BezierLoft", BezierLoftOperation.class);
 		registerType("ExtrudeSurface", ExtrudeSurface.class);
 		registerType("Fillet", FilletChamfer.class);
 		registerType("Group", Group.class);
