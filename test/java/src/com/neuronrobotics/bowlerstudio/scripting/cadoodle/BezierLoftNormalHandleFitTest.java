@@ -84,8 +84,8 @@ public class BezierLoftNormalHandleFitTest {
 		BezierEditor editor = curve(new Vector3d(0, 0, -20), first, second);
 		assertTrue(BezierLoftCollection.generate(pairs(1), editor, new Transform(), new Transform().rotX(180)).meshes
 				.get(0).getVolume() > 0);
-		assertTrue(BezierLoftNormalHandleFit.generate(pairs(1), editor, new Transform(),
-				new Transform().rotX(180), true).meshes.get(0).getVolume() > 0);
+		assertTrue(BezierLoftNormalHandleFit.generate(pairs(1), editor, new Transform(), new Transform().rotX(180),
+				true).meshes.get(0).getVolume() > 0);
 		unchanged(first, editor.getControlOne());
 		unchanged(second, editor.getControlTwo());
 	}

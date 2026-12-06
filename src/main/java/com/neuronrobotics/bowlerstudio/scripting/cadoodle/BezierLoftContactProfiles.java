@@ -1,5 +1,7 @@
 package com.neuronrobotics.bowlerstudio.scripting.cadoodle;
 
+import eu.mihosoft.vrl.v3d.loft.LoftTiming;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,29 +23,49 @@ final class BezierLoftContactProfiles {
 	}
 
 	static List<Polygon> extract(CSG source, Transform plane) throws Throwable {
-		CSG world = source;
-		if (source.hasManipulator())
-			world = source.transformed(TransformFactory.nrToCSG(TransformFactory.affineToNr(source.getManipulator())));
-		CSG local = world.transformed(plane.inverse());
-		double depth = -local.getBounds().getMinZ();
-		if (!(depth > 0))
-			throw new IllegalArgumentException("No material inside contact plane for " + source.getName());
-		double sampleDepth = Math.min(SURFACE_CLEARANCE, depth / 4);
-		CSGManifold3d backend = new CSGManifold3d();
-		try {
-			List<Polygon> inside = Slice.atHeight(local, -sampleDepth, backend);
-			if (inside.isEmpty())
-				throw new IllegalArgumentException("Contact plane does not intersect " + source.getName());
-			List<Polygon> outside = Slice.atHeight(local, sampleDepth, backend);
-			List<Polygon> exposed = SliceRegions.exposed(inside, outside, SURFACE_CLEARANCE);
-			if (exposed.isEmpty())
-				throw new IllegalArgumentException("No exposed face at contact plane for " + source.getName());
-			List<Polygon> result = new ArrayList<>();
-			for (Polygon contour : exposed)
-				result.add(BezierLoftContours.removeCollinearKnots(contour));
-			return result;
-		} finally {
-			backend.close();
+		try (LoftTiming.Scope timing = LoftTiming.section(
+				"contact.extract source=" + source.getName() + " triangles=" + source.getNumberOfTriangles())) {
+			CSG world = source;
+			if (source.hasManipulator())
+				world = source
+						.transformed(TransformFactory.nrToCSG(TransformFactory.affineToNr(source.getManipulator())));
+			CSG local;
+			try (LoftTiming.Scope phase = LoftTiming.section("contact.transform")) {
+				local = world.transformed(plane.inverse());
+			}
+			double depth = -local.getBounds().getMinZ();
+			if (!(depth > 0))
+				throw new IllegalArgumentException("No material inside contact plane for " + source.getName());
+			double sampleDepth = Math.min(SURFACE_CLEARANCE, depth / 4);
+			CSGManifold3d backend = new CSGManifold3d();
+			try {
+				List<Polygon> inside;
+				try (LoftTiming.Scope phase = LoftTiming.section("contact.slice-inside")) {
+					inside = Slice.atHeight(local, -sampleDepth, backend);
+				}
+				if (inside.isEmpty())
+					throw new IllegalArgumentException("Contact plane does not intersect " + source.getName());
+				List<Polygon> outside;
+				try (LoftTiming.Scope phase = LoftTiming.section("contact.slice-outside")) {
+					outside = Slice.atHeight(local, sampleDepth, backend);
+				}
+				List<Polygon> exposed;
+				try (LoftTiming.Scope phase = LoftTiming
+						.section("contact.exposed-regions inside=" + inside.size() + " outside=" + outside.size())) {
+					exposed = SliceRegions.exposed(inside, outside, SURFACE_CLEARANCE);
+				}
+				if (exposed.isEmpty())
+					throw new IllegalArgumentException("No exposed face at contact plane for " + source.getName());
+				List<Polygon> result = new ArrayList<>();
+				try (LoftTiming.Scope phase = LoftTiming.section("contact.clean-contours count=" + exposed.size())) {
+					for (Polygon contour : exposed)
+						result.add(BezierLoftContours.removeCollinearKnots(contour));
+				}
+				return result;
+			} finally {
+				backend.close();
+			}
+
 		}
 	}
 }

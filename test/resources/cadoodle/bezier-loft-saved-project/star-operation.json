@@ -1,0 +1,34 @@
+{
+  "type": "BezierLoft",
+  "data": {
+    "handleExtensionPolicy": "EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE",
+    "firstState": "CONFIGURED",
+    "secondState": "CONFIGURED",
+    "object1": "Amazing_Hyperloop_7xcA7MViQ3",
+    "object2": "Rainbow_Hawk_E7P3xVFBrT",
+    "contact1": {
+      "x": 24.0,
+      "y": 51.0,
+      "z": 28.000000000000007,
+      "rotation": {
+        "w": 1.0,
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    },
+    "contact2": {
+      "x": 42.0,
+      "y": -10.0,
+      "z": 9.999999,
+      "rotation": {
+        "w": 1.0,
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    },
+    "sectionCount": 12,
+    "name": "Sunny_Elemental_m2SB00Gom1"
+  }
+}

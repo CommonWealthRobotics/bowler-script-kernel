@@ -91,8 +91,8 @@ public class BezierLoftOperationTest {
 		op.process(input);
 		BezierEditor original = op.getEditor().get();
 		original.awaitSaves();
-		JsonObject document = new JsonParser().parse(new String(Files.readAllBytes(op.getFile().toPath()),
-				StandardCharsets.UTF_8)).getAsJsonObject();
+		JsonObject document = new JsonParser()
+				.parse(new String(Files.readAllBytes(op.getFile().toPath()), StandardCharsets.UTF_8)).getAsJsonObject();
 		Gson gson = new Gson();
 		document.getAsJsonObject("bezier").add("control one", gson.toJsonTree(new double[]{3, -2, 9}));
 		document.getAsJsonObject("bezier").add("control two", gson.toJsonTree(new double[]{-2, 3, 21}));
@@ -109,10 +109,8 @@ public class BezierLoftOperationTest {
 		refreshed.awaitSaves();
 		BezierEditor persisted = new BezierEditor(op.getFile(), 3);
 		for (BezierEditor curve : Arrays.asList(refreshed, persisted)) {
-			assertEquals(0, new eu.mihosoft.vrl.v3d.Vector3d(3, -2, 9)
-					.minus(curve.getControlOne()).magnitude(), 0);
-			assertEquals(0, new eu.mihosoft.vrl.v3d.Vector3d(-2, 3, 21)
-					.minus(curve.getControlTwo()).magnitude(), 0);
+			assertEquals(0, new eu.mihosoft.vrl.v3d.Vector3d(3, -2, 9).minus(curve.getControlOne()).magnitude(), 0);
+			assertEquals(0, new eu.mihosoft.vrl.v3d.Vector3d(-2, 3, 21).minus(curve.getControlTwo()).magnitude(), 0);
 		}
 	}
 
@@ -213,7 +211,8 @@ public class BezierLoftOperationTest {
 		assertEquals(5, result.size());
 		BezierEditor curve = op.getEditor().get();
 		byte[] saved = Files.readAllBytes(op.getFile().toPath());
-		List<CSG> preview = op.previewControlPoints(curve.getControlOne().plus(new eu.mihosoft.vrl.v3d.Vector3d(2, 1, 0)),
+		List<CSG> preview = op.previewControlPoints(
+				curve.getControlOne().plus(new eu.mihosoft.vrl.v3d.Vector3d(2, 1, 0)),
 				curve.getControlTwo().plus(new eu.mihosoft.vrl.v3d.Vector3d(-1, 2, 0)));
 		assertEquals(9, preview.size());
 		assertEquals(6, preview.stream().filter(CSG::isHole).count());

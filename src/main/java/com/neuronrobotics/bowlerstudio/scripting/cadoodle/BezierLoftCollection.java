@@ -1,5 +1,7 @@
 package com.neuronrobotics.bowlerstudio.scripting.cadoodle;
 
+import eu.mihosoft.vrl.v3d.loft.LoftTiming;
+
 import com.neuronrobotics.bowlerkernel.Bezier3d.BezierEditor;
 import eu.mihosoft.vrl.v3d.CSG;
 import eu.mihosoft.vrl.v3d.Transform;
@@ -36,37 +38,60 @@ final class BezierLoftCollection {
 
 	static Result generate(List<BezierLoftContours.Pair> pairs, Vector3d start, Vector3d control1, Vector3d control2,
 			Vector3d end, int count, double thickness, Transform firstPlane, Transform secondPlane) throws Throwable {
-		List<BezierLoft> prepared = new ArrayList<>();
-		for (BezierLoftContours.Pair pair : pairs)
-			prepared.add(BezierLoft.prepare(pair.first, pair.second, start, control1, control2, end, count, thickness,
-					firstPlane, secondPlane));
-		return assemble(prepared);
+		try (LoftTiming.Scope timing = LoftTiming
+				.section("collection.generate contours=" + pairs.size() + " slices=" + count)) {
+			List<BezierLoft> prepared = new ArrayList<>();
+			int contourIndex = 0;
+			for (BezierLoftContours.Pair pair : pairs) {
+				try (LoftTiming.Scope contour = LoftTiming.section(
+						"collection.prepare-contour index=" + contourIndex + " hole=" + pair.hole + " firstPoints="
+								+ pair.first.getPoints().size() + " secondPoints=" + pair.second.getPoints().size())) {
+					prepared.add(BezierLoft.prepare(pair.first, pair.second, start, control1, control2, end, count,
+							thickness, firstPlane, secondPlane));
+				}
+				contourIndex++;
+			}
+			return assemble(prepared);
+
+		}
 	}
 
 	static Result assemble(List<BezierLoft> prepared) throws Throwable {
-		if (prepared.isEmpty())
-			throw new IllegalArgumentException("Bezier loft requires at least one contour pair");
-		int count = prepared.get(0).getSectionCount();
-		for (BezierLoft loft : prepared)
-			if (loft.getSectionCount() != count)
-				throw new IllegalArgumentException("Bezier loft contours must share requested stations");
-		List<Integer> shared = new ArrayList<>();
-		for (int i = 0; i < count; i++)
-			shared.add(i);
-		while (true) {
-			List<CSG> meshes = new ArrayList<>();
-			for (BezierLoft loft : prepared) {
-				CSG mesh = loft.toCSG(shared);
-				List<Integer> retained = loft.getRetainedSectionIndices().get();
-				if (!retained.equals(shared)) {
-					// Every restart drops stations; rebuild earlier contours against the smaller common set;
-					shared = new ArrayList<>(retained);
-					break;
+		try (LoftTiming.Scope timing = LoftTiming.section("collection.assemble contours=" + prepared.size())) {
+			if (prepared.isEmpty())
+				throw new IllegalArgumentException("Bezier loft requires at least one contour pair");
+			int count = prepared.get(0).getSectionCount();
+			for (BezierLoft loft : prepared)
+				if (loft.getSectionCount() != count)
+					throw new IllegalArgumentException("Bezier loft contours must share requested stations");
+			List<Integer> shared = new ArrayList<>();
+			for (int i = 0; i < count; i++)
+				shared.add(i);
+			int passIndex = 0;
+			while (true) {
+				try (LoftTiming.Scope pass = LoftTiming
+						.section("collection.assembly-pass index=" + passIndex++ + " stations=" + shared)) {
+					List<CSG> meshes = new ArrayList<>();
+					int contourIndex = 0;
+					for (BezierLoft loft : prepared) {
+						CSG mesh;
+						try (LoftTiming.Scope contour = LoftTiming
+								.section("collection.assemble-contour index=" + contourIndex++)) {
+							mesh = loft.toCSG(shared);
+						}
+						List<Integer> retained = loft.getRetainedSectionIndices().get();
+						if (!retained.equals(shared)) {
+							// Every restart drops stations; rebuild earlier contours against the smaller common set;
+							shared = new ArrayList<>(retained);
+							break;
+						}
+						meshes.add(mesh);
+					}
+					if (meshes.size() == prepared.size())
+						return new Result(meshes, shared, prepared);
 				}
-				meshes.add(mesh);
 			}
-			if (meshes.size() == prepared.size())
-				return new Result(meshes, shared, prepared);
+
 		}
 	}
 }

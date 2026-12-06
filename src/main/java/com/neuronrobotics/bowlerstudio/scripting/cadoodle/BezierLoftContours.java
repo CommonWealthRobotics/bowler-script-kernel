@@ -1,5 +1,7 @@
 package com.neuronrobotics.bowlerstudio.scripting.cadoodle;
 
+import eu.mihosoft.vrl.v3d.loft.LoftTiming;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,22 +66,26 @@ final class BezierLoftContours {
 
 	static List<Pair> pair(List<Polygon> first, List<Polygon> second, Transform firstToWorld, Transform secondToWorld)
 			throws ColinearPointsException {
-		List<Polygon> firstSolids = select(first, false), secondSolids = select(second, false);
-		if (firstSolids.isEmpty() || secondSolids.isEmpty())
-			throw new IllegalArgumentException("Each contact slice must contain a solid contour");
-		List<Pair> result = new ArrayList<>();
-		nearest(firstSolids, secondSolids, false, result, firstToWorld, secondToWorld);
-		List<Polygon> firstHoles = select(first, true), secondHoles = select(second, true);
-		if (firstHoles.isEmpty() && !secondHoles.isEmpty()) {
-			for (Polygon hole : secondHoles)
-				result.add(new Pair(opposingHole(hole, secondSolids, firstSolids), hole, true));
-		} else if (secondHoles.isEmpty() && !firstHoles.isEmpty()) {
-			for (Polygon hole : firstHoles)
-				result.add(new Pair(hole, opposingHole(hole, firstSolids, secondSolids), true));
-		} else {
-			nearest(firstHoles, secondHoles, true, result, firstToWorld, secondToWorld);
+		try (LoftTiming.Scope timing = LoftTiming
+				.section("contact.pair-contours first=" + first.size() + " second=" + second.size())) {
+			List<Polygon> firstSolids = select(first, false), secondSolids = select(second, false);
+			if (firstSolids.isEmpty() || secondSolids.isEmpty())
+				throw new IllegalArgumentException("Each contact slice must contain a solid contour");
+			List<Pair> result = new ArrayList<>();
+			nearest(firstSolids, secondSolids, false, result, firstToWorld, secondToWorld);
+			List<Polygon> firstHoles = select(first, true), secondHoles = select(second, true);
+			if (firstHoles.isEmpty() && !secondHoles.isEmpty()) {
+				for (Polygon hole : secondHoles)
+					result.add(new Pair(opposingHole(hole, secondSolids, firstSolids), hole, true));
+			} else if (secondHoles.isEmpty() && !firstHoles.isEmpty()) {
+				for (Polygon hole : firstHoles)
+					result.add(new Pair(hole, opposingHole(hole, firstSolids, secondSolids), true));
+			} else {
+				nearest(firstHoles, secondHoles, true, result, firstToWorld, secondToWorld);
+			}
+			return result;
+
 		}
-		return result;
 	}
 
 	private static List<Polygon> select(List<Polygon> polygons, boolean holes) throws ColinearPointsException {

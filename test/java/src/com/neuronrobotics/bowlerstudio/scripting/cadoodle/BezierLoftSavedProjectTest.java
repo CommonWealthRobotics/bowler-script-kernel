@@ -8,7 +8,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.lang.reflect.Field;
 
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -18,6 +21,9 @@ import com.google.gson.GsonBuilder;
 import com.neuronrobotics.bowlerkernel.Bezier3d.BezierEditor;
 
 import eu.mihosoft.vrl.v3d.CSG;
+import eu.mihosoft.vrl.v3d.Polygon;
+import eu.mihosoft.vrl.v3d.Vector3d;
+import eu.mihosoft.vrl.v3d.loft.BezierLoft;
 
 public class BezierLoftSavedProjectTest {
 	@BeforeClass
@@ -65,6 +71,77 @@ public class BezierLoftSavedProjectTest {
 		assertEquals(69, editor.getEndPoint().y, 1e-7);
 		editor.awaitSaves();
 		CSG.toThreeMF(result.subList(incoming.size(), result.size()), false, directory.resolve("generated-lofts.3mf"));
+		Path starDirectory = Files.createTempDirectory(outputRoot, "star-");
+		Path starProfiles = starDirectory.resolve("profiles.3mf");
+		try (InputStream input = resource("star-profiles.3mf")) {
+			Files.copy(input, starProfiles);
+		}
+		List<CSG> starIncoming = new ArrayList<>(CSG.fromThreeMF(starProfiles).subList(0, 4));
+		BezierLoftOperation starOperation;
+		try (InputStream input = resource("star-operation.json");
+				InputStreamReader reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
+			starOperation = (BezierLoftOperation) gson.fromJson(reader, CaDoodleOperation.class);
+		}
+		starOperation.setCaDoodleFile(new CaDoodleFile().setSelf(starDirectory.resolve("project.doodle").toFile()));
+		try (InputStream input = resource("star-curve.bez")) {
+			Files.copy(input, starOperation.getFile().toPath());
+		}
+		List<CSG> starResult = starOperation.process(starIncoming);
+		starOperation.getBezierEditor().get().awaitSaves();
+		CSG.toThreeMF(starResult.subList(4, starResult.size()), false, starDirectory.resolve("generated-lofts.3mf"));
+		Field preview = BezierLoftOperation.class.getDeclaredField("preparedPreview");
+		preview.setAccessible(true);
+		BezierLoftCollection.Result prepared = (BezierLoftCollection.Result) ((Optional<?>) preview.get(starOperation))
+				.get();
+		assertEquals(12, prepared.indices.size());
+		BezierLoft outer = prepared.prepared.get(0);
+		List<Polygon> local = outer.getLocalSections();
+		List<Vector3d> firstRing = local.get(0).getPoints();
+		List<Vector3d> lastRing = local.get(local.size() - 1).getPoints();
+		assertEquals("Both endpoint rings must retain the template's shared correspondence", firstRing.size(),
+				lastRing.size());
+		for (int station = 0; station < local.size(); station++) {
+			List<Vector3d> ring = local.get(station).getPoints();
+			assertEquals("Station " + station + " must retain every paired template vertex", firstRing.size(),
+					ring.size());
+			double fraction = (double) station / (local.size() - 1);
+			for (int vertex = 0; vertex < ring.size(); vertex++) {
+				Vector3d expected = firstRing.get(vertex).times(1 - fraction)
+						.plus(lastRing.get(vertex).times(fraction));
+				assertEquals("Station " + station + " vertex " + vertex + " must follow its template generator", 0,
+						expected.minus(ring.get(vertex)).magnitude(), 1e-7);
+			}
+		}
+		CSG starSolid = starResult.get(starIncoming.size());
+		java.util.Map<String, Long> indices = new java.util.HashMap<>();
+		for (int vertex = 0; vertex < starSolid.getVertCount(); vertex++) {
+			String key = java.util.Arrays.toString(new double[]{starSolid.getVertex_X(vertex),
+					starSolid.getVertex_Y(vertex), starSolid.getVertex_Z(vertex)});
+			indices.put(key, (long) vertex);
+		}
+		java.util.Set<Long> edges = new java.util.HashSet<>();
+		long[] triangles = starSolid.getTriangles();
+		for (int triangle = 0; triangle < triangles.length; triangle += 3) {
+			for (int corner = 0; corner < 3; corner++) {
+				long a = triangles[triangle + corner], b = triangles[triangle + (corner + 1) % 3];
+				edges.add((Math.min(a, b) << 32) | Math.max(a, b));
+			}
+		}
+		List<Polygon> world = outer.getSections();
+		for (int station = 0; station < world.size() - 1; station++) {
+			List<Vector3d> a = world.get(station).getPoints(), b = world.get(station + 1).getPoints();
+			for (int vertex = 0; vertex < a.size(); vertex++) {
+				Vector3d startPoint = a.get(vertex), endPoint = b.get(vertex);
+				Long startIndex = indices
+						.get(java.util.Arrays.toString(new double[]{startPoint.x, startPoint.y, startPoint.z}));
+				Long endIndex = indices
+						.get(java.util.Arrays.toString(new double[]{endPoint.x, endPoint.y, endPoint.z}));
+				assertNotNull("Retain the exact first connector vertex", startIndex);
+				assertNotNull("Retain the exact second connector vertex", endIndex);
+				assertTrue("Bending must preserve template connector " + vertex + " at station " + station,
+						edges.contains((Math.min(startIndex, endIndex) << 32) | Math.max(startIndex, endIndex)));
+			}
+		}
 	}
 
 	private static InputStream resource(String name) {

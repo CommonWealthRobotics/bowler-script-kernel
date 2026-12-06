@@ -1,5 +1,7 @@
 package com.neuronrobotics.bowlerstudio.scripting.cadoodle;
 
+import eu.mihosoft.vrl.v3d.loft.LoftTiming;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -65,8 +67,8 @@ public class BezierLoftOperation extends AbstractAddFrom {
 
 	/** World-space display slices for every solid and hole contour; does not change or save the curve. */
 	public List<CSG> previewControlPoints(Vector3d control1, Vector3d control2) {
-		BezierLoftCollection.Result prepared = preparedPreview.orElseThrow(
-				() -> new IllegalStateException("Generate the operation before previewing controls"));
+		BezierLoftCollection.Result prepared = preparedPreview
+				.orElseThrow(() -> new IllegalStateException("Generate the operation before previewing controls"));
 		BezierEditor curve = editor.get();
 		List<CSG> slices = new ArrayList<>();
 		for (int i = 0; i < prepared.prepared.size(); i++) {
@@ -165,15 +167,18 @@ public class BezierLoftOperation extends AbstractAddFrom {
 	}
 
 	private void synchronizeSectionCount(int count) {
-		sectionCount = count;
-		if (editor.isPresent() && editorFile.isPresent() && editorFile.get().equals(getFile())
-				&& editor.get().getSectionCount() != count) {
-			editor.get().setSectionCount(count);
-			try {
-				editor.get().awaitSaves();
-			} catch (Exception e) {
-				throw new IllegalStateException("Cannot save Bezier slice count", e);
+		try (LoftTiming.Scope timing = LoftTiming.section("editor.synchronize-slices count=" + count)) {
+			sectionCount = count;
+			if (editor.isPresent() && editorFile.isPresent() && editorFile.get().equals(getFile())
+					&& editor.get().getSectionCount() != count) {
+				editor.get().setSectionCount(count);
+				try {
+					editor.get().awaitSaves();
+				} catch (Exception e) {
+					throw new IllegalStateException("Cannot save Bezier slice count", e);
+				}
 			}
+
 		}
 	}
 
@@ -224,113 +229,141 @@ public class BezierLoftOperation extends AbstractAddFrom {
 
 	@Override
 	public List<CSG> process(List<CSG> incoming) {
-		CSG first = find(incoming, getObject1()), second = find(incoming, getObject2());
-		try {
-			Transform firstPlane = TransformFactory.nrToCSG(contact1);
-			Transform secondPlane = TransformFactory.nrToCSG(contact2);
-			List<Polygon> firstSlice = BezierLoftContactProfiles.extract(first, firstPlane);
-			List<Polygon> secondSlice = BezierLoftContactProfiles.extract(second, secondPlane);
-			Vector3d firstCenter = Sweep.getBounds(firstSlice).getCenter();
-			Vector3d secondCenter = Sweep.getBounds(secondSlice).getCenter();
-			List<BezierLoftContours.Pair> pairs = BezierLoftContours.pair(center(firstSlice, firstCenter),
-					center(secondSlice, secondCenter),
-					new Transform().apply(firstPlane).translate(firstCenter.x, firstCenter.y, firstCenter.z),
-					new Transform().apply(secondPlane).translate(secondCenter.x, secondCenter.y, secondCenter.z));
-			Vector3d start = firstCenter.transformed(firstPlane), end = secondCenter.transformed(secondPlane);
-			initializeEditor(start, end, firstPlane, secondPlane);
-			nameIndex = 0;
-			na.clear();
-			List<CSG> result = new ArrayList<>(incoming);
-			List<String> outputNames = new ArrayList<>();
-			for (int i = 0; i < pairs.size(); i++)
-				outputNames.add(getOrderedName());
-			result.addAll(generateAll(pairs, first, firstPlane, secondPlane, outputNames));
-			return result;
-		} catch (RuntimeException e) {
-			throw e;
-		} catch (Throwable e) {
-			if (e instanceof Error)
-				throw (Error) e;
-			throw new IllegalStateException("Cannot generate Bezier loft " + getName(), e);
+		try (BezierLoftTiming capture = new BezierLoftTiming(getName(), "operation.process")) {
+			CSG first = find(incoming, getObject1()), second = find(incoming, getObject2());
+			try {
+				Transform firstPlane = TransformFactory.nrToCSG(contact1);
+				Transform secondPlane = TransformFactory.nrToCSG(contact2);
+				List<Polygon> firstSlice;
+				try (LoftTiming.Scope phase = LoftTiming.section("contact.first")) {
+					firstSlice = BezierLoftContactProfiles.extract(first, firstPlane);
+				}
+				List<Polygon> secondSlice;
+				try (LoftTiming.Scope phase = LoftTiming.section("contact.second")) {
+					secondSlice = BezierLoftContactProfiles.extract(second, secondPlane);
+				}
+				Vector3d firstCenter = Sweep.getBounds(firstSlice).getCenter();
+				Vector3d secondCenter = Sweep.getBounds(secondSlice).getCenter();
+				List<BezierLoftContours.Pair> pairs;
+				try (LoftTiming.Scope phase = LoftTiming.section("contact.center-and-pair")) {
+					pairs = BezierLoftContours.pair(center(firstSlice, firstCenter), center(secondSlice, secondCenter),
+							new Transform().apply(firstPlane).translate(firstCenter.x, firstCenter.y, firstCenter.z),
+							new Transform().apply(secondPlane).translate(secondCenter.x, secondCenter.y,
+									secondCenter.z));
+				}
+				Vector3d start = firstCenter.transformed(firstPlane), end = secondCenter.transformed(secondPlane);
+				initializeEditor(start, end, firstPlane, secondPlane);
+				nameIndex = 0;
+				na.clear();
+				List<CSG> result = new ArrayList<>(incoming);
+				List<String> outputNames = new ArrayList<>();
+				for (int i = 0; i < pairs.size(); i++)
+					outputNames.add(getOrderedName());
+				result.addAll(generateAll(pairs, first, firstPlane, secondPlane, outputNames));
+				return result;
+			} catch (RuntimeException e) {
+				try (LoftTiming.Scope failure = LoftTiming.section("operation.failure reason=" + e.getMessage())) {
+				}
+				throw e;
+			} catch (Throwable e) {
+				try (LoftTiming.Scope failure = LoftTiming.section(
+						"operation.failure type=" + e.getClass().getSimpleName() + " reason=" + e.getMessage())) {
+				}
+				if (e instanceof Error)
+					throw (Error) e;
+				throw new IllegalStateException("Cannot generate Bezier loft " + getName(), e);
+			}
+
 		}
 	}
 
 	private List<CSG> generateAll(List<BezierLoftContours.Pair> pairs, CSG source, Transform firstPlane,
 			Transform secondPlane, List<String> outputNames) throws Throwable {
-		LengthParameter count = slices();
-		synchronizeSectionCount(BezierSliceParameter.validate(count.getMM()));
-		BezierEditor curve = editor.get();
-		BezierLoftCollection.Result assembled = BezierLoftNormalHandleFit.generate(pairs, curve, firstPlane,
-				secondPlane, handleExtensionPolicy == HandleExtensionPolicy.EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE);
-		List<CSG> results = new ArrayList<>();
-		for (int i = 0; i < pairs.size(); i++) {
-			final int index = i;
-			String outputName = outputNames.get(index);
-			CSG result = assembled.meshes.get(index);
-			result.setName(outputName).setUserDefinedName("loft_" + (index + 1)).setColor(source.getColor())
-					.setIsHole(pairs.get(index).hole);
-			result.setParameter(getDb(), count);
-			result.setRegenerate(previous -> {
-				try {
-					return generateAll(pairs, source, firstPlane, secondPlane, outputNames).get(index);
-				} catch (RuntimeException e) {
-					throw e;
-				} catch (Throwable e) {
-					if (e instanceof Error)
-						throw (Error) e;
-					throw new IllegalStateException("Cannot regenerate Bezier loft " + outputName, e);
-				}
-			});
-			Vector3d origin = new Vector3d(0, 0, 0).transformed(firstPlane);
-			Vector3d shift = curve.getStartPoint().minus(origin);
-			MoveCenter.set(getName(), result, new Transform().translate(shift).apply(firstPlane));
-			results.add(result);
+		try (LoftTiming.Scope generation = LoftTiming.section("operation.generate-all pairs=" + pairs.size())) {
+			LengthParameter count = slices();
+			synchronizeSectionCount(BezierSliceParameter.validate(count.getMM()));
+			BezierEditor curve = editor.get();
+			BezierLoftCollection.Result assembled = BezierLoftNormalHandleFit.generate(pairs, curve, firstPlane,
+					secondPlane, handleExtensionPolicy == HandleExtensionPolicy.EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE);
+			List<CSG> results = new ArrayList<>();
+			for (int i = 0; i < pairs.size(); i++) {
+				final int index = i;
+				String outputName = outputNames.get(index);
+				CSG result = assembled.meshes.get(index);
+				result.setName(outputName).setUserDefinedName("loft_" + (index + 1)).setColor(source.getColor())
+						.setIsHole(pairs.get(index).hole);
+				result.setParameter(getDb(), count);
+				result.setRegenerate(previous -> {
+					try (BezierLoftTiming capture = new BezierLoftTiming(getName(), "operation.csg-regenerate")) {
+						return generateAll(pairs, source, firstPlane, secondPlane, outputNames).get(index);
+					} catch (RuntimeException e) {
+						throw e;
+					} catch (Throwable e) {
+						if (e instanceof Error)
+							throw (Error) e;
+						throw new IllegalStateException("Cannot regenerate Bezier loft " + outputName, e);
+					}
+				});
+				Vector3d origin = new Vector3d(0, 0, 0).transformed(firstPlane);
+				Vector3d shift = curve.getStartPoint().minus(origin);
+				MoveCenter.set(getName(), result, new Transform().translate(shift).apply(firstPlane));
+				results.add(result);
+			}
+			preparedPreview = Optional.of(assembled);
+			retainedSectionIndices = Optional.of(assembled.indices);
+			com.neuronrobotics.sdk.common.Log.debug("[BezierLoft result] operation=" + getName() + " start="
+					+ curve.getStartPoint() + " control1=" + curve.getControlOne() + " control2="
+					+ curve.getControlTwo() + " end=" + curve.getEndPoint() + " retainedSections=" + assembled.indices);
+			return results;
+
 		}
-		preparedPreview = Optional.of(assembled);
-		retainedSectionIndices = Optional.of(assembled.indices);
-		com.neuronrobotics.sdk.common.Log.debug("[BezierLoft result] operation=" + getName() + " start="
-				+ curve.getStartPoint() + " control1=" + curve.getControlOne() + " control2=" + curve.getControlTwo()
-				+ " end=" + curve.getEndPoint() + " retainedSections=" + assembled.indices);
-		return results;
 	}
 
 	private void initializeEditor(Vector3d start, Vector3d end, Transform firstPlane, Transform secondPlane)
 			throws Exception {
-		LengthParameter count = slices();
-		File data = getFile();
-		boolean reuse = editor.isPresent() && editorFile.isPresent() && editorFile.get().equals(data);
-		boolean existing = data.exists() || reuse;
-		BezierEditor curve = reuse ? editor.get() : new BezierEditor(data, sectionCount);
-		if (!existing && editor.isPresent()) {
-			BezierEditor previous = editor.get();
-			previous.awaitSaves();
-			curve.setStart(previous.getStartPoint());
-			curve.setEnd(previous.getEndPoint());
-			curve.setCP1(previous.getControlOne());
-			curve.setCP2(previous.getControlTwo());
-			curve.setSectionCount(previous.getSectionCount());
-			existing = true;
+		try (LoftTiming.Scope timing = LoftTiming.section("editor.initialize")) {
+			LengthParameter count = slices();
+			File data = getFile();
+			boolean reuse = editor.isPresent() && editorFile.isPresent() && editorFile.get().equals(data);
+			boolean existing = data.exists() || reuse;
+			BezierEditor curve;
+			try (LoftTiming.Scope phase = LoftTiming.section("editor.acquire reuse=" + reuse)) {
+				curve = reuse ? editor.get() : new BezierEditor(data, sectionCount);
+			}
+			if (!existing && editor.isPresent()) {
+				BezierEditor previous = editor.get();
+				previous.awaitSaves();
+				curve.setStart(previous.getStartPoint());
+				curve.setEnd(previous.getEndPoint());
+				curve.setCP1(previous.getControlOne());
+				curve.setCP2(previous.getControlTwo());
+				curve.setSectionCount(previous.getSectionCount());
+				existing = true;
+			}
+			if (!existing) {
+				BezierLoftHandles handles = BezierLoftHandles.between(start, end, firstPlane, secondPlane);
+				curve.setStart(start);
+				curve.setEnd(end);
+				curve.setCP1(handles.first);
+				curve.setCP2(handles.second);
+			} else {
+				Vector3d firstShift = start.minus(curve.getStartPoint());
+				Vector3d secondShift = end.minus(curve.getEndPoint());
+				Vector3d control1 = curve.getControlOne().plus(firstShift);
+				Vector3d control2 = curve.getControlTwo().plus(secondShift);
+				curve.setStart(start);
+				curve.setEnd(end);
+				curve.setCP1(control1);
+				curve.setCP2(control2);
+			}
+			try (LoftTiming.Scope phase = LoftTiming.section("editor.await-saves")) {
+				curve.awaitSaves();
+			}
+			editor = Optional.of(curve);
+			editorFile = Optional.of(data);
+			synchronizeSectionCount(BezierSliceParameter.validate(count.getMM()));
+
 		}
-		if (!existing) {
-			BezierLoftHandles handles = BezierLoftHandles.between(start, end, firstPlane, secondPlane);
-			curve.setStart(start);
-			curve.setEnd(end);
-			curve.setCP1(handles.first);
-			curve.setCP2(handles.second);
-		} else {
-			Vector3d firstShift = start.minus(curve.getStartPoint());
-			Vector3d secondShift = end.minus(curve.getEndPoint());
-			Vector3d control1 = curve.getControlOne().plus(firstShift);
-			Vector3d control2 = curve.getControlTwo().plus(secondShift);
-			curve.setStart(start);
-			curve.setEnd(end);
-			curve.setCP1(control1);
-			curve.setCP2(control2);
-		}
-		curve.awaitSaves();
-		editor = Optional.of(curve);
-		editorFile = Optional.of(data);
-		synchronizeSectionCount(BezierSliceParameter.validate(count.getMM()));
 	}
 
 	static List<Polygon> slice(CSG source, Transform plane) throws Throwable {
