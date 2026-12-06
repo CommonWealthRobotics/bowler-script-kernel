@@ -60,7 +60,32 @@ public class BezierLoftOperation extends AbstractAddFrom {
 	private transient Optional<BezierSliceParameter> sliceParameter = Optional.empty();
 	private transient Optional<BezierEditor> editor = Optional.empty();
 	private transient Optional<File> editorFile = Optional.empty();
+	private transient Optional<BezierLoftCollection.Result> preparedPreview = Optional.empty();
 	private transient Optional<List<Integer>> retainedSectionIndices = Optional.empty();
+
+	/** World-space display slices for every solid and hole contour; does not change or save the curve. */
+	public List<CSG> previewControlPoints(Vector3d control1, Vector3d control2) {
+		BezierLoftCollection.Result prepared = preparedPreview.orElseThrow(
+				() -> new IllegalStateException("Generate the operation before previewing controls"));
+		BezierEditor curve = editor.get();
+		List<CSG> slices = new ArrayList<>();
+		for (int i = 0; i < prepared.prepared.size(); i++) {
+			for (CSG slice : prepared.prepared.get(i).previewControlPoints(curve.getStartPoint(), control1, control2,
+					curve.getEndPoint())) {
+				slice.setIsHole(prepared.meshes.get(i).isHole());
+				slices.add(slice);
+			}
+		}
+		return java.util.Collections.unmodifiableList(slices);
+	}
+
+	/** Persists a completed drag once; the caller regenerates the operation after release. */
+	public void commitControlPoints(Vector3d control1, Vector3d control2) throws Exception {
+		previewControlPoints(control1, control2);
+		BezierEditor curve = editor.get();
+		curve.commitControlPoints(control1, control2);
+		curve.awaitSaves();
+	}
 
 	/** Original station indices shared by every output after successful assembly. */
 	public Optional<List<Integer>> getRetainedSectionIndices() {
@@ -249,6 +274,7 @@ public class BezierLoftOperation extends AbstractAddFrom {
 			MoveCenter.set(getName(), result, new Transform().translate(shift).apply(firstPlane));
 			results.add(result);
 		}
+		preparedPreview = Optional.of(assembled);
 		retainedSectionIndices = Optional.of(assembled.indices);
 		com.neuronrobotics.sdk.common.Log.debug("[BezierLoft result] operation=" + getName() + " start="
 				+ curve.getStartPoint() + " control1=" + curve.getControlOne() + " control2=" + curve.getControlTwo()

@@ -16,8 +16,10 @@ final class BezierLoftCollection {
 
 	static final class Result {
 		final List<CSG> meshes;
+		final List<BezierLoft> prepared;
 		final List<Integer> indices;
-		Result(List<CSG> meshes, List<Integer> indices) {
+		Result(List<CSG> meshes, List<Integer> indices, List<BezierLoft> prepared) {
+			this.prepared = Collections.unmodifiableList(new ArrayList<>(prepared));
 			this.meshes = Collections.unmodifiableList(new ArrayList<>(meshes));
 			this.indices = Collections.unmodifiableList(new ArrayList<>(indices));
 		}
@@ -64,7 +66,7 @@ final class BezierLoftCollection {
 				meshes.add(mesh);
 			}
 			if (meshes.size() == prepared.size())
-				return new Result(meshes, shared);
+				return new Result(meshes, shared, prepared);
 		}
 	}
 }

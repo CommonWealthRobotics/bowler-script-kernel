@@ -51,6 +51,34 @@ public class BezierLoftOperationTest {
 	}
 
 	@Test
+	public void freeControlPreviewIsTransientAndCommitSurvivesRegeneration() throws Throwable {
+		File directory = Files.createTempDirectory("cadoodle-free-controls-").toFile();
+		BezierLoftOperation op = operation(new File(directory, "project.doodle"));
+		List<CSG> input = Arrays.asList(new Cube(2).toCSG().setName("first"),
+				new Cube(2).toCSG().movez(30).setName("second"));
+		op.process(input);
+		BezierEditor editor = op.getEditor().get();
+		byte[] persisted = Files.readAllBytes(op.getFile().toPath());
+		java.nio.file.attribute.FileTime modified = Files.getLastModifiedTime(op.getFile().toPath());
+		eu.mihosoft.vrl.v3d.Vector3d original = editor.getControlOne();
+		eu.mihosoft.vrl.v3d.Vector3d first = new eu.mihosoft.vrl.v3d.Vector3d(3, -2, 9);
+		eu.mihosoft.vrl.v3d.Vector3d second = new eu.mihosoft.vrl.v3d.Vector3d(-2, 3, 21);
+		List<Integer> retained = op.getRetainedSectionIndices().get();
+		assertEquals(3, op.previewControlPoints(first, second).size());
+		assertEquals(0, original.minus(editor.getControlOne()).magnitude(), 0);
+		assertArrayEquals(persisted, Files.readAllBytes(op.getFile().toPath()));
+		assertEquals(modified, Files.getLastModifiedTime(op.getFile().toPath()));
+		assertEquals(retained, op.getRetainedSectionIndices().get());
+		op.previewControlPoints(original, editor.getControlTwo());
+		assertArrayEquals(persisted, Files.readAllBytes(op.getFile().toPath()));
+		op.commitControlPoints(first, second);
+		assertEquals(0, first.minus(new BezierEditor(op.getFile(), 3).getControlOne()).magnitude(), 0);
+		assertEquals(3, op.process(input).size());
+		assertEquals(0, first.minus(editor.getControlOne()).magnitude(), 0);
+		assertEquals(0, second.minus(editor.getControlTwo()).magnitude(), 0);
+	}
+
+	@Test
 	public void addsNamedLoftPersistsHandlesAndReloadsThroughOperationAdapter() throws Throwable {
 		File directory = Files.createTempDirectory("cadoodle-loft-").toFile();
 		File project = new File(directory, "project.doodle");
@@ -145,6 +173,14 @@ public class BezierLoftOperationTest {
 		CSG second = cutout(new Cube(12, 8, 2).toCSG(), 0).movez(30).setName("second");
 		List<CSG> result = op.process(Arrays.asList(first, second));
 		assertEquals(5, result.size());
+		BezierEditor curve = op.getEditor().get();
+		byte[] saved = Files.readAllBytes(op.getFile().toPath());
+		List<CSG> preview = op.previewControlPoints(curve.getControlOne().plus(new eu.mihosoft.vrl.v3d.Vector3d(2, 1, 0)),
+				curve.getControlTwo().plus(new eu.mihosoft.vrl.v3d.Vector3d(-1, 2, 0)));
+		assertEquals(9, preview.size());
+		assertEquals(6, preview.stream().filter(CSG::isHole).count());
+		assertArrayEquals(saved, Files.readAllBytes(op.getFile().toPath()));
+
 		assertFalse(result.get(2).isHole());
 		assertTrue(result.get(3).isHole());
 		assertTrue(result.get(4).isHole());

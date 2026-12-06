@@ -13,9 +13,6 @@ final class BezierLoftNormalHandleFit {
 
 	static BezierLoftCollection.Result generate(List<BezierLoftContours.Pair> pairs, BezierEditor curve,
 			Transform firstPlane, Transform secondPlane, boolean allowExtension) throws Throwable {
-		if (!outward(curve.getControlOne().minus(curve.getStartPoint()), firstPlane)
-				|| !outward(curve.getControlTwo().minus(curve.getEndPoint()), secondPlane))
-			throw new IllegalArgumentException("Bezier loft handles must follow the selected outward contact normals");
 		try {
 			return BezierLoftCollection.generate(pairs, curve, firstPlane, secondPlane);
 		} catch (IllegalArgumentException original) {

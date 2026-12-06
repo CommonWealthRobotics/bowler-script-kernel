@@ -68,7 +68,8 @@ public class BezierLoftNormalHandleFitTest {
 			BezierEditor editor = curve(end, cp1, cp2);
 			try {
 				BezierLoftNormalHandleFit.generate(pairs(100), editor, new Transform(), new Transform(), kind != 0);
-				fail("Invalid loft must reject rather than change controls");
+				if (kind != 1 && kind != 3)
+					fail("Invalid normal loft must reject rather than change controls");
 			} catch (IllegalArgumentException expected) {
 			}
 			unchanged(cp1, editor.getControlOne());
@@ -78,16 +79,13 @@ public class BezierLoftNormalHandleFitTest {
 	}
 
 	@Test
-	public void inwardStraightControlsCannotOverrideSelectedNormals() throws Throwable {
+	public void manuallyInwardControlsAreNotProjectedToSelectedNormals() throws Throwable {
 		Vector3d first = new Vector3d(0, 0, -10), second = new Vector3d(0, 0, -10);
 		BezierEditor editor = curve(new Vector3d(0, 0, -20), first, second);
 		assertTrue(BezierLoftCollection.generate(pairs(1), editor, new Transform(), new Transform().rotX(180)).meshes
 				.get(0).getVolume() > 0);
-		try {
-			BezierLoftNormalHandleFit.generate(pairs(1), editor, new Transform(), new Transform().rotX(180), true);
-			fail("Selected normals, not just tangent-oriented mesh planes, define outward");
-		} catch (IllegalArgumentException expected) {
-		}
+		assertTrue(BezierLoftNormalHandleFit.generate(pairs(1), editor, new Transform(),
+				new Transform().rotX(180), true).meshes.get(0).getVolume() > 0);
 		unchanged(first, editor.getControlOne());
 		unchanged(second, editor.getControlTwo());
 	}

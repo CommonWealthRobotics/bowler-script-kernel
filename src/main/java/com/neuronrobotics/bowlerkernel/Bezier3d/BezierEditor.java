@@ -489,6 +489,18 @@ public class BezierEditor {
 
 	}
 
+	/** Commits both controls as one persistence snapshot; leaves geometry generation to the caller. */
+	public synchronized void commitControlPoints(Vector3d first, Vector3d second) {
+		for (Vector3d point : java.util.Arrays.asList(first, second)) {
+			Objects.requireNonNull(point, "control point");
+			if (!Double.isFinite(point.x) || !Double.isFinite(point.y) || !Double.isFinite(point.z))
+				throw new IllegalArgumentException("Control points must be finite");
+		}
+		cp1Manip.set(first.x, first.y, first.z);
+		cp2Manip.set(second.x, second.y, second.z);
+		save();
+	}
+
 	public void setCP1(double newX, double newY, double newZ) {
 		cp1Manip.set(newX, newY, newZ);
 		save();
