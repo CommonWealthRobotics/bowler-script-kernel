@@ -1,0 +1,28 @@
+package com.neuronrobotics.bowlerstudio.scripting.cadoodle;
+
+import eu.mihosoft.vrl.v3d.Transform;
+import eu.mihosoft.vrl.v3d.Vector3d;
+
+/** Default controls extend along each contact plane's oriented normal. */
+final class BezierLoftHandles {
+	final Vector3d first;
+	final Vector3d second;
+
+	private BezierLoftHandles(Vector3d first, Vector3d second) {
+		this.first = first;
+		this.second = second;
+	}
+
+	static BezierLoftHandles between(Vector3d start, Vector3d end, Transform firstPlane, Transform secondPlane) {
+		double length = end.minus(start).magnitude() / 2;
+		if (!(length > 0))
+			throw new IllegalArgumentException("Contact-slice centers must be distinct");
+		return new BezierLoftHandles(start.plus(normal(firstPlane).times(length)),
+				end.plus(normal(secondPlane).times(length)));
+	}
+
+	private static Vector3d normal(Transform plane) {
+		return new Vector3d(0, 0, 1).transformed(plane)
+				.minus(new Vector3d(0, 0, 0).transformed(plane)).normalized();
+	}
+}

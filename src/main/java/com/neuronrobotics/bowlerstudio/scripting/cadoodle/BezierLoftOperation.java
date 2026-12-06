@@ -180,14 +180,11 @@ public class BezierLoftOperation extends AbstractAddFrom {
 			existing = true;
 		}
 		if (!existing) {
-			Vector3d delta = end.minus(start);
-			double handleLength = delta.magnitude() / 3;
-			if (!(handleLength > 0))
-				throw new IllegalArgumentException("Contact-slice centers must be distinct");
+			BezierLoftHandles handles = BezierLoftHandles.between(start, end, firstPlane, secondPlane);
 			curve.setStart(start);
 			curve.setEnd(end);
-			curve.setCP1(start.plus(forwardNormal(firstPlane, delta).times(handleLength)));
-			curve.setCP2(end.minus(forwardNormal(secondPlane, delta).times(handleLength)));
+			curve.setCP1(handles.first);
+			curve.setCP2(handles.second);
 		} else {
 			Vector3d firstShift = start.minus(curve.getStartPoint());
 			Vector3d secondShift = end.minus(curve.getEndPoint());
@@ -201,12 +198,6 @@ public class BezierLoftOperation extends AbstractAddFrom {
 		curve.awaitSaves();
 		editor = Optional.of(curve);
 		editorFile = Optional.of(data);
-	}
-
-	private static Vector3d forwardNormal(Transform frame, Vector3d forward) {
-		Vector3d normal = new Vector3d(0, 0, 1).transformed(frame).minus(new Vector3d(0, 0, 0).transformed(frame))
-				.normalized();
-		return normal.dot(forward) < 0 ? normal.times(-1) : normal;
 	}
 
 	static List<Polygon> slice(CSG source, Transform plane) throws Throwable {

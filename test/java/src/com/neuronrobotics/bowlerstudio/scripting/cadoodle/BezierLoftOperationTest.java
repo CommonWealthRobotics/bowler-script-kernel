@@ -15,6 +15,7 @@ import org.junit.Test;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.neuronrobotics.bowlerkernel.Bezier3d.BezierEditor;
+import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
 import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
 
 import eu.mihosoft.vrl.v3d.CSG;
@@ -43,7 +44,8 @@ public class BezierLoftOperationTest {
 
 	private static BezierLoftOperation operation(File project) {
 		BezierLoftOperation result = new BezierLoftOperation().setFirst("first", plane(1))
-				.setSecond("second", plane(29)).setSectionCount(3);
+				.setSecond("second", TransformFactory.csgToNR(new Transform().translateZ(29).rotX(180)))
+				.setSectionCount(3);
 		result.setCaDoodleFile(new CaDoodleFile().setSelf(project));
 		return result;
 	}
