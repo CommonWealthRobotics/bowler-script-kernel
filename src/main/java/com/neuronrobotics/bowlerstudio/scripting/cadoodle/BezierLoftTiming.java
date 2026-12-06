@@ -12,7 +12,7 @@ import eu.mihosoft.vrl.v3d.loft.LoftTiming;
 /** A per-operation TickToc capture; UI timing cannot clear or drain these records. */
 final class BezierLoftTiming implements AutoCloseable {
 	/** Events closer than this to the previously reported event are omitted so only meaningful gaps show. */
-	private static final long MINIMUM_REPORTED_GAP_MILLIS = -1;
+	private static final long MINIMUM_REPORTED_GAP_MILLIS = 100;
 
 	private static final class Event {
 		final long timestamp;
