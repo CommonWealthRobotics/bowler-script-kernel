@@ -214,6 +214,11 @@ public class BezierEditor {
 		return firstProfile == null ? getNumParts() : sectionCount;
 	}
 
+	/** Reads the persisted count without constructing editor nodes. */
+	public static int readSectionCount(File file, int fallback) {
+		return new BezierPersistence(file).count(fallback);
+	}
+
 	public synchronized void setSectionCount(int count) {
 		if (count < 2)
 			throw new IllegalArgumentException("Section count must be >= 2");

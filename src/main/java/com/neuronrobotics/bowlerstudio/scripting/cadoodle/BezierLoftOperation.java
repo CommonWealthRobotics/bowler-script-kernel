@@ -18,9 +18,12 @@ import eu.mihosoft.vrl.v3d.Polygon;
 import eu.mihosoft.vrl.v3d.Slice;
 import eu.mihosoft.vrl.v3d.Transform;
 import eu.mihosoft.vrl.v3d.Vector3d;
+import eu.mihosoft.vrl.v3d.parametrics.LengthParameter;
+import eu.mihosoft.vrl.v3d.parametrics.CSGDatabaseInstance;
 
 /** Adds solid and hole lofts between two named objects' contact slices. */
 public class BezierLoftOperation extends AbstractAddFrom {
+	private static final String SLICE_PARAMETER_SUFFIX = "_CaDoodle_BezierLoft_Slices";
 	/** Failed outward-normal curves may test one endpoint-distance candidate; valid controls are unchanged. */
 	public enum HandleExtensionPolicy {
 		DISABLED, EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE
@@ -54,6 +57,7 @@ public class BezierLoftOperation extends AbstractAddFrom {
 	private TransformNR contact2 = new TransformNR();
 	@Expose
 	private int sectionCount = 12;
+	private transient Optional<BezierSliceParameter> sliceParameter = Optional.empty();
 	private transient Optional<BezierEditor> editor = Optional.empty();
 	private transient Optional<File> editorFile = Optional.empty();
 	private transient Optional<List<Integer>> retainedSectionIndices = Optional.empty();
@@ -98,12 +102,66 @@ public class BezierLoftOperation extends AbstractAddFrom {
 	}
 
 	public BezierLoftOperation setSectionCount(int count) {
-		if (count < 2)
-			throw new IllegalArgumentException("At least two sections are required");
-		sectionCount = count;
-		if (editor.isPresent())
-			editor.get().setSectionCount(count);
+		BezierSliceParameter.validate(count);
+		if (sliceParameter.isPresent())
+			slices().setMM(count);
+		else
+			synchronizeSectionCount(count);
 		return this;
+	}
+
+	public static boolean isSliceParameterKey(String key) {
+		return key != null && key.endsWith(SLICE_PARAMETER_SUFFIX);
+	}
+
+	public boolean ownsSliceParameterKey(String key) {
+		return (getName() + SLICE_PARAMETER_SUFFIX).equals(key);
+	}
+
+	/** One document-backed station count shared by all solids and holes. */
+	public LengthParameter slices() {
+		CSGDatabaseInstance db = getDb();
+		String key = getName() + SLICE_PARAMETER_SUFFIX;
+		if (sliceParameter.isPresent()
+				&& (sliceParameter.get().getInstance() != db || db.get(key) != sliceParameter.get()))
+			detachSliceParameter();
+		if (!sliceParameter.isPresent()) {
+			int fallback = sectionCount;
+			if (db.get(key) == null && getFile().exists()) {
+				try {
+					fallback = BezierEditor.readSectionCount(getFile(), sectionCount);
+				} catch (Exception e) {
+					throw new IllegalStateException("Cannot load Bezier slice count", e);
+				}
+			}
+			sliceParameter = Optional.of(new BezierSliceParameter(db, key, fallback, this::synchronizeSectionCount));
+		}
+		return sliceParameter.get();
+	}
+
+	private void synchronizeSectionCount(int count) {
+		sectionCount = count;
+		if (editor.isPresent() && editorFile.isPresent() && editorFile.get().equals(getFile())
+				&& editor.get().getSectionCount() != count) {
+			editor.get().setSectionCount(count);
+			try {
+				editor.get().awaitSaves();
+			} catch (Exception e) {
+				throw new IllegalStateException("Cannot save Bezier slice count", e);
+			}
+		}
+	}
+
+	private void detachSliceParameter() {
+		sliceParameter.ifPresent(BezierSliceParameter::detach);
+		sliceParameter = Optional.empty();
+	}
+
+	@Override
+	public void setCaDoodleFile(CaDoodleFile file) {
+		if (file != getCaDoodleFile())
+			detachSliceParameter();
+		super.setCaDoodleFile(file);
 	}
 
 	/** Available after the first successful contact-slice initialization. */
@@ -161,6 +219,8 @@ public class BezierLoftOperation extends AbstractAddFrom {
 
 	private List<CSG> generateAll(List<BezierLoftContours.Pair> pairs, CSG source, Transform firstPlane,
 			Transform secondPlane, List<String> outputNames) throws Throwable {
+		LengthParameter count = slices();
+		synchronizeSectionCount(BezierSliceParameter.validate(count.getMM()));
 		BezierEditor curve = editor.get();
 		BezierLoftCollection.Result assembled = BezierLoftNormalHandleFit.generate(pairs, curve, firstPlane,
 				secondPlane, handleExtensionPolicy == HandleExtensionPolicy.EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE);
@@ -171,6 +231,7 @@ public class BezierLoftOperation extends AbstractAddFrom {
 			CSG result = assembled.meshes.get(index);
 			result.setName(outputName).setUserDefinedName("loft_" + (index + 1)).setColor(source.getColor())
 					.setIsHole(pairs.get(index).hole);
+			result.setParameter(getDb(), count);
 			result.setRegenerate(previous -> {
 				try {
 					return generateAll(pairs, source, firstPlane, secondPlane, outputNames).get(index);
@@ -196,6 +257,7 @@ public class BezierLoftOperation extends AbstractAddFrom {
 
 	private void initializeEditor(Vector3d start, Vector3d end, Transform firstPlane, Transform secondPlane)
 			throws Exception {
+		LengthParameter count = slices();
 		File data = getFile();
 		boolean reuse = editor.isPresent() && editorFile.isPresent() && editorFile.get().equals(data);
 		boolean existing = data.exists() || reuse;
@@ -229,6 +291,7 @@ public class BezierLoftOperation extends AbstractAddFrom {
 		curve.awaitSaves();
 		editor = Optional.of(curve);
 		editorFile = Optional.of(data);
+		synchronizeSectionCount(BezierSliceParameter.validate(count.getMM()));
 	}
 
 	static List<Polygon> slice(CSG source, Transform plane) throws Throwable {
