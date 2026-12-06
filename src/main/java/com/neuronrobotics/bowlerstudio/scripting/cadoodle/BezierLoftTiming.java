@@ -80,8 +80,8 @@ final class BezierLoftTiming implements AutoCloseable {
 				pair.print(baseline, previous);
 				previous = pair;
 			}
-			System.out.println("[BEZIER_PROFILE] FINISH run=" + run + " operation=" + operation + " scopes="
-					+ pairs.size());
+			System.out.println(
+					"[BEZIER_PROFILE] FINISH run=" + run + " operation=" + operation + " scopes=" + pairs.size());
 		}
 	}
 }

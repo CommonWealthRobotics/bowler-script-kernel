@@ -314,8 +314,7 @@ public class BezierLoftOperation extends AbstractAddFrom {
 						curve.setCP2(controls.get(1));
 						curve.awaitSaves();
 						try {
-							assembled = BezierLoftNormalHandleFit.generate(pairs, editor.get(), firstPlane,
-									secondPlane,
+							assembled = BezierLoftNormalHandleFit.generate(pairs, editor.get(), firstPlane, secondPlane,
 									handleExtensionPolicy == HandleExtensionPolicy.EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE);
 						} catch (IllegalArgumentException rejected) {
 							rejected.addSuppressed(reported);

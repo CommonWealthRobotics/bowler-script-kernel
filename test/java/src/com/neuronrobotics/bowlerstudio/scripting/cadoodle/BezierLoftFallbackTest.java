@@ -13,12 +13,8 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import com.google.gson.GsonBuilder;
-import com.neuronrobotics.bowlerkernel.Bezier3d.BezierEditor;
-import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
-import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
 
 import eu.mihosoft.vrl.v3d.CSG;
-import eu.mihosoft.vrl.v3d.Vector3d;
 
 public class BezierLoftFallbackTest {
 	private static BezierLoftOperation operation(File directory, String curve) throws Exception {
@@ -63,8 +59,7 @@ public class BezierLoftFallbackTest {
 
 		try (InputStream curveInput = BezierLoftFallbackTest.class
 				.getResourceAsStream("/cadoodle/bezier-loft-saved-project/failing-curve.bez")) {
-			Files.copy(curveInput, operation.getFile().toPath(),
-					java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+			Files.copy(curveInput, operation.getFile().toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 		}
 		operation.reloadSource();
 		List<CSG> fallback = operation.process(input);
