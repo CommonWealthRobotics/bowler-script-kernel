@@ -198,6 +198,18 @@ public class BezierLoftOperation extends AbstractAddFrom {
 		return getEditor();
 	}
 
+	/**
+	 * Invalidates cached controls without writing; the next process call reads the source file.
+	 * Call before externally triggered regeneration, with no internal edits or saves pending;
+	 * do not use for internal handle commits or reuse references to the previous editor.
+	 */
+	public void reloadSource() {
+		editor = Optional.empty();
+		editorFile = Optional.empty();
+		preparedPreview = Optional.empty();
+		retainedSectionIndices = Optional.empty();
+	}
+
 	@Override
 	public String getType() {
 		return "BezierLoft";

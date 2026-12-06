@@ -3,6 +3,7 @@ package com.neuronrobotics.bowlerstudio.scripting.cadoodle;
 import static org.junit.Assert.*;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.List;
@@ -14,6 +15,8 @@ import org.junit.Test;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.neuronrobotics.bowlerkernel.Bezier3d.BezierEditor;
 import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
 import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
@@ -74,8 +77,43 @@ public class BezierLoftOperationTest {
 		op.commitControlPoints(first, second);
 		assertEquals(0, first.minus(new BezierEditor(op.getFile(), 3).getControlOne()).magnitude(), 0);
 		assertEquals(3, op.process(input).size());
+		assertSame(editor, op.getEditor().get());
 		assertEquals(0, first.minus(editor.getControlOne()).magnitude(), 0);
 		assertEquals(0, second.minus(editor.getControlTwo()).magnitude(), 0);
+	}
+
+	@Test
+	public void externalControlEditsSurviveExplicitReloadAndRegeneration() throws Throwable {
+		File directory = Files.createTempDirectory("cadoodle-external-controls-").toFile();
+		BezierLoftOperation op = operation(new File(directory, "project.doodle"));
+		List<CSG> input = Arrays.asList(new Cube(2).toCSG().setName("first"),
+				new Cube(2).toCSG().movez(30).setName("second"));
+		op.process(input);
+		BezierEditor original = op.getEditor().get();
+		original.awaitSaves();
+		JsonObject document = new JsonParser().parse(new String(Files.readAllBytes(op.getFile().toPath()),
+				StandardCharsets.UTF_8)).getAsJsonObject();
+		Gson gson = new Gson();
+		document.getAsJsonObject("bezier").add("control one", gson.toJsonTree(new double[]{3, -2, 9}));
+		document.getAsJsonObject("bezier").add("control two", gson.toJsonTree(new double[]{-2, 3, 21}));
+		byte[] external = gson.toJson(document).getBytes(StandardCharsets.UTF_8);
+		Files.write(op.getFile().toPath(), external);
+
+		op.reloadSource();
+		assertArrayEquals(external, Files.readAllBytes(op.getFile().toPath()));
+		assertFalse(op.getEditor().isPresent());
+		assertFalse(op.getRetainedSectionIndices().isPresent());
+		assertEquals(3, op.process(input).size());
+		BezierEditor refreshed = op.getEditor().get();
+		assertNotSame(original, refreshed);
+		refreshed.awaitSaves();
+		BezierEditor persisted = new BezierEditor(op.getFile(), 3);
+		for (BezierEditor curve : Arrays.asList(refreshed, persisted)) {
+			assertEquals(0, new eu.mihosoft.vrl.v3d.Vector3d(3, -2, 9)
+					.minus(curve.getControlOne()).magnitude(), 0);
+			assertEquals(0, new eu.mihosoft.vrl.v3d.Vector3d(-2, 3, 21)
+					.minus(curve.getControlTwo()).magnitude(), 0);
+		}
 	}
 
 	@Test
