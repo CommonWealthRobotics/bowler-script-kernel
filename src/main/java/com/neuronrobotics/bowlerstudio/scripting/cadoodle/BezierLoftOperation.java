@@ -64,6 +64,8 @@ public class BezierLoftOperation extends AbstractAddFrom {
 	private transient Optional<File> editorFile = Optional.empty();
 	private transient Optional<BezierLoftCollection.Result> preparedPreview = Optional.empty();
 	private transient Optional<List<Integer>> retainedSectionIndices = Optional.empty();
+	/** Last control points that generated successfully; failures retry with these so the loft never disappears. */
+	private transient Optional<List<Vector3d>> lastValidControls = Optional.empty();
 
 	/** World-space display slices for every solid and hole contour; does not change or save the curve. */
 	public List<CSG> previewControlPoints(Vector3d control1, Vector3d control2) {
@@ -95,6 +97,7 @@ public class BezierLoftOperation extends AbstractAddFrom {
 	}
 
 	public BezierLoftOperation setFirst(String objectName, TransformNR contactPlane) {
+		lastValidControls = Optional.empty();
 		object1 = requireName(objectName);
 		contact1 = Objects.requireNonNull(contactPlane, "contactPlane").copy();
 		firstState = ContactState.CONFIGURED;
@@ -102,6 +105,7 @@ public class BezierLoftOperation extends AbstractAddFrom {
 	}
 
 	public BezierLoftOperation setSecond(String objectName, TransformNR contactPlane) {
+		lastValidControls = Optional.empty();
 		object2 = requireName(objectName);
 		contact2 = Objects.requireNonNull(contactPlane, "contactPlane").copy();
 		secondState = ContactState.CONFIGURED;
@@ -283,8 +287,47 @@ public class BezierLoftOperation extends AbstractAddFrom {
 			LengthParameter count = slices();
 			synchronizeSectionCount(BezierSliceParameter.validate(count.getMM()));
 			BezierEditor curve = editor.get();
-			BezierLoftCollection.Result assembled = BezierLoftNormalHandleFit.generate(pairs, curve, firstPlane,
-					secondPlane, handleExtensionPolicy == HandleExtensionPolicy.EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE);
+			BezierLoftCollection.Result assembled;
+			try {
+				assembled = BezierLoftNormalHandleFit.generate(pairs, curve, firstPlane, secondPlane,
+						handleExtensionPolicy == HandleExtensionPolicy.EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE);
+			} catch (IllegalArgumentException failure) {
+				// A failed configuration must never remove the loft; retry the last working controls,
+				// then the default contact-normal handles, and only then report the original failure.
+				List<List<Vector3d>> candidates = new ArrayList<>();
+				List<String> labels = new ArrayList<>();
+				if (lastValidControls.isPresent()) {
+					candidates.add(lastValidControls.get());
+					labels.add("previous-controls");
+				}
+				BezierLoftHandles defaults = BezierLoftHandles.between(curve.getStartPoint(), curve.getEndPoint(),
+						firstPlane, secondPlane);
+				candidates.add(java.util.Arrays.asList(defaults.first, defaults.second));
+				labels.add("default-controls");
+				IllegalArgumentException reported = failure;
+				assembled = null;
+				for (int attempt = 0; attempt < candidates.size() && assembled == null; attempt++) {
+					List<Vector3d> controls = candidates.get(attempt);
+					try (LoftTiming.Scope fallback = LoftTiming.section(
+							"operation.fallback-" + labels.get(attempt) + " reason=" + reported.getMessage())) {
+						curve.setCP1(controls.get(0));
+						curve.setCP2(controls.get(1));
+						curve.awaitSaves();
+						try {
+							assembled = BezierLoftNormalHandleFit.generate(pairs, editor.get(), firstPlane,
+									secondPlane,
+									handleExtensionPolicy == HandleExtensionPolicy.EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE);
+						} catch (IllegalArgumentException rejected) {
+							rejected.addSuppressed(reported);
+							reported = rejected;
+						}
+					}
+				}
+				if (assembled == null)
+					throw reported;
+			}
+			lastValidControls = Optional
+					.of(java.util.Arrays.asList(curve.getControlOne().clone(), curve.getControlTwo().clone()));
 			List<CSG> results = new ArrayList<>();
 			for (int i = 0; i < pairs.size(); i++) {
 				final int index = i;

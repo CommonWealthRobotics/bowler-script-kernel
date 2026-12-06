@@ -10,19 +10,34 @@ import eu.mihosoft.vrl.v3d.loft.LoftTiming;
 
 /** A per-operation TickToc capture; UI timing cannot clear or drain these records. */
 final class BezierLoftTiming implements AutoCloseable {
+	/** Scopes at or below this duration are omitted so the report only shows meaningful work. */
+	private static final long MINIMUM_REPORTED_MILLIS = 1;
+
+	private static final class Event {
+		final long timestamp;
+		final boolean begin;
+		final String label;
+
+		Event(long timestamp, boolean begin, String label) {
+			this.timestamp = timestamp;
+			this.begin = begin;
+			this.label = label;
+		}
+	}
+
 	private final String run = UUID.randomUUID().toString();
 	private final String operation;
-	private final TickToc.Pair start;
-	private final List<TickToc.Pair> events = new ArrayList<>();
+	private final long start;
+	private final List<Event> events = new ArrayList<>();
 	private final LoftTiming.Session session;
 	private final LoftTiming.Scope scope;
 	private boolean closed;
 
 	BezierLoftTiming(String operation, String entry) {
 		this.operation = operation;
-		start = new TickToc.Pair(System.currentTimeMillis(), "start");
-		session = LoftTiming.listen(message -> events
-				.add(new TickToc.Pair(System.currentTimeMillis(), "[BEZIER_PROFILE] run=" + run + " " + message)));
+		start = System.currentTimeMillis();
+		session = LoftTiming.listen(message -> events.add(new Event(System.currentTimeMillis(),
+				message.startsWith("BEGIN "), message.replaceFirst("^(BEGIN|END) ", ""))));
 		scope = LoftTiming.section(entry + " operation=" + operation);
 	}
 
@@ -38,13 +53,35 @@ final class BezierLoftTiming implements AutoCloseable {
 		}
 		synchronized (TickToc.class) {
 			System.out.println("[BEZIER_PROFILE] START run=" + run + " operation=" + operation);
-			TickToc.Pair previous = start;
-			for (TickToc.Pair event : events) {
-				event.print(start, previous);
-				previous = event;
+			List<int[]> pairs = new ArrayList<>();
+			List<Integer> stack = new ArrayList<>();
+			for (int i = 0; i < events.size(); i++) {
+				if (events.get(i).begin) {
+					stack.add(i);
+				} else if (!stack.isEmpty()) {
+					int begin = stack.remove(stack.size() - 1);
+					if (events.get(i).timestamp - events.get(begin).timestamp > MINIMUM_REPORTED_MILLIS)
+						pairs.add(new int[]{begin, i});
+				}
 			}
-			System.out.println(
-					"[BEZIER_PROFILE] FINISH run=" + run + " operation=" + operation + " events=" + events.size());
+			boolean[] keep = new boolean[events.size()];
+			for (int[] pair : pairs) {
+				keep[pair[0]] = true;
+				keep[pair[1]] = true;
+			}
+			TickToc.Pair baseline = new TickToc.Pair(start, "start");
+			TickToc.Pair previous = baseline;
+			for (int i = 0; i < events.size(); i++) {
+				if (!keep[i])
+					continue;
+				Event event = events.get(i);
+				TickToc.Pair pair = new TickToc.Pair(event.timestamp,
+						"[BEZIER_PROFILE] run=" + run + " " + (event.begin ? "BEGIN " : "END ") + event.label);
+				pair.print(baseline, previous);
+				previous = pair;
+			}
+			System.out.println("[BEZIER_PROFILE] FINISH run=" + run + " operation=" + operation + " scopes="
+					+ pairs.size());
 		}
 	}
 }
