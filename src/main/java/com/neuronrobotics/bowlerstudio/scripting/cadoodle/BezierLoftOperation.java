@@ -191,7 +191,8 @@ public class BezierLoftOperation extends AbstractAddFrom {
 		try {
 			Transform firstPlane = TransformFactory.nrToCSG(contact1);
 			Transform secondPlane = TransformFactory.nrToCSG(contact2);
-			List<Polygon> firstSlice = slice(first, firstPlane), secondSlice = slice(second, secondPlane);
+			List<Polygon> firstSlice = BezierLoftContactProfiles.extract(first, firstPlane);
+			List<Polygon> secondSlice = BezierLoftContactProfiles.extract(second, secondPlane);
 			Vector3d firstCenter = Sweep.getBounds(firstSlice).getCenter();
 			Vector3d secondCenter = Sweep.getBounds(secondSlice).getCenter();
 			List<BezierLoftContours.Pair> pairs = BezierLoftContours.pair(center(firstSlice, firstCenter),
@@ -301,17 +302,14 @@ public class BezierLoftOperation extends AbstractAddFrom {
 		CSG local = world.transformed(plane.inverse());
 		CSGManifold3d backend = new CSGManifold3d();
 		try {
-			List<Polygon> contours = Slice.atHeight(local, 0, backend);
-			if (contours.isEmpty()) {
-				double extent = local.getBounds().getMaxZ() - local.getBounds().getMinZ();
-				double epsilon = Plane.getEPSILON();
-				double offset = Math.min(epsilon * 2, extent / 4);
-				// Native slices are half-open at end faces; sample only an adjacent boundary's interior;
-				if (offset > 0 && Math.abs(local.getBounds().getMaxZ()) <= epsilon)
-					contours = Slice.atHeight(local, -offset, backend);
-				else if (offset > 0 && Math.abs(local.getBounds().getMinZ()) <= epsilon)
-					contours = Slice.atHeight(local, offset, backend);
-			}
+			double min = local.getBounds().getMinZ(), max = local.getBounds().getMaxZ();
+			double epsilon = Plane.getEPSILON();
+			double offset = Math.min(epsilon * 2, (max - min) / 4);
+			double height = 0;
+			// Cap grazing can return partial, nonempty loops; sample the nearest boundary's interior;
+			if (offset > 0 && Math.min(Math.abs(min), Math.abs(max)) <= epsilon)
+				height = Math.abs(min) <= Math.abs(max) ? min + offset : max - offset;
+			List<Polygon> contours = Slice.atHeight(local, height, backend);
 			if (contours.isEmpty())
 				throw new IllegalArgumentException("Contact plane does not intersect " + source.getName());
 			List<Polygon> planar = new ArrayList<>();

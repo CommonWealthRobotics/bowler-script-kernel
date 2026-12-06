@@ -1,0 +1,34 @@
+{
+  "type": "BezierLoft",
+  "data": {
+    "handleExtensionPolicy": "EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE",
+    "firstState": "CONFIGURED",
+    "secondState": "CONFIGURED",
+    "object1": "Ingenious_Gravicycle_FpObr7R0IX",
+    "object2": "Prolific_Sprite_JMZ8c08u4d",
+    "contact1": {
+      "x": 54.0,
+      "y": 11.0,
+      "z": 20.0,
+      "rotation": {
+        "w": 1.0,
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    },
+    "contact2": {
+      "x": 52.0,
+      "y": 69.00000000000001,
+      "z": 69.0,
+      "rotation": {
+        "w": 0.5,
+        "x": -0.5,
+        "y": -0.5,
+        "z": 0.5
+      }
+    },
+    "sectionCount": 12,
+    "name": "Wondrous_Golem_GnKmRJQXxA"
+  }
+}

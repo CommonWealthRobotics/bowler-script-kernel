@@ -628,6 +628,13 @@ public class CaDoodleFile {
 							// com.neuronrobotics.sdk.common.Log.error("Regenerating "+currentIndex);
 							int currentIndex2 = getCurrentIndex() - 1;
 							CaDoodleOperation op = getOperations().get(currentIndex2);
+							List<CSG> previouState = getPreviouState();
+							if (previouState == null) {
+								Log.error(new IllegalStateException(
+										"Cannot regenerate operation " + currentIndex2 + " (" + op.getType()
+												+ "): missing previous state at operation " + (currentIndex2 - 1)));
+								break;
+							}
 							getSaveUpdate().renderSplashFrame(percent,
 									"Regenerating " + op.getType() + " " + currentIndex2);
 							getTimelineImageFile(op).delete();
@@ -635,9 +642,17 @@ public class CaDoodleFile {
 							// clearCache(op);
 							try {
 								op.setCaDoodleFile(cf);
-								List<CSG> previouState = getPreviouState();
 
-								List<CSG> process = op.process(previouState);
+								List<CSG> process;
+								try {
+									process = Objects.requireNonNull(op.process(previouState),
+											"Operation " + op.getType() + " returned null state");
+								} catch (Throwable failure) {
+									// Preserve the failed timeline step without retaining stale geometry;
+									storeResultInCache(op, previouState);
+									fireOnUpdate(op);
+									throw failure;
+								}
 								storeResultInCache(op, process);
 								fireOnUpdate(op);
 								setSaveImage(process, op);

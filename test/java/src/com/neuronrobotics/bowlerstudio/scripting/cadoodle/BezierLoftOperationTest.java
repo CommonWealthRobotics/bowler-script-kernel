@@ -84,6 +84,7 @@ public class BezierLoftOperationTest {
 		assertEquals(8, loaded.getEditor().get().getControlOne().z, 1e-9);
 		assertEquals(22, loaded.getEditor().get().getControlTwo().z, 1e-9);
 		loaded.setFirst("first", plane(0));
+		input = Arrays.asList(first.movez(-1).setName("first"), second);
 		loaded.process(input);
 		assertEquals(0, loaded.getEditor().get().getStartPoint().z, 1e-9);
 		assertEquals(7, loaded.getEditor().get().getControlOne().z, 1e-9);
