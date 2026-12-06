@@ -1,0 +1,33 @@
+{
+  "type": "BezierLoft",
+  "data": {
+    "firstState": "CONFIGURED",
+    "secondState": "CONFIGURED",
+    "object1": "base-profile",
+    "object2": "tube-profile",
+    "contact1": {
+      "x": -14.0,
+      "y": 32.0,
+      "z": 19.999998092651367,
+      "rotation": {
+        "w": 1.0,
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    },
+    "contact2": {
+      "x": 53.0,
+      "y": 69.0,
+      "z": 69.0,
+      "rotation": {
+        "w": 0.5,
+        "x": -0.5,
+        "y": -0.5,
+        "z": 0.5
+      }
+    },
+    "sectionCount": 12,
+    "name": "saved-loft"
+  }
+}

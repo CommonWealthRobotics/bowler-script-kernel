@@ -1,0 +1,33 @@
+{
+  "type": "BezierLoft",
+  "data": {
+    "firstState": "CONFIGURED",
+    "secondState": "CONFIGURED",
+    "object1": "Supersonic_Starship_Su4OSh61qF",
+    "object2": "Prolific_Sprite_JMZ8c08u4d",
+    "contact1": {
+      "x": 5.0,
+      "y": 12.0,
+      "z": 20.0,
+      "rotation": {
+        "w": 1.0,
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    },
+    "contact2": {
+      "x": 49.0,
+      "y": 69.0,
+      "z": 68.0,
+      "rotation": {
+        "w": 0.5,
+        "x": -0.5,
+        "y": -0.5,
+        "z": 0.5
+      }
+    },
+    "sectionCount": 12,
+    "name": "Polished_Skiff_TrBD5yva8w"
+  }
+}
