@@ -18,10 +18,25 @@ import eu.mihosoft.vrl.v3d.Polygon;
 import eu.mihosoft.vrl.v3d.Slice;
 import eu.mihosoft.vrl.v3d.Transform;
 import eu.mihosoft.vrl.v3d.Vector3d;
-import eu.mihosoft.vrl.v3d.loft.BezierLoft;
 
 /** Adds solid and hole lofts between two named objects' contact slices. */
 public class BezierLoftOperation extends AbstractAddFrom {
+	/** Failed outward-normal curves may test one endpoint-distance candidate; valid controls are unchanged. */
+	public enum HandleExtensionPolicy {
+		DISABLED, EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE
+	}
+	@Expose
+	private HandleExtensionPolicy handleExtensionPolicy = HandleExtensionPolicy.EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE;
+
+	public BezierLoftOperation setHandleExtensionPolicy(HandleExtensionPolicy policy) {
+		handleExtensionPolicy = Objects.requireNonNull(policy, "policy");
+		return this;
+	}
+
+	public HandleExtensionPolicy getHandleExtensionPolicy() {
+		return handleExtensionPolicy;
+	}
+
 	private enum ContactState {
 		UNCONFIGURED, CONFIGURED
 	}
@@ -41,6 +56,12 @@ public class BezierLoftOperation extends AbstractAddFrom {
 	private int sectionCount = 12;
 	private transient Optional<BezierEditor> editor = Optional.empty();
 	private transient Optional<File> editorFile = Optional.empty();
+	private transient Optional<List<Integer>> retainedSectionIndices = Optional.empty();
+
+	/** Original station indices shared by every output after successful assembly. */
+	public Optional<List<Integer>> getRetainedSectionIndices() {
+		return retainedSectionIndices.map(indices -> java.util.Collections.unmodifiableList(new ArrayList<>(indices)));
+	}
 
 	public BezierLoftOperation setFirst(String objectName, TransformNR contactPlane) {
 		object1 = requireName(objectName);
@@ -124,10 +145,10 @@ public class BezierLoftOperation extends AbstractAddFrom {
 			nameIndex = 0;
 			na.clear();
 			List<CSG> result = new ArrayList<>(incoming);
-			for (int i = 0; i < pairs.size(); i++) {
-				String outputName = getOrderedName();
-				result.add(generate(pairs.get(i), first, firstPlane, secondPlane, outputName, i));
-			}
+			List<String> outputNames = new ArrayList<>();
+			for (int i = 0; i < pairs.size(); i++)
+				outputNames.add(getOrderedName());
+			result.addAll(generateAll(pairs, first, firstPlane, secondPlane, outputNames));
 			return result;
 		} catch (RuntimeException e) {
 			throw e;
@@ -138,29 +159,39 @@ public class BezierLoftOperation extends AbstractAddFrom {
 		}
 	}
 
-	private CSG generate(BezierLoftContours.Pair pair, CSG source, Transform firstPlane, Transform secondPlane,
-			String outputName, int index) throws Throwable {
+	private List<CSG> generateAll(List<BezierLoftContours.Pair> pairs, CSG source, Transform firstPlane,
+			Transform secondPlane, List<String> outputNames) throws Throwable {
 		BezierEditor curve = editor.get();
-		CSG result = BezierLoft.prepare(pair.first, pair.second, curve.getStartPoint(), curve.getControlOne(),
-				curve.getControlTwo(), curve.getEndPoint(), curve.getSectionCount(), curve.getDisplayThickness(),
-				firstPlane, secondPlane).toCSG();
-		result.setName(outputName).setUserDefinedName("loft_" + (index + 1)).setColor(source.getColor())
-				.setIsHole(pair.hole);
-		result.setRegenerate(previous -> {
-			try {
-				return generate(pair, source, firstPlane, secondPlane, outputName, index);
-			} catch (RuntimeException e) {
-				throw e;
-			} catch (Throwable e) {
-				if (e instanceof Error)
-					throw (Error) e;
-				throw new IllegalStateException("Cannot regenerate Bezier loft " + outputName, e);
-			}
-		});
-		Vector3d origin = new Vector3d(0, 0, 0).transformed(firstPlane);
-		Vector3d shift = curve.getStartPoint().minus(origin);
-		MoveCenter.set(getName(), result, new Transform().translate(shift).apply(firstPlane));
-		return result;
+		BezierLoftCollection.Result assembled = BezierLoftNormalHandleFit.generate(pairs, curve, firstPlane,
+				secondPlane, handleExtensionPolicy == HandleExtensionPolicy.EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE);
+		List<CSG> results = new ArrayList<>();
+		for (int i = 0; i < pairs.size(); i++) {
+			final int index = i;
+			String outputName = outputNames.get(index);
+			CSG result = assembled.meshes.get(index);
+			result.setName(outputName).setUserDefinedName("loft_" + (index + 1)).setColor(source.getColor())
+					.setIsHole(pairs.get(index).hole);
+			result.setRegenerate(previous -> {
+				try {
+					return generateAll(pairs, source, firstPlane, secondPlane, outputNames).get(index);
+				} catch (RuntimeException e) {
+					throw e;
+				} catch (Throwable e) {
+					if (e instanceof Error)
+						throw (Error) e;
+					throw new IllegalStateException("Cannot regenerate Bezier loft " + outputName, e);
+				}
+			});
+			Vector3d origin = new Vector3d(0, 0, 0).transformed(firstPlane);
+			Vector3d shift = curve.getStartPoint().minus(origin);
+			MoveCenter.set(getName(), result, new Transform().translate(shift).apply(firstPlane));
+			results.add(result);
+		}
+		retainedSectionIndices = Optional.of(assembled.indices);
+		com.neuronrobotics.sdk.common.Log.debug("[BezierLoft result] operation=" + getName() + " start="
+				+ curve.getStartPoint() + " control1=" + curve.getControlOne() + " control2=" + curve.getControlTwo()
+				+ " end=" + curve.getEndPoint() + " retainedSections=" + assembled.indices);
+		return results;
 	}
 
 	private void initializeEditor(Vector3d start, Vector3d end, Transform firstPlane, Transform secondPlane)

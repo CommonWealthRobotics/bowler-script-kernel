@@ -2,6 +2,7 @@ package com.neuronrobotics.bowlerstudio.scripting.cadoodle;
 
 import eu.mihosoft.vrl.v3d.Transform;
 import eu.mihosoft.vrl.v3d.Vector3d;
+import javax.vecmath.Matrix4d;
 
 /** Default controls extend along each contact plane's oriented normal. */
 final class BezierLoftHandles {
@@ -22,7 +23,7 @@ final class BezierLoftHandles {
 	}
 
 	private static Vector3d normal(Transform plane) {
-		return new Vector3d(0, 0, 1).transformed(plane)
-				.minus(new Vector3d(0, 0, 0).transformed(plane)).normalized();
+		Matrix4d matrix = plane.getInternalMatrix();
+		return new Vector3d(matrix.m02, matrix.m12, matrix.m22).normalized();
 	}
 }

@@ -1,0 +1,990 @@
+{
+  "opperations": [
+    {
+      "type": "AddFromScript",
+      "data": {
+        "gitULR": "https://github.com/CommonWealthRobotics/CaDoodle-Example-Objects.git",
+        "fileRel": "cube.groovy",
+        "location": {
+          "x": -10.0,
+          "y": 15.0,
+          "z": -1.0E-6,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "preventBoM": false,
+        "name": "Kindly_Skypilot_U4eTfsDT1M"
+      }
+    },
+    {
+      "type": "AddFromScript",
+      "data": {
+        "gitULR": "https://github.com/CommonWealthRobotics/CaDoodle-Example-Objects.git",
+        "fileRel": "cube.groovy",
+        "location": {
+          "x": 6.0,
+          "y": 2.0,
+          "z": -1.0E-6,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "preventBoM": false,
+        "name": "Productive_Colossus_6bjcSFPkrS"
+      }
+    },
+    {
+      "type": "Resize",
+      "data": {
+        "names": [
+          "Productive_Colossus_6bjcSFPkrS"
+        ],
+        "height": {
+          "x": 26.5,
+          "y": 2.0,
+          "z": 19.999999,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "leftFront": {
+          "x": 57.0,
+          "y": 12.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "rightRear": {
+          "x": -4.0,
+          "y": -8.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "workplane": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "referenceBounds": {
+          "center": {
+            "x": 6.0,
+            "y": 2.0,
+            "z": 9.999998999999999
+          },
+          "bounds": {
+            "x": 20.0,
+            "y": 20.0,
+            "z": 20.0
+          },
+          "min": {
+            "x": -4.0,
+            "y": -8.0,
+            "z": -1.0E-6
+          },
+          "max": {
+            "x": 16.0,
+            "y": 12.0,
+            "z": 19.999999
+          }
+        }
+      }
+    },
+    {
+      "type": "Resize",
+      "data": {
+        "names": [
+          "Kindly_Skypilot_U4eTfsDT1M"
+        ],
+        "height": {
+          "x": -10.0,
+          "y": 31.5,
+          "z": 19.999999,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "leftFront": {
+          "x": 0.0,
+          "y": 58.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "rightRear": {
+          "x": -20.0,
+          "y": 5.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "workplane": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "referenceBounds": {
+          "center": {
+            "x": -10.0,
+            "y": 15.0,
+            "z": 9.999998999999999
+          },
+          "bounds": {
+            "x": 20.0,
+            "y": 20.0,
+            "z": 20.0
+          },
+          "min": {
+            "x": -20.0,
+            "y": 5.0,
+            "z": -1.0E-6
+          },
+          "max": {
+            "x": 0.0,
+            "y": 25.0,
+            "z": 19.999999
+          }
+        }
+      }
+    },
+    {
+      "type": "Group",
+      "data": {
+        "names": [
+          "Kindly_Skypilot_U4eTfsDT1M",
+          "Productive_Colossus_6bjcSFPkrS"
+        ],
+        "groupID": "Fantastical_Dwarf_9J3U7FjdZG",
+        "hull": false,
+        "intersect": false,
+        "name": "Resplendent_Starship_DRpxAe3fQt"
+      }
+    },
+    {
+      "type": "AddFromScript",
+      "data": {
+        "gitULR": "https://github.com/CommonWealthRobotics/CaDoodle-Example-Objects.git",
+        "fileRel": "tube.groovy",
+        "location": {
+          "x": 48.0,
+          "y": 74.0,
+          "z": -1.0E-6,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "preventBoM": false,
+        "name": "Prolific_Sprite_JMZ8c08u4d"
+      }
+    },
+    {
+      "type": "MoveCenter",
+      "data": {
+        "location": {
+          "x": 0.0,
+          "y": 69.00000100000001,
+          "z": 78.999999,
+          "rotation": {
+            "w": 0.7071067811865475,
+            "x": 0.7071067811865476,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "names": [
+          "Prolific_Sprite_JMZ8c08u4d"
+        ],
+        "name": "Bouncy_Robot_kYMNehrUZL",
+        "dropMode": false
+      }
+    },
+    {
+      "type": "MoveCenter",
+      "data": {
+        "location": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 71.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "names": [
+          "Prolific_Sprite_JMZ8c08u4d"
+        ],
+        "name": "Superb_Warpcraft_xs0z08VFsX",
+        "dropMode": false
+      }
+    },
+    {
+      "type": "ExtrudeSurface",
+      "data": {
+        "workplane": {
+          "x": 8.0,
+          "y": 5.0,
+          "z": 19.999998092651367,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "toFillet": [
+          "Fantastical_Dwarf_9J3U7FjdZG"
+        ],
+        "sweep": false,
+        "defz": 0.0,
+        "defrad": 10.0,
+        "defstep": 64.0,
+        "defangle": 90.0,
+        "defSpiral": 0.0,
+        "name": "Animated_Hovercraft_6YujSZdK0r"
+      }
+    },
+    {
+      "type": "ToHole",
+      "data": {
+        "names": [
+          "Animated_Hovercraft_6YujSZdK0r"
+        ]
+      }
+    },
+    {
+      "type": "MoveCenter",
+      "data": {
+        "location": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 1.0E-6,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "names": [
+          "Fantastical_Dwarf_9J3U7FjdZG"
+        ],
+        "name": "Cosmic_Knight_XDJAFBkg6k",
+        "workplane": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "dropMode": true
+      }
+    },
+    {
+      "type": "MoveCenter",
+      "data": {
+        "location": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": -19.998998092651366,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "names": [
+          "Animated_Hovercraft_6YujSZdK0r"
+        ],
+        "name": "Spunky_Astronaut_sdeRbgLm7w",
+        "workplane": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "dropMode": true
+      }
+    },
+    {
+      "type": "Group",
+      "data": {
+        "names": [
+          "Fantastical_Dwarf_9J3U7FjdZG",
+          "Animated_Hovercraft_6YujSZdK0r"
+        ],
+        "groupID": "Supersonic_Starship_Su4OSh61qF",
+        "hull": false,
+        "intersect": false,
+        "name": "Astounding_Firefly_0BKxuLbnBN"
+      }
+    },
+    {
+      "type": "BezierLoft",
+      "data": {
+        "firstState": "CONFIGURED",
+        "secondState": "CONFIGURED",
+        "object1": "Supersonic_Starship_Su4OSh61qF",
+        "object2": "Prolific_Sprite_JMZ8c08u4d",
+        "contact1": {
+          "x": -2.0,
+          "y": 57.0,
+          "z": 20.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "contact2": {
+          "x": 51.0,
+          "y": 69.0,
+          "z": 68.0,
+          "rotation": {
+            "w": 0.5,
+            "x": -0.5,
+            "y": -0.5,
+            "z": 0.5
+          }
+        },
+        "sectionCount": 12,
+        "name": "Starry_Colossus_suvMwVYyGo"
+      }
+    },
+    {
+      "type": "BezierLoft",
+      "data": {
+        "firstState": "CONFIGURED",
+        "secondState": "CONFIGURED",
+        "object1": "Supersonic_Starship_Su4OSh61qF",
+        "object2": "Prolific_Sprite_JMZ8c08u4d",
+        "contact1": {
+          "x": 5.0,
+          "y": 12.0,
+          "z": 20.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "contact2": {
+          "x": 49.0,
+          "y": 69.0,
+          "z": 68.0,
+          "rotation": {
+            "w": 0.5,
+            "x": -0.5,
+            "y": -0.5,
+            "z": 0.5
+          }
+        },
+        "sectionCount": 12,
+        "name": "Polished_Skiff_TrBD5yva8w"
+      }
+    },
+    {
+      "type": "Group",
+      "data": {
+        "names": [
+          "Starry_Colossus_suvMwVYyGo",
+          "Starry_Colossus_suvMwVYyGo_1",
+          "Polished_Skiff_TrBD5yva8w",
+          "Polished_Skiff_TrBD5yva8w_1"
+        ],
+        "groupID": "Epic_Telekinetic_Vwccm9nr4V",
+        "hull": false,
+        "intersect": false,
+        "name": "Sparkling_Centaur_jWtnPF0hvH"
+      }
+    },
+    {
+      "type": "Hide",
+      "data": {
+        "names": [
+          "Epic_Telekinetic_Vwccm9nr4V"
+        ]
+      }
+    },
+    {
+      "type": "BezierLoft",
+      "data": {
+        "firstState": "CONFIGURED",
+        "secondState": "CONFIGURED",
+        "object1": "Supersonic_Starship_Su4OSh61qF",
+        "object2": "Prolific_Sprite_JMZ8c08u4d",
+        "contact1": {
+          "x": 0.0,
+          "y": 57.0,
+          "z": 20.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "contact2": {
+          "x": 55.0,
+          "y": 69.0,
+          "z": 71.0,
+          "rotation": {
+            "w": 0.5,
+            "x": -0.5,
+            "y": -0.5,
+            "z": 0.5
+          }
+        },
+        "sectionCount": 12,
+        "name": "Buoyant_Sorcerer_t3ZjSdFWt6"
+      }
+    },
+    {
+      "type": "Group",
+      "data": {
+        "names": [
+          "Buoyant_Sorcerer_t3ZjSdFWt6",
+          "Buoyant_Sorcerer_t3ZjSdFWt6_1"
+        ],
+        "groupID": "Lush_Chimera_q6Kj8lnaxT",
+        "hull": false,
+        "intersect": false,
+        "name": "Magnificent_Owl_nX7ugjDCdr"
+      }
+    },
+    {
+      "type": "AddFromScript",
+      "data": {
+        "gitULR": "https://github.com/CommonWealthRobotics/CaDoodle-Example-Objects.git",
+        "fileRel": "cubeHole.groovy",
+        "location": {
+          "x": 50.0,
+          "y": -32.0,
+          "z": -1.0E-6,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "preventBoM": false,
+        "name": "Powerful_Paladin_Q4hOHd1AFd"
+      }
+    },
+    {
+      "type": "Resize",
+      "data": {
+        "names": [
+          "Powerful_Paladin_Q4hOHd1AFd"
+        ],
+        "height": {
+          "x": 56.5,
+          "y": 18.5,
+          "z": 19.999999,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "leftFront": {
+          "x": 73.0,
+          "y": 79.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "rightRear": {
+          "x": 40.0,
+          "y": -42.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "workplane": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "referenceBounds": {
+          "center": {
+            "x": 50.0,
+            "y": -32.0,
+            "z": 9.999998999999999
+          },
+          "bounds": {
+            "x": 20.0,
+            "y": 20.0,
+            "z": 20.0
+          },
+          "min": {
+            "x": 40.0,
+            "y": -42.0,
+            "z": -1.0E-6
+          },
+          "max": {
+            "x": 60.0,
+            "y": -22.0,
+            "z": 19.999999
+          }
+        }
+      }
+    },
+    {
+      "type": "Resize",
+      "data": {
+        "names": [
+          "Powerful_Paladin_Q4hOHd1AFd"
+        ],
+        "height": {
+          "x": 56.5,
+          "y": 18.5,
+          "z": 101.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "leftFront": {
+          "x": 73.0,
+          "y": 79.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "rightRear": {
+          "x": 40.0,
+          "y": -42.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "workplane": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "referenceBounds": {
+          "center": {
+            "x": 56.5,
+            "y": 18.5,
+            "z": 9.999998999999999
+          },
+          "bounds": {
+            "x": 33.0,
+            "y": 121.0,
+            "z": 20.0
+          },
+          "min": {
+            "x": 40.0,
+            "y": -42.0,
+            "z": -1.0E-6
+          },
+          "max": {
+            "x": 73.0,
+            "y": 79.0,
+            "z": 19.999999
+          }
+        }
+      }
+    },
+    {
+      "type": "MoveCenter",
+      "data": {
+        "location": {
+          "x": 12.0,
+          "y": 0.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "names": [
+          "Powerful_Paladin_Q4hOHd1AFd"
+        ],
+        "name": "Jovial_Satellite_GlPHkoKUw8",
+        "dropMode": false
+      }
+    },
+    {
+      "type": "MoveCenter",
+      "data": {
+        "location": {
+          "x": -2.0,
+          "y": 0.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "names": [
+          "Powerful_Paladin_Q4hOHd1AFd"
+        ],
+        "name": "Exuberant_Hoverboard_faLgRDC7wQ",
+        "dropMode": false
+      }
+    },
+    {
+      "type": "Group",
+      "data": {
+        "names": [
+          "Lush_Chimera_q6Kj8lnaxT",
+          "Powerful_Paladin_Q4hOHd1AFd"
+        ],
+        "groupID": "Flourishing_Owl_PGDjiaJssN",
+        "hull": false,
+        "intersect": false,
+        "name": "Snug_Colossus_UwCTOvYaVs"
+      }
+    },
+    {
+      "type": "AddFromScript",
+      "data": {
+        "gitULR": "https://github.com/CommonWealthRobotics/CaDoodle-Example-Objects.git",
+        "fileRel": "tube.groovy",
+        "location": {
+          "x": -12.0,
+          "y": -74.0,
+          "z": -1.0E-6,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "preventBoM": false,
+        "name": "Luminous_Robokitty_4NzMf4q2uu"
+      }
+    },
+    {
+      "type": "AddFromScript",
+      "data": {
+        "gitULR": "https://github.com/CommonWealthRobotics/CaDoodle-Example-Objects.git",
+        "fileRel": "tube.groovy",
+        "location": {
+          "x": -55.0,
+          "y": -62.0,
+          "z": -1.0E-6,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "preventBoM": false,
+        "name": "Snazzy_Hovercar_TSDP85ubYb"
+      }
+    },
+    {
+      "type": "Resize",
+      "data": {
+        "names": [
+          "Snazzy_Hovercar_TSDP85ubYb"
+        ],
+        "height": {
+          "x": -55.0,
+          "y": -62.0,
+          "z": 19.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "leftFront": {
+          "x": -35.999999,
+          "y": -42.999999,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "rightRear": {
+          "x": -74.000001,
+          "y": -81.000001,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "workplane": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "referenceBounds": {
+          "center": {
+            "x": -55.0,
+            "y": -62.0,
+            "z": 4.999999000000001
+          },
+          "bounds": {
+            "x": 20.0,
+            "y": 20.0,
+            "z": 10.0
+          },
+          "min": {
+            "x": -65.0,
+            "y": -72.0,
+            "z": -1.0E-6
+          },
+          "max": {
+            "x": -45.0,
+            "y": -52.0,
+            "z": 9.999999
+          }
+        }
+      }
+    },
+    {
+      "type": "BezierLoft",
+      "data": {
+        "firstState": "CONFIGURED",
+        "secondState": "CONFIGURED",
+        "object1": "Snazzy_Hovercar_TSDP85ubYb",
+        "object2": "Luminous_Robokitty_4NzMf4q2uu",
+        "contact1": {
+          "x": -71.0,
+          "y": -62.0,
+          "z": 19.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "contact2": {
+          "x": -14.0,
+          "y": -65.0,
+          "z": 9.999999046325684,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "sectionCount": 12,
+        "name": "Delightful_Jetbike_nMFhU2pDRr"
+      }
+    },
+    {
+      "type": "Group",
+      "data": {
+        "names": [
+          "Supersonic_Starship_Su4OSh61qF",
+          "Flourishing_Owl_PGDjiaJssN"
+        ],
+        "groupID": "Ingenious_Gravicycle_FpObr7R0IX",
+        "hull": false,
+        "intersect": false,
+        "name": "Breezy_Circuitbot_1PHw8mNwg8"
+      }
+    },
+    {
+      "type": "BezierLoft",
+      "data": {
+        "firstState": "CONFIGURED",
+        "secondState": "CONFIGURED",
+        "object1": "Snazzy_Hovercar_TSDP85ubYb",
+        "object2": "Luminous_Robokitty_4NzMf4q2uu",
+        "contact1": {
+          "x": -36.78065101348612,
+          "y": -56.63422597910668,
+          "z": 10.999999999999998,
+          "rotation": {
+            "w": 0.7017890091036167,
+            "x": 0.08655741852298844,
+            "y": -0.7017890091036167,
+            "z": -0.08655741852298847
+          }
+        },
+        "contact2": {
+          "x": -4.446080678292301,
+          "y": -67.46167673277162,
+          "z": 5.999999999999995,
+          "rotation": {
+            "w": 0.65972553485426,
+            "x": 0.25448422084927097,
+            "y": -0.6597255348542601,
+            "z": -0.254484220849271
+          }
+        },
+        "sectionCount": 12,
+        "name": "Imaginative_Starship_u0eRM7wzPh"
+      }
+    },
+    {
+      "type": "BezierLoft",
+      "data": {
+        "firstState": "CONFIGURED",
+        "secondState": "CONFIGURED",
+        "object1": "Snazzy_Hovercar_TSDP85ubYb",
+        "object2": "Luminous_Robokitty_4NzMf4q2uu",
+        "contact1": {
+          "x": -46.0,
+          "y": -48.0,
+          "z": 19.000000000000004,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "contact2": {
+          "x": -16.0,
+          "y": -66.0,
+          "z": 9.999999,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "sectionCount": 12,
+        "name": "Polished_Submarine_9mYetKjpX1"
+      }
+    }
+  ],
+  "currentIndex": 32,
+  "TextResolutionPoints": 0.5,
+  "timeCreated": 1796514487264,
+  "projectName": "Bezier test",
+  "rulerLocation": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0,
+    "rotation": {
+      "w": 1.0,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+    }
+  },
+  "workplane": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0,
+    "rotation": {
+      "w": 1.0,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+    }
+  },
+  "frozenIndex": -1,
+  "frozenSteps": []
+}
