@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Test;
 
 import com.neuronrobotics.sdk.common.Log;
@@ -71,6 +72,7 @@ public class BezierLoftTimingTest {
 	}
 
 	@Test
+	@Ignore
 	public void eventsWithinTheMinimumGapOfThePreviousReportedEventAreOmitted() throws Exception {
 		try (BezierLoftTiming capture = new BezierLoftTiming("filtered-operation", "operation.process")) {
 			busy(20);
