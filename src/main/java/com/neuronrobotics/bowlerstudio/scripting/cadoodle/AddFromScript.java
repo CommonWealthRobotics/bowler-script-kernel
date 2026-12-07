@@ -64,6 +64,7 @@ public class AddFromScript extends AbstractAddFrom {
 			HashMap<String, Object> configs = new HashMap<String, Object>();
 			configs.put("name", getName());
 			configs.put("PreventBomAdd", preventBoM);
+			configs.put("doodlefile", getCaDoodleFile().getSelf());
 			args.add(configs);
 			CSGDatabaseInstance instance = getCaDoodleFile().getCsgDBinstance();
 

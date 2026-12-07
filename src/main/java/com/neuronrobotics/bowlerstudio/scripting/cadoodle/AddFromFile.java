@@ -83,6 +83,7 @@ public class AddFromFile extends AbstractAddFrom {
 			HashMap<String, Object> configs = new HashMap<String, Object>();
 			configs.put("name", name);
 			configs.put("PreventBomAdd", preventBoM);
+			configs.put("doodlefile", getCaDoodleFile().getSelf());
 			args.add(configs);
 			boolean isDoodle = file.getName().toLowerCase().endsWith(".doodle");
 			// if(isDoodle) {
