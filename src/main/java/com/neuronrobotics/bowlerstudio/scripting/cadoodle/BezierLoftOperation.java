@@ -235,9 +235,9 @@ public class BezierLoftOperation extends AbstractAddFrom {
 	public List<CSG> process(List<CSG> incoming) {
 		try (BezierLoftTiming capture = new BezierLoftTiming(getName(), "operation.process")) {
 			CSG first = find(incoming, getObject1()), second = find(incoming, getObject2());
+			Transform firstPlane = TransformFactory.nrToCSG(contact1);
+			Transform secondPlane = TransformFactory.nrToCSG(contact2);
 			try {
-				Transform firstPlane = TransformFactory.nrToCSG(contact1);
-				Transform secondPlane = TransformFactory.nrToCSG(contact2);
 				List<Polygon> firstSlice;
 				try (LoftTiming.Scope phase = LoftTiming.section("contact.first")) {
 					firstSlice = BezierLoftContactProfiles.extract(first, firstPlane);
@@ -265,16 +265,21 @@ public class BezierLoftOperation extends AbstractAddFrom {
 					outputNames.add(getOrderedName());
 				result.addAll(generateAll(pairs, first, firstPlane, secondPlane, outputNames));
 				return result;
-			} catch (RuntimeException e) {
-				try (LoftTiming.Scope failure = LoftTiming.section("operation.failure reason=" + e.getMessage())) {
-				}
-				throw e;
 			} catch (Throwable e) {
+				// The loft must never disappear; a total failure rebuilds it from the convex hull of the incoming shapes.
+				try (LoftTiming.Scope failover = LoftTiming.section(
+						"operation.hull-failover reason=" + e.getMessage())) {
+					return hullFailover(incoming, firstPlane, secondPlane);
+				} catch (Throwable hullFailure) {
+					e.addSuppressed(hullFailure);
+				}
 				try (LoftTiming.Scope failure = LoftTiming.section(
 						"operation.failure type=" + e.getClass().getSimpleName() + " reason=" + e.getMessage())) {
 				}
 				if (e instanceof Error)
 					throw (Error) e;
+				if (e instanceof RuntimeException)
+					throw (RuntimeException) e;
 				throw new IllegalStateException("Cannot generate Bezier loft " + getName(), e);
 			}
 
@@ -406,6 +411,37 @@ public class BezierLoftOperation extends AbstractAddFrom {
 			synchronizeSectionCount(BezierSliceParameter.validate(count.getMM()));
 
 		}
+	}
+
+	/** Last-resort rebuild: the normal loft over contours taken from the convex hull at the same contact planes. */
+	private List<CSG> hullFailover(List<CSG> incoming, Transform firstPlane, Transform secondPlane) throws Throwable {
+		List<CSG> solids = new ArrayList<>();
+		for (CSG csg : incoming)
+			if (!csg.isHole() && csg.getTriCount() > 0)
+				solids.add(csg);
+		if (solids.isEmpty())
+			throw new IllegalArgumentException("Hull failover needs at least one solid incoming shape");
+		CSG hull = CSG.hullAll(solids);
+		List<Polygon> firstSlice = BezierLoftContactProfiles.extract(hull, firstPlane);
+		List<Polygon> secondSlice = BezierLoftContactProfiles.extract(hull, secondPlane);
+		Vector3d firstCenter = Sweep.getBounds(firstSlice).getCenter();
+		Vector3d secondCenter = Sweep.getBounds(secondSlice).getCenter();
+		List<BezierLoftContours.Pair> pairs = BezierLoftContours.pair(center(firstSlice, firstCenter),
+				center(secondSlice, secondCenter),
+				new Transform().apply(firstPlane).translate(firstCenter.x, firstCenter.y, firstCenter.z),
+				new Transform().apply(secondPlane).translate(secondCenter.x, secondCenter.y, secondCenter.z));
+		initializeEditor(firstCenter.transformed(firstPlane), secondCenter.transformed(secondPlane), firstPlane,
+				secondPlane);
+		nameIndex = 0;
+		na.clear();
+		List<String> outputNames = new ArrayList<>();
+		for (int i = 0; i < pairs.size(); i++)
+			outputNames.add(getOrderedName());
+		List<CSG> result = new ArrayList<>(incoming);
+		result.addAll(generateAll(pairs, hull, firstPlane, secondPlane, outputNames));
+		com.neuronrobotics.sdk.common.Log.debug("[BezierLoft result] operation=" + getName()
+				+ " hull-failover contours=" + pairs.size() + " triangles=" + hull.getTriCount());
+		return result;
 	}
 
 	static List<Polygon> slice(CSG source, Transform plane) throws Throwable {
