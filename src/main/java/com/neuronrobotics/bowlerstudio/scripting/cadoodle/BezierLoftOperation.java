@@ -413,7 +413,10 @@ public class BezierLoftOperation extends AbstractAddFrom {
 		}
 	}
 
-	/** Last-resort rebuild: the normal loft over contours taken from the convex hull at the same contact planes. */
+	/**
+	 * Last-resort rebuild: slices taken from the convex hull of the incoming solids at the failed
+	 * contact planes replace the polygons that caused the failure; the rest of the loft proceeds exactly as a success.
+	 */
 	private List<CSG> hullFailover(List<CSG> incoming, Transform firstPlane, Transform secondPlane) throws Throwable {
 		List<CSG> solids = new ArrayList<>();
 		for (CSG csg : incoming)
@@ -422,8 +425,8 @@ public class BezierLoftOperation extends AbstractAddFrom {
 		if (solids.isEmpty())
 			throw new IllegalArgumentException("Hull failover needs at least one solid incoming shape");
 		CSG hull = CSG.hullAll(solids);
-		List<Polygon> firstSlice = BezierLoftContactProfiles.extract(hull, firstPlane);
-		List<Polygon> secondSlice = BezierLoftContactProfiles.extract(hull, secondPlane);
+		List<Polygon> firstSlice = slice(hull, firstPlane);
+		List<Polygon> secondSlice = slice(hull, secondPlane);
 		Vector3d firstCenter = Sweep.getBounds(firstSlice).getCenter();
 		Vector3d secondCenter = Sweep.getBounds(secondSlice).getCenter();
 		List<BezierLoftContours.Pair> pairs = BezierLoftContours.pair(center(firstSlice, firstCenter),
