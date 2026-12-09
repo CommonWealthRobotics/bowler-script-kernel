@@ -269,7 +269,7 @@ public class BezierLoftOperation extends AbstractAddFrom {
 				// The loft must never disappear; a total failure rebuilds it from the convex hull of the incoming shapes.
 				try (LoftTiming.Scope failover = LoftTiming.section(
 						"operation.hull-failover reason=" + e.getMessage())) {
-					return hullFailover(incoming, firstPlane, secondPlane);
+					return hullFailover(incoming, first, second, firstPlane, secondPlane);
 				} catch (Throwable hullFailure) {
 					e.addSuppressed(hullFailure);
 				}
@@ -414,19 +414,14 @@ public class BezierLoftOperation extends AbstractAddFrom {
 	}
 
 	/**
-	 * Last-resort rebuild: slices taken from the convex hull of the incoming solids at the failed
-	 * contact planes replace the polygons that caused the failure; the rest of the loft proceeds exactly as a success.
+	 * Last-resort rebuild: each contact object is hulled separately, then a new slice of its hull is
+	 * taken at its own contact plane; these replace the polygons that caused the failure and the
+	 * rest of the loft proceeds exactly as a success.
 	 */
-	private List<CSG> hullFailover(List<CSG> incoming, Transform firstPlane, Transform secondPlane) throws Throwable {
-		List<CSG> solids = new ArrayList<>();
-		for (CSG csg : incoming)
-			if (!csg.isHole() && csg.getTriCount() > 0)
-				solids.add(csg);
-		if (solids.isEmpty())
-			throw new IllegalArgumentException("Hull failover needs at least one solid incoming shape");
-		CSG hull = CSG.hullAll(solids);
-		List<Polygon> firstSlice = slice(hull, firstPlane);
-		List<Polygon> secondSlice = slice(hull, secondPlane);
+	private List<CSG> hullFailover(List<CSG> incoming, CSG first, CSG second, Transform firstPlane,
+			Transform secondPlane) throws Throwable {
+		List<Polygon> firstSlice = slice(CSG.hullAll(first), firstPlane);
+		List<Polygon> secondSlice = slice(CSG.hullAll(second), secondPlane);
 		Vector3d firstCenter = Sweep.getBounds(firstSlice).getCenter();
 		Vector3d secondCenter = Sweep.getBounds(secondSlice).getCenter();
 		List<BezierLoftContours.Pair> pairs = BezierLoftContours.pair(center(firstSlice, firstCenter),
@@ -441,9 +436,9 @@ public class BezierLoftOperation extends AbstractAddFrom {
 		for (int i = 0; i < pairs.size(); i++)
 			outputNames.add(getOrderedName());
 		List<CSG> result = new ArrayList<>(incoming);
-		result.addAll(generateAll(pairs, hull, firstPlane, secondPlane, outputNames));
+		result.addAll(generateAll(pairs, first, firstPlane, secondPlane, outputNames));
 		com.neuronrobotics.sdk.common.Log.debug("[BezierLoft result] operation=" + getName()
-				+ " hull-failover contours=" + pairs.size() + " triangles=" + hull.getTriCount());
+				+ " hull-failover contours=" + pairs.size());
 		return result;
 	}
 
