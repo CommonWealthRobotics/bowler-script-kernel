@@ -267,8 +267,8 @@ public class BezierLoftOperation extends AbstractAddFrom {
 				return result;
 			} catch (Throwable e) {
 				// The loft must never disappear; a total failure rebuilds it from the convex hull of the incoming shapes.
-				try (LoftTiming.Scope failover = LoftTiming.section(
-						"operation.hull-failover reason=" + e.getMessage())) {
+				try (LoftTiming.Scope failover = LoftTiming
+						.section("operation.hull-failover reason=" + e.getMessage())) {
 					return hullFailover(incoming, first, second, firstPlane, secondPlane);
 				} catch (Throwable hullFailure) {
 					e.addSuppressed(hullFailure);
@@ -437,8 +437,8 @@ public class BezierLoftOperation extends AbstractAddFrom {
 			outputNames.add(getOrderedName());
 		List<CSG> result = new ArrayList<>(incoming);
 		result.addAll(generateAll(pairs, first, firstPlane, secondPlane, outputNames));
-		com.neuronrobotics.sdk.common.Log.debug("[BezierLoft result] operation=" + getName()
-				+ " hull-failover contours=" + pairs.size());
+		com.neuronrobotics.sdk.common.Log
+				.debug("[BezierLoft result] operation=" + getName() + " hull-failover contours=" + pairs.size());
 		return result;
 	}
 
