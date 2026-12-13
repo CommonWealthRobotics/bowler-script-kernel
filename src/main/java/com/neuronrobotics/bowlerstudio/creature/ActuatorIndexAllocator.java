@@ -125,6 +125,9 @@ public final class ActuatorIndexAllocator {
 			Assignment assignment = saved.isEmpty() ? infer(limb, index) : saved.get(i);
 			Controller controller = controller(limb, assignment);
 			Feature feature = assignment.feature;
+			if (feature != null && controller.occupied.get(feature).get(index))
+				throw new RobotResourceUnavailible("Duplicate saved " + feature + " channel " + index + " on controller "
+						+ assignment.deviceScriptingName + " for limb " + operation.getName());
 			if (feature == null || feature.get.applyAsInt(limb.remaining) <= 0 || !controller.accepts(feature, index))
 				throw new RobotResourceUnavailible("Saved actuator channel is unavailable for " + operation.getName());
 

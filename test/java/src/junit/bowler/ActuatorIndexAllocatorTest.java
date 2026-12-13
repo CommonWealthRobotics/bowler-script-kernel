@@ -23,6 +23,7 @@ import com.neuronrobotics.bowlerstudio.creature.MobileBaseBuilder;
 import com.neuronrobotics.bowlerstudio.creature.MobileBaseCadManager;
 import com.neuronrobotics.sdk.addons.kinematics.DHParameterKinematics;
 import com.neuronrobotics.sdk.addons.kinematics.LinkConfiguration;
+import com.neuronrobotics.sdk.addons.kinematics.LinkFactory;
 import com.neuronrobotics.sdk.addons.kinematics.MobileBase;
 import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleOperation;
@@ -137,6 +138,131 @@ public class ActuatorIndexAllocatorTest {
 	}
 
 	@Test
+	public void addingThreeLinkLimbAfterOneLinkLimbContinuesAtNextChannel() throws Exception {
+		AddRobotController controller = controller("controller", "servoChannels:8,motorChannels:2");
+		AddRobotLimb wheel = limb("wheel", "servoChannels:1");
+		allocator(controller, wheel).allocate(wheel, 1);
+		wheel = GSON.fromJson(GSON.toJson(wheel), AddRobotLimb.class);
+		AddRobotLimb leg = limb("leg", "servoChannels:3");
+		ActuatorIndexAllocator allocator = allocator(controller, wheel, leg);
+		allocator.allocate(wheel, 1);
+		allocator.allocate(leg, 3);
+		assertEquals(Arrays.asList(0), wheel.getActuatorIndexOrder());
+		assertEquals(Arrays.asList(1, 2, 3), leg.getActuatorIndexOrder());
+		for (ActuatorIndexAllocator.Assignment assignment : leg.getActuatorAssignments())
+			assertEquals("controller", assignment.getDeviceScriptingName());
+	}
+
+	@Test
+	public void differentFeatureTypesHaveIndependentChannelsPerController() throws Exception {
+		AddRobotController controller = controller("controller", "servoChannels:4,motorChannels:4");
+		AddRobotLimb first = limb("first", "servoChannels:1");
+		AddRobotLimb second = limb("second", "motorChannels:2");
+		allocator(controller, first).allocate(first, 1);
+		ActuatorIndexAllocator allocator = allocator(controller, first, second);
+		allocator.allocate(first, 1);
+		allocator.allocate(second, 2);
+		assertEquals(Arrays.asList(0), first.getActuatorIndexOrder());
+		assertEquals(Arrays.asList(0, 1), second.getActuatorIndexOrder());
+		assertEquals("controller", second.getActuatorAssignments().get(0).getDeviceScriptingName());
+	}
+
+	@Test
+	public void mixedFeatureLimbCanReuseIndicesAcrossFeatures() throws Exception {
+		AddRobotController controller = controller("controller", "servoChannels:4,motorChannels:4");
+		AddRobotLimb limb = limb("limb", "servoChannels:2,motorChannels:2");
+		allocator(controller, limb).allocate(limb, 4);
+		assertEquals(Arrays.asList(0, 1, 0, 1), limb.getActuatorIndexOrder());
+	}
+
+	@Test
+	public void savedCrossFeatureIndicesRemainValidAfterReload() throws Exception {
+		AddRobotController controller = controller("controller", "servoChannels:3,motorChannels:3");
+		AddRobotLimb first = limb("first", "servoChannels:1");
+		AddRobotLimb second = limb("second", "motorChannels:1");
+		allocator(controller, first).allocate(first, 1);
+		allocator(controller, second).allocate(second, 1);
+		first = GSON.fromJson(GSON.toJson(first), AddRobotLimb.class);
+		second = GSON.fromJson(GSON.toJson(second), AddRobotLimb.class);
+		ActuatorIndexAllocator allocator = allocator(controller, first, second);
+		allocator.allocate(first, 1);
+		allocator.allocate(second, 1);
+		assertEquals(Arrays.asList(0), first.getActuatorIndexOrder());
+		assertEquals(Arrays.asList(0), second.getActuatorIndexOrder());
+	}
+
+	@Test
+	public void exhaustedServoChannelsDoNotConsumeMotorChannels() throws Exception {
+		AddRobotController first = controller("first", "servoChannels:2,motorChannels:2");
+		AddRobotController second = controller("second", "motorChannels:2");
+		AddRobotLimb servos = limb("servos", "servoChannels:2");
+		AddRobotLimb motors = limb("motors", "motorChannels:2");
+		ActuatorIndexAllocator allocator = allocator(first, second, servos, motors);
+		allocator.allocate(servos, 2);
+		allocator.allocate(motors, 2);
+		assertEquals(Arrays.asList(0, 1), motors.getActuatorIndexOrder());
+		assertEquals("first", motors.getActuatorAssignments().get(0).getDeviceScriptingName());
+		assertEquals("first", motors.getActuatorAssignments().get(1).getDeviceScriptingName());
+	}
+
+	@Test
+	public void everyFeatureUsesItsFullRangeAcrossSuccessiveLimbsAndReloads() throws Exception {
+		StringBuilder provides = new StringBuilder();
+		for (ActuatorIndexAllocator.Feature feature : ActuatorIndexAllocator.Feature.values()) {
+			if (provides.length() > 0)
+				provides.append(',');
+			provides.append(feature.name()).append(":3");
+		}
+		List<CaDoodleOperation> timeline = new ArrayList<>();
+		timeline.add(controller("controller", provides.toString()));
+		for (ActuatorIndexAllocator.Feature feature : ActuatorIndexAllocator.Feature.values()) {
+			AddRobotLimb first = limb(feature + "-first", feature + ":1");
+			timeline.add(first);
+			new ActuatorIndexAllocator(timeline).allocate(first, 1);
+			assertEquals(feature.name(), Arrays.asList(0), first.getActuatorIndexOrder());
+			timeline.set(timeline.size() - 1, GSON.fromJson(GSON.toJson(first), AddRobotLimb.class));
+
+			AddRobotLimb second = limb(feature + "-second", feature + ":2");
+			timeline.add(second);
+			new ActuatorIndexAllocator(timeline).allocate(second, 2);
+			assertEquals(feature.name(), Arrays.asList(1, 2), second.getActuatorIndexOrder());
+			for (ActuatorIndexAllocator.Assignment assignment : second.getActuatorAssignments()) {
+				assertEquals(feature, assignment.getFeature());
+				assertEquals("controller", assignment.getDeviceScriptingName());
+			}
+			timeline.set(timeline.size() - 1, GSON.fromJson(GSON.toJson(second), AddRobotLimb.class));
+
+			AddRobotLimb extra = limb(feature + "-extra", feature + ":1");
+			List<CaDoodleOperation> exhausted = new ArrayList<>(timeline);
+			exhausted.add(extra);
+			try {
+				new ActuatorIndexAllocator(exhausted).allocate(extra, 1);
+				fail("Expected exhausted " + feature);
+			} catch (RobotResourceUnavailible expected) {
+				assertTrue(extra.getActuatorIndexOrder().isEmpty());
+			}
+		}
+	}
+
+	@Test
+	public void savedDuplicatesWithinEachFeatureAreRejectedWithoutRenumbering() throws Exception {
+		for (ActuatorIndexAllocator.Feature feature : ActuatorIndexAllocator.Feature.values()) {
+			AddRobotController controller = controller("controller", feature + ":3");
+			AddRobotLimb first = limb("first", feature + ":1");
+			AddRobotLimb second = limb("second", feature + ":1");
+			allocator(controller, first).allocate(first, 1);
+			allocator(controller, second).allocate(second, 1);
+			try {
+				allocator(controller, first, second);
+				fail("Expected duplicate saved " + feature + " channel");
+			} catch (RobotResourceUnavailible expected) {
+				assertEquals(Arrays.asList(0), first.getActuatorIndexOrder());
+				assertEquals(Arrays.asList(0), second.getActuatorIndexOrder());
+			}
+		}
+	}
+
+	@Test
 	public void explicitSavedAssignmentsTakePriorityOverLegacyInference() throws Exception {
 		AddRobotController first = controller("first", "servoChannels:1");
 		AddRobotController second = controller("second", "servoChannels:1");
@@ -196,6 +322,7 @@ public class ActuatorIndexAllocatorTest {
 			when(option.getProvides()).thenReturn(limb.getLimbOption().getProvides());
 			when(option.getType()).thenReturn(LimbType.arm);
 			DHParameterKinematics kin = mock(DHParameterKinematics.class);
+			when(kin.getFactory()).thenReturn(mock(LinkFactory.class));
 			when(kin.getNumberOfLinks()).thenReturn(links);
 			when(kin.getRobotToFiducialTransform()).thenReturn(new TransformNR());
 			for (int i = 0; i < links; i++)

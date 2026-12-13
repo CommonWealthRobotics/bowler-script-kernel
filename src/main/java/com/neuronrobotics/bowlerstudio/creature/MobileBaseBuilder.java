@@ -496,8 +496,14 @@ public class MobileBaseBuilder {
 	private void applyActuatorAssignments(AddRobotLimb operation, DHParameterKinematics kin) {
 		for (int i = 0; i < kin.getNumberOfLinks(); i++) {
 			LinkConfiguration configuration = kin.getLinkConfiguration(i);
-			configuration.setHardwareIndex(operation.getActuatorIndexOrder().get(i));
-			configuration.setDeviceScriptingName(operation.getActuatorAssignments().get(i).getDeviceScriptingName());
+			int index = operation.getActuatorIndexOrder().get(i);
+			String deviceName = operation.getActuatorAssignments().get(i).getDeviceScriptingName();
+			if (configuration.getHardwareIndex() != index
+					|| !deviceName.equals(configuration.getDeviceScriptingName())) {
+				configuration.setHardwareIndex(index);
+				configuration.setDeviceScriptingName(deviceName);
+				kin.getFactory().refreshHardwareLayer(configuration);
+			}
 		}
 	}
 

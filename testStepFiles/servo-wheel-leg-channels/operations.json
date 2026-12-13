@@ -1,0 +1,198 @@
+[
+  {
+    "type": "AddRobotController",
+    "data": {
+      "builderName": "Luminous_Leprechaun_frH2KwRDY0",
+      "controller": {
+        "type": "Micro:BIT ElecFreak",
+        "imageGit": "https://github.com/CommonWealthRobotics/BowlerStudioExampleRobots.git",
+        "imageFile": "microbit.png",
+        "vitaminType": [
+          "microbit"
+        ],
+        "vitaminSize": [
+          "elecfreak"
+        ],
+        "vitaminPose": [
+          {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          }
+        ],
+        "linkDeviceName": "microbit-virtual",
+        "linkDeviceType": "virtual",
+        "provides": {
+          "servoChannels": 8,
+          "vexV5Motors": 0,
+          "hiwonderBus": 0,
+          "dynamixelBus": 0,
+          "steppers": 0,
+          "motorChannels": 2,
+          "analogSensorChannels": 8,
+          "cameras": 0,
+          "digitalSensorChannels": 8,
+          "inertialSensors": 1,
+          "distanceSensors": 0,
+          "pointCloudSensors": 0,
+          "voltages": [
+            3.7,
+            5.0
+          ],
+          "batteryWattHour": 1.48,
+          "batteryPeakWatt": 4.44
+        }
+      },
+      "location": {
+        "x": 58.5,
+        "y": 23.5,
+        "z": 19.999999,
+        "rotation": {
+          "w": 1.0,
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      "names": [
+        "Tidy_Goliath_EIHM3h0U7Q"
+      ],
+      "name": "Delightful_Rocket_h9LnecDn4o"
+    }
+  },
+  {
+    "type": "AddRobotLimb",
+    "data": {
+      "builderName": "Luminous_Leprechaun_frH2KwRDY0",
+      "limb": {
+        "type": "wheel",
+        "name": "Servo Fixed Wheel",
+        "url": "https://github.com/CommonWealthRobotics/BowlerStudioExampleRobots.git",
+        "file": "defaultFixedServo.xml",
+        "composite": false,
+        "consumes": {
+          "servoChannels": 1,
+          "vexV5Motors": 0,
+          "hiwonderBus": 0,
+          "dynamixelBus": 0,
+          "steppers": 0,
+          "motorChannels": 0,
+          "analogSensorChannels": 0,
+          "cameras": 0,
+          "digitalSensorChannels": 0,
+          "inertialSensors": 0,
+          "distanceSensors": 0,
+          "pointCloudSensors": 0,
+          "voltages": [
+            3.7,
+            5.0,
+            6.0
+          ],
+          "batteryWattHour": 0.0,
+          "batteryPeakWatt": 1.28
+        }
+      },
+      "location": {
+        "x": 95.0,
+        "y": 57.0,
+        "z": 7.0,
+        "rotation": {
+          "w": 0.5,
+          "x": -0.4999999999999999,
+          "y": -0.5,
+          "z": -0.5000000000000001
+        }
+      },
+      "names": [
+        "Tidy_Goliath_EIHM3h0U7Q"
+      ],
+      "actuatorIndexOrder": [
+        0
+      ],
+      "actuatorAssignments": [
+        {
+          "deviceScriptingName": "Delightful_Rocket_h9LnecDn4o",
+          "feature": "servoChannels"
+        }
+      ],
+      "name": "Ingenious_Seahorse_cxiiVTdhae"
+    }
+  },
+  {
+    "type": "AddRobotLimb",
+    "data": {
+      "builderName": "Luminous_Leprechaun_frH2KwRDY0",
+      "limb": {
+        "type": "leg",
+        "name": "Mg92b Leg",
+        "url": "https://github.com/CommonWealthRobotics/BowlerStudioExampleRobots.git",
+        "file": "defaultleg.xml",
+        "composite": false,
+        "consumes": {
+          "servoChannels": 3,
+          "vexV5Motors": 0,
+          "hiwonderBus": 0,
+          "dynamixelBus": 0,
+          "steppers": 0,
+          "motorChannels": 0,
+          "analogSensorChannels": 0,
+          "cameras": 0,
+          "digitalSensorChannels": 0,
+          "inertialSensors": 0,
+          "distanceSensors": 0,
+          "pointCloudSensors": 0,
+          "voltages": [
+            3.7,
+            5.0,
+            6.0
+          ],
+          "batteryWattHour": 0.0,
+          "batteryPeakWatt": 1.28
+        }
+      },
+      "location": {
+        "x": 33.0,
+        "y": 57.0,
+        "z": 14.0,
+        "rotation": {
+          "w": 0.5,
+          "x": -0.4999999999999999,
+          "y": -0.5,
+          "z": -0.5000000000000001
+        }
+      },
+      "names": [
+        "Ingenious_Seahorse_cxiiVTdhae",
+        "Ingenious_Seahorse_cxiiVTdhae_1",
+        "Ingenious_Seahorse_cxiiVTdhae_2",
+        "Ingenious_Seahorse_cxiiVTdhae_3"
+      ],
+      "actuatorIndexOrder": [
+        1,
+        2,
+        3
+      ],
+      "actuatorAssignments": [
+        {
+          "deviceScriptingName": "Delightful_Rocket_h9LnecDn4o",
+          "feature": "servoChannels"
+        },
+        {
+          "deviceScriptingName": "Delightful_Rocket_h9LnecDn4o",
+          "feature": "servoChannels"
+        },
+        {
+          "deviceScriptingName": "Delightful_Rocket_h9LnecDn4o",
+          "feature": "servoChannels"
+        }
+      ],
+      "name": "Bouncy_Siren_wihaHrB35R"
+    }
+  }
+]
