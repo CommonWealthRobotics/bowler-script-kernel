@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.google.gson.annotations.Expose;
+import com.neuronrobotics.bowlerstudio.creature.ControllerFeatures;
 import com.neuronrobotics.bowlerstudio.creature.LimbOption;
 import com.neuronrobotics.bowlerstudio.creature.MobileBaseBuilder;
 import com.neuronrobotics.bowlerstudio.creature.MobileBaseCadManager;
@@ -28,8 +29,14 @@ public class AddRobotLimb extends AbstractAddFrom implements ICadoodleOperationU
 	private TransformNR asAddedBase = null;
 	@Expose(serialize = true, deserialize = true)
 	private List<String> names;
+	@Expose(serialize = true, deserialize = true)
+	private ArrayList<Integer> actuatorIndexOrder;
+	
+	private ControllerFeatures unallocatedNeeds;
+	
 	public boolean forceLoad = false;
 	private DHParameterKinematics kin;
+	private ControllerFeatures unallocatedProvides;
 	@Override
 	public void pruneCleanup() {
 		if (getBuilderName() != null) {
@@ -121,7 +128,7 @@ public class AddRobotLimb extends AbstractAddFrom implements ICadoodleOperationU
 		return this;
 	}
 
-	public LimbOption getLimb() {
+	public LimbOption getLimbOption() {
 		return limb;
 	}
 
@@ -167,5 +174,26 @@ public class AddRobotLimb extends AbstractAddFrom implements ICadoodleOperationU
 
 	public DHParameterKinematics getKinematics() {
 		return kin;
+	}
+
+	public ArrayList<Integer> getActuatorIndexOrder() {
+		if(actuatorIndexOrder==null)
+			actuatorIndexOrder=new ArrayList<Integer>();
+		return actuatorIndexOrder;
+	}
+
+	public void setActuatorIndexOrder(ArrayList<Integer> actuatorIndexOrder) {
+		this.actuatorIndexOrder = actuatorIndexOrder;
+	}
+
+	public ControllerFeatures getUnallocatedNeeds() {
+		if(unallocatedNeeds==null)
+			unallocatedNeeds= limb.getConsumes().copy();
+		return unallocatedNeeds;
+	}
+	public ControllerFeatures getUnallocatedProvides() {
+		if(unallocatedProvides==null)
+			unallocatedProvides= new ControllerFeatures();
+		return unallocatedProvides;
 	}
 }

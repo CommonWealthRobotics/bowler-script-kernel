@@ -6,6 +6,7 @@ import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleOperation;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotController;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.ModifyLimb;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.RobotResourceUnavailible;
 import com.neuronrobotics.sdk.addons.kinematics.DHParameterKinematics;
 import com.neuronrobotics.sdk.addons.kinematics.AbstractLink;
 import com.neuronrobotics.sdk.addons.kinematics.DHLink;
@@ -190,12 +191,12 @@ public class MobileBaseBuilder {
 	}
 
 	public MobileBaseBuilder setGitCadEngine(String gitURL, String filename) {
-		mobileBase.setGitCadEngine(new String[]{gitURL, filename});
+		mobileBase.setGitCadEngine(new String[] { gitURL, filename });
 		return this;
 	}
 
 	public MobileBaseBuilder setGitWalkingEngine(String gitURL, String filename) {
-		mobileBase.setGitWalkingEngine(new String[]{gitURL, filename});
+		mobileBase.setGitWalkingEngine(new String[] { gitURL, filename });
 		return this;
 	}
 
@@ -409,16 +410,19 @@ public class MobileBaseBuilder {
 			mobileBase.connect();
 		this.db = db;
 		String filename = (xmlName != null) ? xmlName : mobileBase.getScriptingName();
-		mobileBase.setGitSelfSource(new String[]{gitURL, filename});
+		mobileBase.setGitSelfSource(new String[] { gitURL, filename });
 		ArrayList<ModifyLimb> toRemove = new ArrayList<ModifyLimb>();
 		// undo/redo churn reorders the operations list, so apply them in
 		// timeline order: the limb must exist before its modifications run
 		ArrayList<CaDoodleOperation> ordered = new ArrayList<CaDoodleOperation>(operations);
 		ordered.sort((a, b) -> Integer.compare(getOperationIndex(a), getOperationIndex(b)));
+		ArrayList<AddRobotController> controllers = new ArrayList<AddRobotController>();
+
 		for (int i = 0; i < ordered.size(); i++) {
 			CaDoodleOperation op = ordered.get(i);
 			if (AddRobotController.class.isInstance(op)) {
 				AddRobotController con = (AddRobotController) op;
+				controllers.add(con);
 				for (VitaminLocation l : con.getVitamins(con.getName() + "_" + i)) {
 					try {
 						if (!mobileBase.hasVitamin(l))
@@ -429,44 +433,69 @@ public class MobileBaseBuilder {
 					}
 				}
 			}
-			if (AddRobotLimb.class.isInstance(op)) {
-				AddRobotLimb limb = (AddRobotLimb) op;
-				if (mobileBase.getLimbByName(limb.getName()) == null) {
-					TransformNR location = limb.getLocation();
-					DHParameterKinematics kin = limb.getLimb().getLimb(db, limb.getName());
-					TransformNR existing = kin.getRobotToFiducialTransform();
-					kin.setRobotToFiducialTransform(location.copy().times(existing));
-					// TODO add the channel mapping here
-					kin.connect();
-					kin.zero();
-					// a redo after an undo re-creates the limb object while
-					// the timeline cache still welds its CAD to the destroyed
-					// object's render Affines; hand the Affines over or every
-					// later undo/redo moves a mesh nothing displays
-					transferRenderAffines(limb.getKinematics(), kin);
-					limb.setKinematics(kin);
-					// Limbs added after base.connect() need their feedback routed to the renderer;
-					kin.addJointSpaceListener(mobileBase);
-					switch (limb.getLimb().getType()) {
-						case arm :
-						case flap :
-						case hand :
-						case head :
+			try {
+				if (AddRobotLimb.class.isInstance(op)) {
+					AddRobotLimb limbOperation = (AddRobotLimb) op;
+					if (mobileBase.getLimbByName(limbOperation.getName()) == null) {
+						TransformNR location = limbOperation.getLocation();
+						LimbOption limbOption = limbOperation.getLimbOption();
+						DHParameterKinematics kin = limbOption.getDefaultDHPKinematics(db, limbOperation.getName());
+						int linkCount = kin.getNumberOfLinks();
+						ArrayList<Integer> actuatorIndexOrder = limbOperation.getActuatorIndexOrder();
+						if (actuatorIndexOrder.size() != linkCount)
+							for (AddRobotController controller : controllers) {
+								if (actuatorIndexOrder.size() == linkCount)
+									break;
+								for (int j = 0; j < linkCount; j++) {
+									if (actuatorIndexOrder.size() < linkCount) {
+										actuatorIndexOrder.add(controller.getNextIndex(limbOperation));
+									} else
+										break;
+								}
+							}
+						if (actuatorIndexOrder.size() != linkCount)
+							throw new RobotResourceUnavailible(
+									"Failed to find all links " + actuatorIndexOrder.size() + " of " + linkCount);
+						for (int j = 0; j < linkCount; j++) {
+							Integer index = actuatorIndexOrder.get(j);
+							kin.getLinkConfiguration(j).setHardwareIndex(index);
+						}
+						TransformNR existing = kin.getRobotToFiducialTransform();
+						kin.setRobotToFiducialTransform(location.copy().times(existing));
+						// TODO add the channel mapping here
+						kin.connect();
+						kin.zero();
+						// a redo after an undo re-creates the limb object while
+						// the timeline cache still welds its CAD to the destroyed
+						// object's render Affines; hand the Affines over or every
+						// later undo/redo moves a mesh nothing displays
+						transferRenderAffines(limbOperation.getKinematics(), kin);
+						limbOperation.setKinematics(kin);
+						// Limbs added after base.connect() need their feedback routed to the renderer;
+						kin.addJointSpaceListener(mobileBase);
+						switch (limbOption.getType()) {
+						case arm:
+						case flap:
+						case hand:
+						case head:
 							mobileBase.getAppendages().add(kin);
 							break;
-						case leg :
+						case leg:
 							mobileBase.getLegs().add(kin);
 							break;
-						case steerable :
+						case steerable:
 							mobileBase.getSteerable().add(kin);
 							break;
-						case wheel :
+						case wheel:
 							mobileBase.getFixed().add(kin);
 							break;
-						default :
-							throw new RuntimeException("Unknown limb type in builder! " + limb.getLimb().getType());
+						default:
+							throw new RuntimeException("Unknown limb type in builder! " + limbOption.getType());
+						}
 					}
 				}
+			} catch (RobotResourceUnavailible ex) {
+				Log.error(ex);
 			}
 			if (ModifyLimb.class.isInstance(op))
 				applyModification((ModifyLimb) op, ordered);
@@ -588,7 +617,8 @@ public class MobileBaseBuilder {
 						try {
 							mobileBase.removeVitamin(l);
 						} catch (Exception ex) {
-							com.neuronrobotics.sdk.common.Log.error(ex);;
+							com.neuronrobotics.sdk.common.Log.error(ex);
+							;
 						}
 					}
 				}
@@ -622,8 +652,8 @@ public class MobileBaseBuilder {
 			if (AddRobotLimb.class.isInstance(op)) {
 				AddRobotLimb c = (AddRobotLimb) op;
 
-				test.add(c.getLimb().getProvides());
-				test.subtract(c.getLimb().getConsumes());
+				test.add(c.getLimbOption().getProvides());
+				test.subtract(c.getLimbOption().getConsumes());
 			}
 		}
 		return test;
@@ -634,32 +664,32 @@ public class MobileBaseBuilder {
 	}
 
 	public void addLimb(AddRobotLimb controller, boolean forceLoad) {
-		LimbOption consumes = controller.getLimb();
+		LimbOption consumes = controller.getLimbOption();
 		if (!checkOptionSupported(consumes) && !forceLoad) {
-			throw new RuntimeException("Robot doesnt have enough resources to support " + controller.getLimb());
+			throw new RuntimeException("Robot doesnt have enough resources to support " + controller.getLimbOption());
 		}
 		if (operations.contains(controller)) {
 			DHParameterKinematics kin = mobileBase.getLimbByName(controller.getName());
 			if (kin != null)
 				kin.removeJointSpaceUpdateListener(mobileBase);
-			switch (controller.getLimb().getType()) {
-				case arm :
-				case flap :
-				case hand :
-				case head :
-					mobileBase.getAppendages().remove(kin);
-					break;
-				case leg :
-					mobileBase.getLegs().remove(kin);
-					break;
-				case steerable :
-					mobileBase.getSteerable().remove(kin);
-					break;
-				case wheel :
-					mobileBase.getFixed().remove(kin);
-					break;
-				default :
-					throw new RuntimeException("Unknown limb type in builder! " + controller.getLimb().getType());
+			switch (controller.getLimbOption().getType()) {
+			case arm:
+			case flap:
+			case hand:
+			case head:
+				mobileBase.getAppendages().remove(kin);
+				break;
+			case leg:
+				mobileBase.getLegs().remove(kin);
+				break;
+			case steerable:
+				mobileBase.getSteerable().remove(kin);
+				break;
+			case wheel:
+				mobileBase.getFixed().remove(kin);
+				break;
+			default:
+				throw new RuntimeException("Unknown limb type in builder! " + controller.getLimbOption().getType());
 			}
 		}
 		operations.add(controller);
@@ -730,24 +760,24 @@ public class MobileBaseBuilder {
 					DHParameterKinematics kin = c.getKinematics();
 					if (kin != null)
 						kin.removeJointSpaceUpdateListener(mobileBase);
-					switch (c.getLimb().getType()) {
-						case arm :
-						case flap :
-						case hand :
-						case head :
-							mobileBase.getAppendages().remove(kin);
-							break;
-						case leg :
-							mobileBase.getLegs().remove(kin);
-							break;
-						case steerable :
-							mobileBase.getSteerable().remove(kin);
-							break;
-						case wheel :
-							mobileBase.getFixed().remove(kin);
-							break;
-						default :
-							throw new RuntimeException("Unknown limb type in builder! " + c.getLimb().getType());
+					switch (c.getLimbOption().getType()) {
+					case arm:
+					case flap:
+					case hand:
+					case head:
+						mobileBase.getAppendages().remove(kin);
+						break;
+					case leg:
+						mobileBase.getLegs().remove(kin);
+						break;
+					case steerable:
+						mobileBase.getSteerable().remove(kin);
+						break;
+					case wheel:
+						mobileBase.getFixed().remove(kin);
+						break;
+					default:
+						throw new RuntimeException("Unknown limb type in builder! " + c.getLimbOption().getType());
 					}
 				}
 				if (from == op) {

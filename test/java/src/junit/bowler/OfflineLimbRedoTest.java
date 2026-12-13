@@ -211,7 +211,7 @@ public class OfflineLimbRedoTest {
 			}
 
 			@Override
-			public DHParameterKinematics getLimb(CSGDatabaseInstance db, String name) {
+			public DHParameterKinematics getDefaultDHPKinematics(CSGDatabaseInstance db, String name) {
 				DHParameterKinematics limb = new DHParameterKinematics(null, (Element) template.cloneNode(true));
 				limb.setScriptingName(name);
 				// Saved XML contains the final registration; reconstruct the as-added registration.

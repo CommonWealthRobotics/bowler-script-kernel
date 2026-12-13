@@ -64,7 +64,7 @@ public class LimbOption {
 	private CSG indicator;
 	private Image image;
 	private ThumbnailImage imageengine;
-	public DHParameterKinematics getLimb(CSGDatabaseInstance db, String uniqueName) throws Exception {
+	public DHParameterKinematics getDefaultDHPKinematics(CSGDatabaseInstance db, String uniqueName) throws Exception {
 		String xmlContent = ScriptingEngine.codeFromGit(getUrl(), getSourceFile())[0];
 		if (!composite) {
 			DHParameterKinematics newLimb = new DHParameterKinematics(null, IOUtils.toInputStream(xmlContent, "UTF-8"));

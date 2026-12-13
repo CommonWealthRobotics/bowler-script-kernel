@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.google.gson.annotations.Expose;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.RobotResourceUnavailible;
 
 import eu.mihosoft.vrl.v3d.Plane;
 
@@ -39,9 +40,9 @@ public class ControllerFeatures {
 	@Expose(serialize = true, deserialize = true)
 	double batteryPeakWatt = 0;
 
-	public void add(ControllerFeatures f) {
+	public ControllerFeatures add(ControllerFeatures f) {
 		if (f == null)
-			return;
+			return this;
 		vexV5Motors = getVexV5Motors() + f.vexV5Motors;
 		hiwonderBus = getHiwonderBus() + f.hiwonderBus;
 		dynamixelBus = getDynamixelBus() + f.dynamixelBus;
@@ -68,6 +69,7 @@ public class ControllerFeatures {
 		getBatteryVoltage().addAll(toadd);
 		batteryPeakWatt += f.batteryPeakWatt;
 		batteryWattHour += f.batteryWattHour;
+		return this;
 	}
 
 	public boolean check(ControllerFeatures f) {
@@ -205,6 +207,64 @@ public class ControllerFeatures {
 
 	public int getSteppers() {
 		return steppers;
+	}
+
+	public ControllerFeatures copy() {
+		return new ControllerFeatures().add(this);
+	}
+
+	/** Allocates one requested feature in declaration order; returns its zero-based index. */
+	public static int getNextIndex(ControllerFeatures unallocated, ControllerFeatures availible,
+			ControllerFeatures provides) throws RobotResourceUnavailible {
+		if (unallocated.servoChannels > 0 && availible.servoChannels < provides.servoChannels) {
+			unallocated.servoChannels--;
+			return availible.servoChannels++;
+		}
+		if (unallocated.vexV5Motors > 0 && availible.vexV5Motors < provides.vexV5Motors) {
+			unallocated.vexV5Motors--;
+			return availible.vexV5Motors++;
+		}
+		if (unallocated.hiwonderBus > 0 && availible.hiwonderBus < provides.hiwonderBus) {
+			unallocated.hiwonderBus--;
+			return availible.hiwonderBus++;
+		}
+		if (unallocated.dynamixelBus > 0 && availible.dynamixelBus < provides.dynamixelBus) {
+			unallocated.dynamixelBus--;
+			return availible.dynamixelBus++;
+		}
+		if (unallocated.steppers > 0 && availible.steppers < provides.steppers) {
+			unallocated.steppers--;
+			return availible.steppers++;
+		}
+		if (unallocated.motorChannels > 0 && availible.motorChannels < provides.motorChannels) {
+			unallocated.motorChannels--;
+			return availible.motorChannels++;
+		}
+		if (unallocated.analogSensorChannels > 0 && availible.analogSensorChannels < provides.analogSensorChannels) {
+			unallocated.analogSensorChannels--;
+			return availible.analogSensorChannels++;
+		}
+		if (unallocated.cameras > 0 && availible.cameras < provides.cameras) {
+			unallocated.cameras--;
+			return availible.cameras++;
+		}
+		if (unallocated.digitalSensorChannels > 0 && availible.digitalSensorChannels < provides.digitalSensorChannels) {
+			unallocated.digitalSensorChannels--;
+			return availible.digitalSensorChannels++;
+		}
+		if (unallocated.inertialSensors > 0 && availible.inertialSensors < provides.inertialSensors) {
+			unallocated.inertialSensors--;
+			return availible.inertialSensors++;
+		}
+		if (unallocated.distanceSensors > 0 && availible.distanceSensors < provides.distanceSensors) {
+			unallocated.distanceSensors--;
+			return availible.distanceSensors++;
+		}
+		if (unallocated.pointCloudSensors > 0 && availible.pointCloudSensors < provides.pointCloudSensors) {
+			unallocated.pointCloudSensors--;
+			return availible.pointCloudSensors++;
+		}
+		throw new RobotResourceUnavailible("No requested controller feature has an available index");
 	}
 
 }

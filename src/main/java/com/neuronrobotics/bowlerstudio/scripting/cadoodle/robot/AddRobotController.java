@@ -7,7 +7,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.google.gson.annotations.Expose;
+import com.neuronrobotics.bowlerstudio.creature.ControllerFeatures;
 import com.neuronrobotics.bowlerstudio.creature.ControllerOption;
+import com.neuronrobotics.bowlerstudio.creature.LimbOption;
 import com.neuronrobotics.bowlerstudio.creature.MobileBaseBuilder;
 import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.AbstractAddFrom;
@@ -27,6 +29,8 @@ public class AddRobotController extends AbstractAddFrom {
 	private TransformNR location = null;
 	@Expose(serialize = true, deserialize = true)
 	private List<String> names;
+	private ControllerFeatures unallocatedProvides;
+	private ControllerFeatures unallocatedNeeds;
 
 	@Override
 	public void pruneCleanup() {
@@ -114,6 +118,23 @@ public class AddRobotController extends AbstractAddFrom {
 
 	public String getBuilderName() {
 		return builderName;
+	}
+	public ControllerFeatures getUnallocatedNeeds() {
+		if(unallocatedNeeds==null)
+			unallocatedNeeds= controller.getConsumes().copy();
+		return unallocatedNeeds;
+	}
+	public ControllerFeatures getUnallocatedProvides() {
+		if(unallocatedProvides==null)
+			unallocatedProvides= new ControllerFeatures();
+		return unallocatedProvides;
+	}
+	public int getNextIndex(AddRobotLimb limbOperation) throws RobotResourceUnavailible{
+		ControllerFeatures unallocated = limbOperation.getUnallocatedNeeds();
+		ControllerFeatures provides = getUnallocatedProvides();
+		
+		
+		return ControllerFeatures.getNextIndex(unallocated,provides,controller.getProvides());
 	}
 
 }
