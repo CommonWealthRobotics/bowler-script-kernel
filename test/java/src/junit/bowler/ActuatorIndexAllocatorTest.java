@@ -372,14 +372,17 @@ public class ActuatorIndexAllocatorTest {
 	}
 
 	private static AddRobotController controller(String name, String provides) {
-		AddRobotController controller = GSON.fromJson("{name:\"" + name + "\"}", AddRobotController.class).setController(
-				GSON.fromJson("{linkDeviceName:\"shared-catalog-name\",provides:{" + provides + "},consumes:{},vitaminType:[],vitaminSize:[],vitaminPose:[]}", ControllerOption.class));
+		AddRobotController controller = GSON.fromJson("{name:\"" + name + "\"}", AddRobotController.class)
+				.setController(GSON.fromJson(
+						"{linkDeviceName:\"shared-catalog-name\",provides:{" + provides
+								+ "},consumes:{},vitaminType:[],vitaminSize:[],vitaminPose:[]}",
+						ControllerOption.class));
 		return controller;
 	}
 
 	private static AddRobotLimb limb(String name, String consumes, Integer... indices) {
-		AddRobotLimb limb = GSON.fromJson("{name:\"" + name + "\"}", AddRobotLimb.class).setLimb(
-				GSON.fromJson("{consumes:{" + consumes + "},provides:{}}", LimbOption.class));
+		AddRobotLimb limb = GSON.fromJson("{name:\"" + name + "\"}", AddRobotLimb.class)
+				.setLimb(GSON.fromJson("{consumes:{" + consumes + "},provides:{}}", LimbOption.class));
 		limb.setActuatorIndexOrder(new ArrayList<>(Arrays.asList(indices)));
 		return limb;
 	}

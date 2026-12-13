@@ -34,9 +34,9 @@ public class AddRobotLimb extends AbstractAddFrom implements ICadoodleOperationU
 	private ArrayList<Integer> actuatorIndexOrder;
 	@Expose(serialize = true, deserialize = true)
 	private ArrayList<Assignment> actuatorAssignments = new ArrayList<>();
-	
+
 	private ControllerFeatures unallocatedNeeds;
-	
+
 	public boolean forceLoad = false;
 	private DHParameterKinematics kin;
 	private ControllerFeatures unallocatedProvides;
@@ -180,8 +180,8 @@ public class AddRobotLimb extends AbstractAddFrom implements ICadoodleOperationU
 	}
 
 	public ArrayList<Integer> getActuatorIndexOrder() {
-		if(actuatorIndexOrder==null)
-			actuatorIndexOrder=new ArrayList<Integer>();
+		if (actuatorIndexOrder == null)
+			actuatorIndexOrder = new ArrayList<Integer>();
 		return actuatorIndexOrder;
 	}
 
@@ -198,13 +198,14 @@ public class AddRobotLimb extends AbstractAddFrom implements ICadoodleOperationU
 	}
 
 	public ControllerFeatures getUnallocatedNeeds() {
-		if(unallocatedNeeds==null)
-			unallocatedNeeds= limb.getConsumes().copy();
+		if (unallocatedNeeds == null)
+			unallocatedNeeds = limb.getConsumes().copy();
 		return unallocatedNeeds;
 	}
+
 	public ControllerFeatures getUnallocatedProvides() {
-		if(unallocatedProvides==null)
-			unallocatedProvides= new ControllerFeatures();
+		if (unallocatedProvides == null)
+			unallocatedProvides = new ControllerFeatures();
 		return unallocatedProvides;
 	}
 }

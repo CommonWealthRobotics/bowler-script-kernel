@@ -191,12 +191,12 @@ public class MobileBaseBuilder {
 	}
 
 	public MobileBaseBuilder setGitCadEngine(String gitURL, String filename) {
-		mobileBase.setGitCadEngine(new String[] { gitURL, filename });
+		mobileBase.setGitCadEngine(new String[]{gitURL, filename});
 		return this;
 	}
 
 	public MobileBaseBuilder setGitWalkingEngine(String gitURL, String filename) {
-		mobileBase.setGitWalkingEngine(new String[] { gitURL, filename });
+		mobileBase.setGitWalkingEngine(new String[]{gitURL, filename});
 		return this;
 	}
 
@@ -410,7 +410,7 @@ public class MobileBaseBuilder {
 			mobileBase.connect();
 		this.db = db;
 		String filename = (xmlName != null) ? xmlName : mobileBase.getScriptingName();
-		mobileBase.setGitSelfSource(new String[] { gitURL, filename });
+		mobileBase.setGitSelfSource(new String[]{gitURL, filename});
 		ArrayList<ModifyLimb> toRemove = new ArrayList<ModifyLimb>();
 		// undo/redo churn reorders the operations list, so apply them in
 		// timeline order: the limb must exist before its modifications run
@@ -455,23 +455,23 @@ public class MobileBaseBuilder {
 						// Limbs added after base.connect() need their feedback routed to the renderer;
 						kin.addJointSpaceListener(mobileBase);
 						switch (limbOption.getType()) {
-						case arm:
-						case flap:
-						case hand:
-						case head:
-							mobileBase.getAppendages().add(kin);
-							break;
-						case leg:
-							mobileBase.getLegs().add(kin);
-							break;
-						case steerable:
-							mobileBase.getSteerable().add(kin);
-							break;
-						case wheel:
-							mobileBase.getFixed().add(kin);
-							break;
-						default:
-							throw new RuntimeException("Unknown limb type in builder! " + limbOption.getType());
+							case arm :
+							case flap :
+							case hand :
+							case head :
+								mobileBase.getAppendages().add(kin);
+								break;
+							case leg :
+								mobileBase.getLegs().add(kin);
+								break;
+							case steerable :
+								mobileBase.getSteerable().add(kin);
+								break;
+							case wheel :
+								mobileBase.getFixed().add(kin);
+								break;
+							default :
+								throw new RuntimeException("Unknown limb type in builder! " + limbOption.getType());
 						}
 					} else {
 						DHParameterKinematics kin = mobileBase.getLimbByName(limbOperation.getName());
@@ -616,8 +616,7 @@ public class MobileBaseBuilder {
 						try {
 							mobileBase.removeVitamin(l);
 						} catch (Exception ex) {
-							com.neuronrobotics.sdk.common.Log.error(ex);
-							;
+							com.neuronrobotics.sdk.common.Log.error(ex);;
 						}
 					}
 				}
@@ -681,23 +680,23 @@ public class MobileBaseBuilder {
 			if (kin != null)
 				kin.removeJointSpaceUpdateListener(mobileBase);
 			switch (controller.getLimbOption().getType()) {
-			case arm:
-			case flap:
-			case hand:
-			case head:
-				mobileBase.getAppendages().remove(kin);
-				break;
-			case leg:
-				mobileBase.getLegs().remove(kin);
-				break;
-			case steerable:
-				mobileBase.getSteerable().remove(kin);
-				break;
-			case wheel:
-				mobileBase.getFixed().remove(kin);
-				break;
-			default:
-				throw new RuntimeException("Unknown limb type in builder! " + controller.getLimbOption().getType());
+				case arm :
+				case flap :
+				case hand :
+				case head :
+					mobileBase.getAppendages().remove(kin);
+					break;
+				case leg :
+					mobileBase.getLegs().remove(kin);
+					break;
+				case steerable :
+					mobileBase.getSteerable().remove(kin);
+					break;
+				case wheel :
+					mobileBase.getFixed().remove(kin);
+					break;
+				default :
+					throw new RuntimeException("Unknown limb type in builder! " + controller.getLimbOption().getType());
 			}
 		}
 		operations.add(controller);
@@ -769,23 +768,23 @@ public class MobileBaseBuilder {
 					if (kin != null)
 						kin.removeJointSpaceUpdateListener(mobileBase);
 					switch (c.getLimbOption().getType()) {
-					case arm:
-					case flap:
-					case hand:
-					case head:
-						mobileBase.getAppendages().remove(kin);
-						break;
-					case leg:
-						mobileBase.getLegs().remove(kin);
-						break;
-					case steerable:
-						mobileBase.getSteerable().remove(kin);
-						break;
-					case wheel:
-						mobileBase.getFixed().remove(kin);
-						break;
-					default:
-						throw new RuntimeException("Unknown limb type in builder! " + c.getLimbOption().getType());
+						case arm :
+						case flap :
+						case hand :
+						case head :
+							mobileBase.getAppendages().remove(kin);
+							break;
+						case leg :
+							mobileBase.getLegs().remove(kin);
+							break;
+						case steerable :
+							mobileBase.getSteerable().remove(kin);
+							break;
+						case wheel :
+							mobileBase.getFixed().remove(kin);
+							break;
+						default :
+							throw new RuntimeException("Unknown limb type in builder! " + c.getLimbOption().getType());
 					}
 				}
 				if (from == op) {

@@ -15,9 +15,9 @@ import eu.mihosoft.vrl.v3d.Plane;
 
 public class ControllerFeaturesTest {
 	private static final Gson GSON = new Gson();
-	private static final String[] FEATURES = { "servoChannels", "vexV5Motors", "hiwonderBus", "dynamixelBus",
-			"steppers", "motorChannels", "analogSensorChannels", "cameras", "digitalSensorChannels",
-			"inertialSensors", "distanceSensors", "pointCloudSensors" };
+	private static final String[] FEATURES = {"servoChannels", "vexV5Motors", "hiwonderBus", "dynamixelBus", "steppers",
+			"motorChannels", "analogSensorChannels", "cameras", "digitalSensorChannels", "inertialSensors",
+			"distanceSensors", "pointCloudSensors"};
 
 	@Test
 	public void allocatesEachIndexedFeatureUpToCapacity() throws RobotResourceUnavailible {
@@ -92,7 +92,8 @@ public class ControllerFeaturesTest {
 
 	@Test
 	public void hardwareCompatibilityDoesNotDependOnPowerBudget() {
-		ControllerFeatures available = fromJson("{servoChannels:1,voltages:[5],batteryPeakWatt:0.60,batteryWattHour:1.48}");
+		ControllerFeatures available = fromJson(
+				"{servoChannels:1,voltages:[5],batteryPeakWatt:0.60,batteryWattHour:1.48}");
 		ControllerFeatures required = fromJson("{servoChannels:1,voltages:[5],batteryPeakWatt:1.28}");
 		assertTrue(available.checkHardware(required));
 		assertFalse(available.checkPower(required));
@@ -114,8 +115,8 @@ public class ControllerFeaturesTest {
 			assertTrue(feature(feature, 1).checkHardware(feature(feature, 1)));
 			assertFalse(feature(feature, 0).checkHardware(feature(feature, 1)));
 		}
-		assertFalse(fromJson("{servoChannels:1,voltages:[5]}")
-				.checkHardware(fromJson("{servoChannels:1,voltages:[12]}")));
+		assertFalse(
+				fromJson("{servoChannels:1,voltages:[5]}").checkHardware(fromJson("{servoChannels:1,voltages:[12]}")));
 	}
 
 	@Test
@@ -130,8 +131,8 @@ public class ControllerFeaturesTest {
 
 	@Test
 	public void acceptsAnyVoltageRegardlessOfProvidedOrRequiredOrder() {
-		for (String provided : new String[] { "[5,12]", "[12,5]" }) {
-			for (String requested : new String[] { "[24,12]", "[12,24]" }) {
+		for (String provided : new String[]{"[5,12]", "[12,5]"}) {
+			for (String requested : new String[]{"[24,12]", "[12,24]"}) {
 				ControllerFeatures available = fromJson("{voltages:" + provided + "}");
 				ControllerFeatures required = fromJson("{voltages:" + requested + "}");
 				assertTrue(available.checkVoltage(required));
@@ -144,7 +145,7 @@ public class ControllerFeaturesTest {
 	@Test
 	public void rejectsUnmatchedVoltagesAndMissingSupply() {
 		ControllerFeatures required = fromJson("{voltages:[12,24]}");
-		for (String provided : new String[] { "[5,9]", "[]" }) {
+		for (String provided : new String[]{"[5,9]", "[]"}) {
 			ControllerFeatures available = fromJson("{voltages:" + provided + "}");
 			assertFalse(available.checkVoltage(required));
 			assertFalse(available.checkHardware(required));
@@ -153,7 +154,7 @@ public class ControllerFeaturesTest {
 
 	@Test
 	public void acceptsNoVoltageRequirementButRejectsMissingRequirements() {
-		for (String provided : new String[] { "[5]", "[]" }) {
+		for (String provided : new String[]{"[5]", "[]"}) {
 			ControllerFeatures available = fromJson("{voltages:" + provided + "}");
 			assertTrue(available.checkVoltage(new ControllerFeatures()));
 			assertTrue(available.checkVoltage(fromJson("{voltages:[]}")));
@@ -166,7 +167,7 @@ public class ControllerFeaturesTest {
 	public void voltageMatchUsesStrictEpsilonTolerance() {
 		ControllerFeatures available = fromJson("{voltages:[0]}");
 		double epsilon = Plane.getEPSILON();
-		for (double sign : new double[] { -1, 1 }) {
+		for (double sign : new double[]{-1, 1}) {
 			ControllerFeatures required = new ControllerFeatures();
 			required.getBatteryVoltage().add(sign * Math.nextDown(epsilon));
 			assertTrue(available.checkVoltage(required));
@@ -200,12 +201,12 @@ public class ControllerFeaturesTest {
 
 	private static void assertUnavailable(ControllerFeatures unallocated, ControllerFeatures available,
 			ControllerFeatures provides) {
-		String before = GSON.toJson(new ControllerFeatures[] { unallocated, available, provides });
+		String before = GSON.toJson(new ControllerFeatures[]{unallocated, available, provides});
 		try {
 			ControllerFeatures.getNextIndex(unallocated, available, provides);
 			fail("Expected no available index");
 		} catch (RobotResourceUnavailible expected) {
-			assertEquals(before, GSON.toJson(new ControllerFeatures[] { unallocated, available, provides }));
+			assertEquals(before, GSON.toJson(new ControllerFeatures[]{unallocated, available, provides}));
 		}
 	}
 }

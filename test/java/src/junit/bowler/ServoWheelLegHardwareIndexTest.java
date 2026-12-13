@@ -76,7 +76,7 @@ public class ServoWheelLegHardwareIndexTest {
 		AddRobotController controller = GSON.fromJson(operations.get(0).getAsJsonObject().get("data"),
 				AddRobotController.class);
 		MobileBase base = new MobileBase();
-		base.setGitSelfSource(new String[] { "offline", "robot.xml" });
+		base.setGitSelfSource(new String[]{"offline", "robot.xml"});
 		MobileBaseCadManager renderer = mock(MobileBaseCadManager.class);
 		RuntimeException renderBoundary = new RuntimeException("Stop before rendering and git export");
 		doThrow(renderBoundary).when(renderer).render();
@@ -89,12 +89,12 @@ public class ServoWheelLegHardwareIndexTest {
 		ArrayList<DHParameterKinematics> created = new ArrayList<>();
 		builder.addController(controller);
 		try {
-			int[] templates = { 1, 2, 2, 1 };
+			int[] templates = {1, 2, 2, 1};
 			int expectedIndex = 0;
 			Set<Integer> channels = new HashSet<>();
 			for (int i = 0; i < templates.length; i++) {
-				JsonObject data = new JsonParser().parse(
-						operations.get(templates[i]).getAsJsonObject().get("data").toString()).getAsJsonObject();
+				JsonObject data = new JsonParser()
+						.parse(operations.get(templates[i]).getAsJsonObject().get("data").toString()).getAsJsonObject();
 				data.addProperty("name", "limb-" + i);
 				data.remove("actuatorIndexOrder");
 				data.remove("actuatorAssignments");
@@ -151,7 +151,7 @@ public class ServoWheelLegHardwareIndexTest {
 		}
 
 		MobileBase base = new MobileBase();
-		base.setGitSelfSource(new String[] { "offline", "robot.xml" });
+		base.setGitSelfSource(new String[]{"offline", "robot.xml"});
 		MobileBaseCadManager renderer = mock(MobileBaseCadManager.class);
 		RuntimeException renderBoundary = new RuntimeException("Stop before rendering and git export");
 		doThrow(renderBoundary).when(renderer).render();
@@ -200,7 +200,8 @@ public class ServoWheelLegHardwareIndexTest {
 			assertNotNull(limb);
 			for (int i = 0; i < limb.getNumberOfLinks(); i++) {
 				LinkConfiguration configuration = limb.getLinkConfiguration(i);
-				String context = operation.getLimbOption().getType() + " link " + i + " (" + configuration.getName() + ")";
+				String context = operation.getLimbOption().getType() + " link " + i + " (" + configuration.getName()
+						+ ")";
 				assertEquals(context, controllerName, configuration.getDeviceScriptingName());
 				assertTrue("Duplicate configured hardware index " + configuration.getHardwareIndex() + " at " + context,
 						configuredIndices.add(configuration.getHardwareIndex()));
@@ -210,8 +211,8 @@ public class ServoWheelLegHardwareIndexTest {
 							liveIndices.add(channel.getGroup()));
 					assertEquals("Live hardware index differs from configuration at " + context,
 							configuration.getHardwareIndex(), channel.getGroup());
-					assertEquals("Live hardware device differs from configuration at " + context,
-							controllerName, ((GenericPIDDevice) channel.getPid()).getScriptingName());
+					assertEquals("Live hardware device differs from configuration at " + context, controllerName,
+							((GenericPIDDevice) channel.getPid()).getScriptingName());
 				}
 			}
 		}

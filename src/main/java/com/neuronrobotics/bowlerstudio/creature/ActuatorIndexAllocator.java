@@ -18,18 +18,22 @@ import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.RobotResourceUna
 /** Build-scoped channel reservations; saved channels are reserved before new allocations. */
 public final class ActuatorIndexAllocator {
 	public enum Feature {
-		servoChannels(f -> f.servoChannels, (f, n) -> f.servoChannels = n),
-		vexV5Motors(f -> f.vexV5Motors, (f, n) -> f.vexV5Motors = n),
-		hiwonderBus(f -> f.hiwonderBus, (f, n) -> f.hiwonderBus = n),
-		dynamixelBus(f -> f.dynamixelBus, (f, n) -> f.dynamixelBus = n),
-		steppers(f -> f.steppers, (f, n) -> f.steppers = n),
-		motorChannels(f -> f.motorChannels, (f, n) -> f.motorChannels = n),
-		analogSensorChannels(f -> f.analogSensorChannels, (f, n) -> f.analogSensorChannels = n),
-		cameras(f -> f.cameras, (f, n) -> f.cameras = n),
-		digitalSensorChannels(f -> f.digitalSensorChannels, (f, n) -> f.digitalSensorChannels = n),
-		inertialSensors(f -> f.inertialSensors, (f, n) -> f.inertialSensors = n),
-		distanceSensors(f -> f.distanceSensors, (f, n) -> f.distanceSensors = n),
-		pointCloudSensors(f -> f.pointCloudSensors, (f, n) -> f.pointCloudSensors = n);
+		servoChannels(f -> f.servoChannels, (f, n) -> f.servoChannels = n), vexV5Motors(f -> f.vexV5Motors, (f,
+				n) -> f.vexV5Motors = n), hiwonderBus(f -> f.hiwonderBus, (f, n) -> f.hiwonderBus = n), dynamixelBus(
+						f -> f.dynamixelBus, (f, n) -> f.dynamixelBus = n), steppers(f -> f.steppers,
+								(f, n) -> f.steppers = n), motorChannels(f -> f.motorChannels,
+										(f, n) -> f.motorChannels = n), analogSensorChannels(
+												f -> f.analogSensorChannels,
+												(f, n) -> f.analogSensorChannels = n), cameras(f -> f.cameras,
+														(f, n) -> f.cameras = n), digitalSensorChannels(
+																f -> f.digitalSensorChannels,
+																(f, n) -> f.digitalSensorChannels = n), inertialSensors(
+																		f -> f.inertialSensors,
+																		(f, n) -> f.inertialSensors = n), distanceSensors(
+																				f -> f.distanceSensors,
+																				(f, n) -> f.distanceSensors = n), pointCloudSensors(
+																						f -> f.pointCloudSensors,
+																						(f, n) -> f.pointCloudSensors = n);
 
 		private final ToIntFunction<ControllerFeatures> get;
 		private final ObjIntConsumer<ControllerFeatures> set;
@@ -126,8 +130,8 @@ public final class ActuatorIndexAllocator {
 			Controller controller = controller(limb, assignment);
 			Feature feature = assignment.feature;
 			if (feature != null && controller.occupied.get(feature).get(index))
-				throw new RobotResourceUnavailible("Duplicate saved " + feature + " channel " + index + " on controller "
-						+ assignment.deviceScriptingName + " for limb " + operation.getName());
+				throw new RobotResourceUnavailible("Duplicate saved " + feature + " channel " + index
+						+ " on controller " + assignment.deviceScriptingName + " for limb " + operation.getName());
 			if (feature == null || feature.get.applyAsInt(limb.remaining) <= 0 || !controller.accepts(feature, index))
 				throw new RobotResourceUnavailible("Saved actuator channel is unavailable for " + operation.getName());
 
@@ -190,8 +194,8 @@ public final class ActuatorIndexAllocator {
 					break;
 				}
 				if (!allocated)
-					throw new RobotResourceUnavailible("Failed to find all links for " + operation.getName()
-							+ ": " + indices.size() + " of " + linkCount);
+					throw new RobotResourceUnavailible("Failed to find all links for " + operation.getName() + ": "
+							+ indices.size() + " of " + linkCount);
 			}
 		} catch (RobotResourceUnavailible failure) {
 			for (int i = savedCount; i < indices.size(); i++) {
