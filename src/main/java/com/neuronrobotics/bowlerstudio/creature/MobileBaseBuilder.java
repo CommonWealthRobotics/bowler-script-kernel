@@ -664,8 +664,17 @@ public class MobileBaseBuilder {
 
 	public void addLimb(AddRobotLimb controller, boolean forceLoad) {
 		LimbOption consumes = controller.getLimbOption();
-		if (!checkOptionSupported(consumes) && !forceLoad) {
+		ControllerFeatures available = getCapibilities();
+		ControllerFeatures required = consumes.getConsumes();
+		if (!available.checkHardware(required) && !forceLoad) {
 			throw new RuntimeException("Robot doesnt have enough resources to support " + controller.getLimbOption());
+		}
+		if (required != null && !available.checkPower(required)) {
+			Log.warning(String.format(
+					"Adding limb %s despite insufficient declared power: peak demand %.2f W, remaining %.2f W; "
+							+ "energy demand %.2f Wh, remaining %.2f Wh",
+					controller.getName(), required.getBatteryPeakWatts(), available.getBatteryPeakWatts(),
+					required.getBatteryWattHours(), available.getBatteryWattHours()));
 		}
 		if (operations.contains(controller)) {
 			DHParameterKinematics kin = mobileBase.getLimbByName(controller.getName());
@@ -695,7 +704,7 @@ public class MobileBaseBuilder {
 	}
 
 	public boolean checkOptionSupported(LimbOption consumes) {
-		return getCapibilities().check(consumes.consumes);
+		return getCapibilities().checkHardware(consumes.getConsumes());
 	}
 
 	public void addModification(ModifyLimb modifyLimb) {

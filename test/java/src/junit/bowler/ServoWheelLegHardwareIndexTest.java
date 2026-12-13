@@ -25,6 +25,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonObject;
 import com.neuronrobotics.bowlerstudio.creature.ControllerFeatures;
 import com.neuronrobotics.bowlerstudio.creature.LimbOption;
 import com.neuronrobotics.bowlerstudio.creature.LimbType;
@@ -65,6 +66,71 @@ public class ServoWheelLegHardwareIndexTest {
 	@Test
 	public void savedWheelAndLegHaveUniqueLiveHardwareChannels() throws Exception {
 		exercise(true, true);
+	}
+
+	@Test
+	public void eighthServoUsesLastChannelDespitePowerShortfallAndNinthIsRejected() throws Exception {
+		String json = new String(Files.readAllBytes(new File(FIXTURE, "operations.json").toPath()),
+				StandardCharsets.UTF_8);
+		JsonArray operations = new JsonParser().parse(json).getAsJsonArray();
+		AddRobotController controller = GSON.fromJson(operations.get(0).getAsJsonObject().get("data"),
+				AddRobotController.class);
+		MobileBase base = new MobileBase();
+		base.setGitSelfSource(new String[] { "offline", "robot.xml" });
+		MobileBaseCadManager renderer = mock(MobileBaseCadManager.class);
+		RuntimeException renderBoundary = new RuntimeException("Stop before rendering and git export");
+		doThrow(renderBoundary).when(renderer).render();
+		MobileBaseBuilder builder = new MobileBaseBuilder(null, base) {
+			@Override
+			public MobileBaseCadManager getCadManager() {
+				return renderer;
+			}
+		};
+		ArrayList<DHParameterKinematics> created = new ArrayList<>();
+		builder.addController(controller);
+		try {
+			int[] templates = { 1, 2, 2, 1 };
+			int expectedIndex = 0;
+			Set<Integer> channels = new HashSet<>();
+			for (int i = 0; i < templates.length; i++) {
+				JsonObject data = new JsonParser().parse(
+						operations.get(templates[i]).getAsJsonObject().get("data").toString()).getAsJsonObject();
+				data.addProperty("name", "limb-" + i);
+				data.remove("actuatorIndexOrder");
+				data.remove("actuatorAssignments");
+				AddRobotLimb limb = GSON.fromJson(data, AddRobotLimb.class);
+				if (i == 3) {
+					assertEquals(1, builder.getCapibilities().getServoChannels());
+					assertEquals(0.60, builder.getCapibilities().getBatteryPeakWatts(), 1e-9);
+					assertTrue(builder.checkOptionSupported(limb.getLimbOption()));
+				}
+				builder.addLimb(limb);
+				useLocalTemplate(limb, created);
+				buildUntilRender(builder, renderBoundary);
+				DHParameterKinematics kin = base.getLimbByName(limb.getName());
+				assertNotNull(kin);
+				for (int link = 0; link < kin.getNumberOfLinks(); link++) {
+					PIDChannel channel = ((PidRotoryLink) kin.getAbstractLink(link)).getPIDChannel();
+					assertEquals(expectedIndex++, channel.getGroup());
+					assertEquals(kin.getLinkConfiguration(link).getHardwareIndex(), channel.getGroup());
+					assertTrue(channels.add(channel.getGroup()));
+				}
+			}
+			assertEquals(8, channels.size());
+			assertTrue(channels.contains(7));
+			assertEquals(0, builder.getCapibilities().getServoChannels());
+			AddRobotLimb ninth = GSON.fromJson(operations.get(1).getAsJsonObject().get("data"), AddRobotLimb.class);
+			try {
+				builder.addLimb(ninth);
+				fail("Expected ninth servo to exceed channel capacity");
+			} catch (RuntimeException expected) {
+				assertEquals(4, builder.getLimbs().size());
+			}
+		} finally {
+			for (DHParameterKinematics limb : created)
+				limb.disconnect();
+			base.disconnect();
+		}
 	}
 
 	private void exercise(boolean savedAssignments, boolean inspectLiveChannels) throws Exception {

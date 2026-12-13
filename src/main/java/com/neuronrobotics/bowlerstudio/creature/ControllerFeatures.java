@@ -73,6 +73,14 @@ public class ControllerFeatures {
 	}
 
 	public boolean check(ControllerFeatures f) {
+		return checkHardware(f) && checkPower(f);
+	}
+
+	public boolean checkPower(ControllerFeatures f) {
+		return f != null && batteryPeakWatt >= f.batteryPeakWatt && batteryWattHour >= f.batteryWattHour;
+	}
+
+	public boolean checkHardware(ControllerFeatures f) {
 		if (f == null)
 			return false;
 		if (getVexV5Motors() < f.getVexV5Motors())
@@ -99,23 +107,22 @@ public class ControllerFeatures {
 			return false;
 		if (pointCloudSensors < f.pointCloudSensors)
 			return false;
-		for (Double v : f.getBatteryVoltage()) {
-			boolean found = false;
+		return checkVoltage(f);
+	}
+
+	public boolean checkVoltage(ControllerFeatures required) {
+		if (required == null)
+			return false;
+		if (required.getBatteryVoltage().isEmpty())
+			return true;
+		for (Double v : required.getBatteryVoltage()) {
 			for (Double d : getBatteryVoltage()) {
 				if (Math.abs(v - d) < Plane.getEPSILON()) {
-					found = true;
+					return true;
 				}
 			}
-			if (!found)
-				return false;
-			else
-				break;
 		}
-		if (batteryPeakWatt < f.batteryPeakWatt)
-			return false;
-		if (batteryWattHour < f.batteryWattHour)
-			return false;
-		return true;
+		return false;
 	}
 
 	public void subtract(ControllerFeatures f) {

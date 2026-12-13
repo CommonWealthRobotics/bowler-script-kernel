@@ -1,6 +1,8 @@
 package junit.bowler;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import org.junit.Test;
@@ -8,6 +10,8 @@ import org.junit.Test;
 import com.google.gson.Gson;
 import com.neuronrobotics.bowlerstudio.creature.ControllerFeatures;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.RobotResourceUnavailible;
+
+import eu.mihosoft.vrl.v3d.Plane;
 
 public class ControllerFeaturesTest {
 	private static final Gson GSON = new Gson();
@@ -84,6 +88,102 @@ public class ControllerFeaturesTest {
 		assertFeatures(provides, available);
 		assertFeatures(feature("servoChannels", 1), unallocated);
 		assertUnavailable(unallocated, available, provides);
+	}
+
+	@Test
+	public void hardwareCompatibilityDoesNotDependOnPowerBudget() {
+		ControllerFeatures available = fromJson("{servoChannels:1,voltages:[5],batteryPeakWatt:0.60,batteryWattHour:1.48}");
+		ControllerFeatures required = fromJson("{servoChannels:1,voltages:[5],batteryPeakWatt:1.28}");
+		assertTrue(available.checkHardware(required));
+		assertFalse(available.checkPower(required));
+		assertFalse(available.check(required));
+	}
+
+	@Test
+	public void energyShortfallDoesNotChangeHardwareCompatibility() {
+		ControllerFeatures available = fromJson("{servoChannels:1,batteryPeakWatt:10,batteryWattHour:1}");
+		ControllerFeatures required = fromJson("{servoChannels:1,batteryPeakWatt:1,batteryWattHour:2}");
+		assertTrue(available.checkHardware(required));
+		assertFalse(available.checkPower(required));
+		assertFalse(available.check(required));
+	}
+
+	@Test
+	public void hardwareCheckStillEnforcesEveryFeatureCapacityAndVoltage() {
+		for (String feature : FEATURES) {
+			assertTrue(feature(feature, 1).checkHardware(feature(feature, 1)));
+			assertFalse(feature(feature, 0).checkHardware(feature(feature, 1)));
+		}
+		assertFalse(fromJson("{servoChannels:1,voltages:[5]}")
+				.checkHardware(fromJson("{servoChannels:1,voltages:[12]}")));
+	}
+
+	@Test
+	public void exactPowerBudgetPassesAndMissingRequirementsFail() {
+		ControllerFeatures available = fromJson("{servoChannels:1,batteryPeakWatt:1.28,batteryWattHour:1}");
+		assertTrue(available.checkPower(available));
+		assertTrue(available.check(available));
+		assertFalse(available.checkHardware(null));
+		assertFalse(available.checkPower(null));
+		assertFalse(available.check(null));
+	}
+
+	@Test
+	public void acceptsAnyVoltageRegardlessOfProvidedOrRequiredOrder() {
+		for (String provided : new String[] { "[5,12]", "[12,5]" }) {
+			for (String requested : new String[] { "[24,12]", "[12,24]" }) {
+				ControllerFeatures available = fromJson("{voltages:" + provided + "}");
+				ControllerFeatures required = fromJson("{voltages:" + requested + "}");
+				assertTrue(available.checkVoltage(required));
+				assertTrue(available.checkHardware(required));
+				assertTrue(available.check(required));
+			}
+		}
+	}
+
+	@Test
+	public void rejectsUnmatchedVoltagesAndMissingSupply() {
+		ControllerFeatures required = fromJson("{voltages:[12,24]}");
+		for (String provided : new String[] { "[5,9]", "[]" }) {
+			ControllerFeatures available = fromJson("{voltages:" + provided + "}");
+			assertFalse(available.checkVoltage(required));
+			assertFalse(available.checkHardware(required));
+		}
+	}
+
+	@Test
+	public void acceptsNoVoltageRequirementButRejectsMissingRequirements() {
+		for (String provided : new String[] { "[5]", "[]" }) {
+			ControllerFeatures available = fromJson("{voltages:" + provided + "}");
+			assertTrue(available.checkVoltage(new ControllerFeatures()));
+			assertTrue(available.checkVoltage(fromJson("{voltages:[]}")));
+			assertTrue(available.checkHardware(new ControllerFeatures()));
+			assertFalse(available.checkVoltage(null));
+		}
+	}
+
+	@Test
+	public void voltageMatchUsesStrictEpsilonTolerance() {
+		ControllerFeatures available = fromJson("{voltages:[0]}");
+		double epsilon = Plane.getEPSILON();
+		for (double sign : new double[] { -1, 1 }) {
+			ControllerFeatures required = new ControllerFeatures();
+			required.getBatteryVoltage().add(sign * Math.nextDown(epsilon));
+			assertTrue(available.checkVoltage(required));
+			required.getBatteryVoltage().set(0, sign * epsilon);
+			assertFalse(available.checkVoltage(required));
+			required.getBatteryVoltage().set(0, sign * Math.nextUp(epsilon));
+			assertFalse(available.checkVoltage(required));
+		}
+	}
+
+	@Test
+	public void voltageCheckDoesNotRequireHardwareOrPowerCapacity() {
+		ControllerFeatures available = fromJson("{voltages:[5]}");
+		ControllerFeatures required = fromJson("{voltages:[12,5],servoChannels:1,batteryPeakWatt:1}");
+		assertTrue(available.checkVoltage(required));
+		assertFalse(available.checkHardware(required));
+		assertFalse(available.checkPower(required));
 	}
 
 	private static ControllerFeatures feature(String name, int count) {
