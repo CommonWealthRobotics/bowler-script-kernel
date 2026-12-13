@@ -416,13 +416,12 @@ public class MobileBaseBuilder {
 		// timeline order: the limb must exist before its modifications run
 		ArrayList<CaDoodleOperation> ordered = new ArrayList<CaDoodleOperation>(operations);
 		ordered.sort((a, b) -> Integer.compare(getOperationIndex(a), getOperationIndex(b)));
-		ArrayList<AddRobotController> controllers = new ArrayList<AddRobotController>();
+		ActuatorIndexAllocator allocator = new ActuatorIndexAllocator(ordered);
 
 		for (int i = 0; i < ordered.size(); i++) {
 			CaDoodleOperation op = ordered.get(i);
 			if (AddRobotController.class.isInstance(op)) {
 				AddRobotController con = (AddRobotController) op;
-				controllers.add(con);
 				for (VitaminLocation l : con.getVitamins(con.getName() + "_" + i)) {
 					try {
 						if (!mobileBase.hasVitamin(l))
@@ -441,28 +440,10 @@ public class MobileBaseBuilder {
 						LimbOption limbOption = limbOperation.getLimbOption();
 						DHParameterKinematics kin = limbOption.getDefaultDHPKinematics(db, limbOperation.getName());
 						int linkCount = kin.getNumberOfLinks();
-						ArrayList<Integer> actuatorIndexOrder = limbOperation.getActuatorIndexOrder();
-						if (actuatorIndexOrder.size() != linkCount)
-							for (AddRobotController controller : controllers) {
-								if (actuatorIndexOrder.size() == linkCount)
-									break;
-								for (int j = 0; j < linkCount; j++) {
-									if (actuatorIndexOrder.size() < linkCount) {
-										actuatorIndexOrder.add(controller.getNextIndex(limbOperation));
-									} else
-										break;
-								}
-							}
-						if (actuatorIndexOrder.size() != linkCount)
-							throw new RobotResourceUnavailible(
-									"Failed to find all links " + actuatorIndexOrder.size() + " of " + linkCount);
-						for (int j = 0; j < linkCount; j++) {
-							Integer index = actuatorIndexOrder.get(j);
-							kin.getLinkConfiguration(j).setHardwareIndex(index);
-						}
+						allocator.allocate(limbOperation, linkCount);
+						applyActuatorAssignments(limbOperation, kin);
 						TransformNR existing = kin.getRobotToFiducialTransform();
 						kin.setRobotToFiducialTransform(location.copy().times(existing));
-						// TODO add the channel mapping here
 						kin.connect();
 						kin.zero();
 						// a redo after an undo re-creates the limb object while
@@ -492,6 +473,10 @@ public class MobileBaseBuilder {
 						default:
 							throw new RuntimeException("Unknown limb type in builder! " + limbOption.getType());
 						}
+					} else {
+						DHParameterKinematics kin = mobileBase.getLimbByName(limbOperation.getName());
+						allocator.allocate(limbOperation, kin.getNumberOfLinks());
+						applyActuatorAssignments(limbOperation, kin);
 					}
 				}
 			} catch (RobotResourceUnavailible ex) {
@@ -506,6 +491,14 @@ public class MobileBaseBuilder {
 		// Push to git
 		ScriptingEngine.pushCodeToGit(gitURL, null, filename, mobileBase.getXml(), "Builder Write XML", true);
 		return mobileBase;
+	}
+
+	private void applyActuatorAssignments(AddRobotLimb operation, DHParameterKinematics kin) {
+		for (int i = 0; i < kin.getNumberOfLinks(); i++) {
+			LinkConfiguration configuration = kin.getLinkConfiguration(i);
+			configuration.setHardwareIndex(operation.getActuatorIndexOrder().get(i));
+			configuration.setDeviceScriptingName(operation.getActuatorAssignments().get(i).getDeviceScriptingName());
+		}
 	}
 
 	// Moves the render Affines of a destroyed limb onto its replacement so

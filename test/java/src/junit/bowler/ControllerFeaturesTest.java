@@ -7,6 +7,7 @@ import org.junit.Test;
 
 import com.google.gson.Gson;
 import com.neuronrobotics.bowlerstudio.creature.ControllerFeatures;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.RobotResourceUnavailible;
 
 public class ControllerFeaturesTest {
 	private static final Gson GSON = new Gson();
@@ -15,7 +16,7 @@ public class ControllerFeaturesTest {
 			"inertialSensors", "distanceSensors", "pointCloudSensors" };
 
 	@Test
-	public void allocatesEachIndexedFeatureUpToCapacity() {
+	public void allocatesEachIndexedFeatureUpToCapacity() throws RobotResourceUnavailible {
 		for (String feature : FEATURES) {
 			ControllerFeatures unallocated = feature(feature, 3);
 			ControllerFeatures available = new ControllerFeatures();
@@ -33,7 +34,7 @@ public class ControllerFeaturesTest {
 	}
 
 	@Test
-	public void skipsFullFeaturesAndUsesIndependentIndices() {
+	public void skipsFullFeaturesAndUsesIndependentIndices() throws RobotResourceUnavailible {
 		ControllerFeatures unallocated = fromJson("{servoChannels:1,motorChannels:2}");
 		ControllerFeatures available = fromJson("{servoChannels:1,motorChannels:3}");
 		ControllerFeatures provides = fromJson("{servoChannels:1,motorChannels:5}");
@@ -45,7 +46,7 @@ public class ControllerFeaturesTest {
 	}
 
 	@Test
-	public void allocatesOnlyFirstRequestedFeatureInDeclarationOrder() {
+	public void allocatesOnlyFirstRequestedFeatureInDeclarationOrder() throws RobotResourceUnavailible {
 		ControllerFeatures unallocated = fromJson("{servoChannels:1,vexV5Motors:1}");
 		ControllerFeatures available = new ControllerFeatures();
 		ControllerFeatures provides = fromJson("{servoChannels:1,vexV5Motors:1}");
@@ -75,7 +76,7 @@ public class ControllerFeaturesTest {
 	}
 
 	@Test
-	public void handlesLargestCapacityWithoutOverflow() {
+	public void handlesLargestCapacityWithoutOverflow() throws RobotResourceUnavailible {
 		ControllerFeatures unallocated = feature("servoChannels", 2);
 		ControllerFeatures available = feature("servoChannels", Integer.MAX_VALUE - 1);
 		ControllerFeatures provides = feature("servoChannels", Integer.MAX_VALUE);
@@ -103,7 +104,7 @@ public class ControllerFeaturesTest {
 		try {
 			ControllerFeatures.getNextIndex(unallocated, available, provides);
 			fail("Expected no available index");
-		} catch (IllegalStateException expected) {
+		} catch (RobotResourceUnavailible expected) {
 			assertEquals(before, GSON.toJson(new ControllerFeatures[] { unallocated, available, provides }));
 		}
 	}

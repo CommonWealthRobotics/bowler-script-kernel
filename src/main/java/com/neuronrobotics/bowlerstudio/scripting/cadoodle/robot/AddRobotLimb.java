@@ -7,6 +7,7 @@ import java.util.List;
 
 import com.google.gson.annotations.Expose;
 import com.neuronrobotics.bowlerstudio.creature.ControllerFeatures;
+import com.neuronrobotics.bowlerstudio.creature.ActuatorIndexAllocator.Assignment;
 import com.neuronrobotics.bowlerstudio.creature.LimbOption;
 import com.neuronrobotics.bowlerstudio.creature.MobileBaseBuilder;
 import com.neuronrobotics.bowlerstudio.creature.MobileBaseCadManager;
@@ -31,6 +32,8 @@ public class AddRobotLimb extends AbstractAddFrom implements ICadoodleOperationU
 	private List<String> names;
 	@Expose(serialize = true, deserialize = true)
 	private ArrayList<Integer> actuatorIndexOrder;
+	@Expose(serialize = true, deserialize = true)
+	private ArrayList<Assignment> actuatorAssignments = new ArrayList<>();
 	
 	private ControllerFeatures unallocatedNeeds;
 	
@@ -184,6 +187,14 @@ public class AddRobotLimb extends AbstractAddFrom implements ICadoodleOperationU
 
 	public void setActuatorIndexOrder(ArrayList<Integer> actuatorIndexOrder) {
 		this.actuatorIndexOrder = actuatorIndexOrder;
+	}
+
+	public ArrayList<Assignment> getActuatorAssignments() {
+		return actuatorAssignments;
+	}
+
+	public void setActuatorAssignments(ArrayList<Assignment> assignments) {
+		actuatorAssignments = assignments;
 	}
 
 	public ControllerFeatures getUnallocatedNeeds() {
