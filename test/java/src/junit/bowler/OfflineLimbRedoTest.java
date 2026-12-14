@@ -3,7 +3,12 @@ package junit.bowler;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.mockito.Matchers.anyList;
+import static org.mockito.Matchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -22,6 +27,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.neuronrobotics.bowlerstudio.creature.ControllerFeatures;
 import com.neuronrobotics.bowlerstudio.creature.ImagePorviderInterface;
 import com.neuronrobotics.bowlerstudio.creature.LimbOption;
 import com.neuronrobotics.bowlerstudio.creature.LimbType;
@@ -30,9 +36,11 @@ import com.neuronrobotics.bowlerstudio.creature.MobileBaseCadManager;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleFile;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleOperation;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.ICaDoodleStateUpdate;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotController;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.ModifyLimb;
 import com.neuronrobotics.sdk.addons.kinematics.DHParameterKinematics;
+import com.neuronrobotics.sdk.addons.kinematics.VitaminLocation;
 import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
 
 import eu.mihosoft.vrl.v3d.CSG;
@@ -106,8 +114,17 @@ public class OfflineLimbRedoTest {
 				operation.setCaDoodleFile(file);
 			configure(wheel, data(entries, 6), "drivable", LimbType.wheel, created);
 			configure(leg, data(entries, 9), "leg", LimbType.leg, created);
-			// Replace only remote shape/controller setup; real limb process/undo/redo remains intact.
+			AddRobotController controller = spy((AddRobotController) file.getOperations().get(3));
+			doAnswer(invocation -> {
+				builder.addController(controller);
+				return invocation.getArguments()[0];
+			}).when(controller).process(anyList());
+			doReturn(new ArrayList<VitaminLocation>()).when(controller).getVitamins(anyString());
+			file.getOperations().set(3, controller);
+			// Keep controller capacity and limb requirements; replace only remote geometry setup.
 			for (int i = 0; i < 5; i++) {
+				if (i == 3)
+					continue;
 				file.getOperations().set(i,
 						mock(CaDoodleOperation.class, (org.mockito.stubbing.Answer<Object>) invocation -> {
 							String method = invocation.getMethod().getName();
@@ -203,8 +220,14 @@ public class OfflineLimbRedoTest {
 				node.getParentNode().removeChild(node);
 		}
 		TransformNR addedBase = GSON.fromJson(firstMove.get("basePrevious"), TransformNR.class);
+		ControllerFeatures consumes = add.getLimbOption().getConsumes();
 		add.forceLoad = true;
 		add.setLimb(new LimbOption() {
+			@Override
+			public ControllerFeatures getConsumes() {
+				return consumes;
+			}
+
 			@Override
 			public LimbType getType() {
 				return type;
