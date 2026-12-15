@@ -70,6 +70,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
@@ -138,7 +139,7 @@ public class ScriptingEngine {// this subclasses boarder pane for the widgets
 		return flattened;
 	}
 
-	private static final ArrayList<GitLogProgressMonitor> logListeners = new ArrayList<>();
+	private static final CopyOnWriteArrayList<GitLogProgressMonitor> logListeners = new CopyOnWriteArrayList<>();
 
 	private static boolean printProgress = true;
 
@@ -232,14 +233,10 @@ public class ScriptingEngine {// this subclasses boarder pane for the widgets
 	}
 
 	public static void addLogListener(GitLogProgressMonitor l) {
-		if (logListeners.contains(l))
-			return;
-		logListeners.add(l);
+		logListeners.addIfAbsent(l);
 	}
 
 	public static void removeLogListener(GitLogProgressMonitor l) {
-		if (!logListeners.contains(l))
-			return;
 		logListeners.remove(l);
 	}
 

@@ -104,7 +104,8 @@ public class CaDoodleFile {
 	private boolean regenerating;
 	private final CopyOnWriteArrayList<CaDoodleOperation> toProcess = new CopyOnWriteArrayList<CaDoodleOperation>();
 	private javafx.scene.image.WritableImage img;
-	private boolean initializing;
+	private volatile boolean initializing;
+	private volatile Optional<Throwable> initializationFailure = Optional.empty();
 	private static HashMap<String, VitaminBomManager> bomManagers = new HashMap<>();
 	private VitaminBomManager bom;
 	private IAcceptPruneForward accept = null;
@@ -140,7 +141,7 @@ public class CaDoodleFile {
 		try {
 			getUserPruneAppendDecision(getCurrentOperation());
 		} catch (Exception ex) {
-			com.neuronrobotics.sdk.common.Log.error("Failed to prune tail" + ex);
+			reportFailure(ex);
 		}
 
 		setAccept(oldAccept);
@@ -424,7 +425,37 @@ public class CaDoodleFile {
 		return this;
 	}
 
+	public boolean isInitializing() {
+		return initializing;
+	}
+
+	private void reportFailure(Throwable failure) {
+		if (initializing)
+			initializationFailure = Optional.of(failure);
+		try {
+			getSaveUpdate().onFailure(failure);
+		} catch (Throwable callbackFailure) {
+			Log.error(callbackFailure);
+		}
+		Log.error(failure);
+	}
+
 	public void initialize() {
+		initializing = true;
+		initializationFailure = Optional.empty();
+		try {
+			initializeInternal();
+		} catch (RuntimeException | Error failure) {
+			reportFailure(failure);
+			throw failure;
+		} finally {
+			initializing = false;
+			fireInitializationDone();
+			initializationFailure.ifPresent(this::reportFailure);
+		}
+	}
+
+	private void initializeInternal() {
 		// if (initializing)
 		// throw new RuntimeException("Can not initialize while initializing.");
 		fireInitializationStart();
@@ -435,7 +466,6 @@ public class CaDoodleFile {
 		r.normalize();
 		BezierPath.setMaximumInterpolationStep(TextResolutionPoints);
 		getImageEngine();
-		initializing = true;
 		if (timeCreated < 0)
 			timeCreated = System.currentTimeMillis();
 		if (self != null) {
@@ -489,7 +519,7 @@ public class CaDoodleFile {
 				process(op);
 				setSaveImage(getCurrentState(), op);
 			} catch (Throwable t) {
-				com.neuronrobotics.sdk.common.Log.error(t);
+				reportFailure(t);
 			}
 
 		}
@@ -507,12 +537,9 @@ public class CaDoodleFile {
 			boundsCache.clear();
 			fireOnUpdate(getCurrentOperation());
 			loadImageFromFile();
-			initializing = false;
-			fireInitializationDone();
 			updateBoM();
 		} catch (Throwable t) {
-			Log.error(t);
-			initializing = false;
+			reportFailure(t);
 		}
 
 	}
@@ -522,7 +549,7 @@ public class CaDoodleFile {
 			try {
 				l.onInitializationDone();
 			} catch (Throwable e) {
-				com.neuronrobotics.sdk.common.Log.error(e);
+				reportFailure(e);
 			}
 		}
 	}
@@ -586,7 +613,7 @@ public class CaDoodleFile {
 				Thread.sleep(10);
 			} catch (InterruptedException e) {
 				// TODO Auto-generated catch block
-				e.printStackTrace();
+				reportFailure(e);
 			}
 		}
 		fireRegenerateStart(source);
@@ -630,7 +657,7 @@ public class CaDoodleFile {
 							CaDoodleOperation op = getOperations().get(currentIndex2);
 							List<CSG> previouState = getPreviouState();
 							if (previouState == null) {
-								Log.error(new IllegalStateException(
+								reportFailure(new IllegalStateException(
 										"Cannot regenerate operation " + currentIndex2 + " (" + op.getType()
 												+ "): missing previous state at operation " + (currentIndex2 - 1)));
 								break;
@@ -657,7 +684,7 @@ public class CaDoodleFile {
 								fireOnUpdate(op);
 								setSaveImage(process, op);
 							} catch (Throwable tr) {
-								com.neuronrobotics.sdk.common.Log.error(tr);
+								reportFailure(tr);
 							}
 						}
 						if (getCurrentIndex() != endIndex) {
@@ -665,7 +692,7 @@ public class CaDoodleFile {
 							fireOnUpdate(getCurrentOperation());
 						}
 					} catch (Exception ex) {
-						com.neuronrobotics.sdk.common.Log.error(ex);;
+						reportFailure(ex);
 					}
 
 					setRegenerating(false);
@@ -674,12 +701,13 @@ public class CaDoodleFile {
 					fireSaveSuggestion();
 					fireRegenerateDone();
 				} catch (Throwable th) {
-					com.neuronrobotics.sdk.common.Log.error(th);
+					reportFailure(th);
 					setRegenerating(false);
 					fireSaveSuggestion();
 					fireRegenerateDone();
+				} finally {
+					operationRunner.remove(this);
 				}
-				operationRunner.remove(this);
 			}
 
 		};
@@ -706,7 +734,8 @@ public class CaDoodleFile {
 		List<CSG> process = null;
 		Exception ex = null;
 		try {
-			process = op.process(getCurrentState());
+			process = Objects.requireNonNull(op.process(getCurrentState()),
+					"Operation " + op.getType() + " returned null state");
 			if (MakeRobot.class.isInstance(op)) {
 				MakeRobot mr = (MakeRobot) op;
 				getRobots().put(mr.getName(), mr.getBuilder());
@@ -770,7 +799,7 @@ public class CaDoodleFile {
 								fireRegenerateStart(getCurrentOperation());
 								setResult(getUserPruneAppendDecision(op));
 							} catch (Exception e) {
-								com.neuronrobotics.sdk.common.Log.error(e);
+								reportFailure(e);
 								break;
 							}
 						}
@@ -790,11 +819,11 @@ public class CaDoodleFile {
 										setSaveImage(getCurrentState(), op);
 									} catch (IOException e) {
 										// TODO Auto-generated catch block
-										e.printStackTrace();
+										reportFailure(e);
 									}
 								}).start();
 							} catch (Exception ex) {
-								com.neuronrobotics.sdk.common.Log.error(ex);;
+								reportFailure(ex);
 							}
 						}
 						if (getResult() == OperationResult.INSERT) {
@@ -804,7 +833,7 @@ public class CaDoodleFile {
 								setSaveImage(getCurrentState(), op);
 							} catch (Exception e) {
 								// TODO Auto-generated catch block
-								e.printStackTrace();
+								reportFailure(e);
 							}
 							try {
 								Optional<CaDoodleOperation> nextOperation = getNextOperation();
@@ -813,7 +842,7 @@ public class CaDoodleFile {
 									regenerateFrom(newOp).join();
 								}
 							} catch (InterruptedException e) {
-								com.neuronrobotics.sdk.common.Log.error(e);
+								reportFailure(e);
 							}
 							fireOnUpdate(getCurrentOperation());
 						}
@@ -825,9 +854,10 @@ public class CaDoodleFile {
 					fireSaveSuggestion();
 					fireRegenerateDone();
 				} catch (Throwable t) {
-					Log.error(t);
+					reportFailure(t);
+				} finally {
+					operationRunner.remove(this);
 				}
-				operationRunner.remove(this);
 
 			}
 		};
@@ -863,15 +893,16 @@ public class CaDoodleFile {
 					try {
 						regenerateFrom(newTar).join();
 					} catch (InterruptedException e) {
-						com.neuronrobotics.sdk.common.Log.error(e);
+						reportFailure(e);
 					}
 					fireOnUpdate(getCurrentOperation());
 					updateBoM();
 					fireSaveSuggestion();
 				} catch (Throwable t) {
-					Log.error(t);
+					reportFailure(t);
+				} finally {
+					operationRunner.remove(this);
 				}
-				operationRunner.remove(this);
 			}
 		};
 		operationRunner.add(t);
@@ -1253,13 +1284,13 @@ public class CaDoodleFile {
 			try {
 				getBounds(currentState, workplane, boundsCache, toClear);
 			} catch (BoundsComputFailure e) {
-				Log.error(e);
+				reportFailure(e);
 			}
 		for (ICaDoodleStateUpdate l : listeners) {
 			try {
 				l.onUpdate(currentState, op, this);
 			} catch (Throwable e) {
-				com.neuronrobotics.sdk.common.Log.error(e);
+				reportFailure(e);
 			}
 		}
 	}
@@ -1270,7 +1301,7 @@ public class CaDoodleFile {
 			try {
 				l.onSaveSuggestion();
 			} catch (Throwable e) {
-				com.neuronrobotics.sdk.common.Log.error(e);
+				reportFailure(e);
 			}
 		}
 	}
@@ -1281,7 +1312,7 @@ public class CaDoodleFile {
 			try {
 				l.onInitializationStart();
 			} catch (Throwable e) {
-				com.neuronrobotics.sdk.common.Log.error(e);
+				reportFailure(e);
 			}
 		}
 	}
@@ -1293,7 +1324,7 @@ public class CaDoodleFile {
 				TickToc.tic("Fire " + l.getClass());
 				l.onRegenerateDone();
 			} catch (Throwable e) {
-				com.neuronrobotics.sdk.common.Log.error(e);
+				reportFailure(e);
 			}
 		}
 	}
@@ -1304,7 +1335,7 @@ public class CaDoodleFile {
 			try {
 				l.onRegenerateStart(source);
 			} catch (Throwable e) {
-				com.neuronrobotics.sdk.common.Log.error(e);
+				reportFailure(e);
 			}
 		}
 	}
@@ -1315,7 +1346,7 @@ public class CaDoodleFile {
 			try {
 				l.onWorkplaneChange(workplane);
 			} catch (Throwable e) {
-				com.neuronrobotics.sdk.common.Log.error(e);
+				reportFailure(e);
 			}
 		}
 	}
@@ -1474,14 +1505,14 @@ public class CaDoodleFile {
 				} catch (IOException e) {
 					// com.neuronrobotics.sdk.common.Log.error("Error saving image: " +
 					// e.getMessage());
-					com.neuronrobotics.sdk.common.Log.error(e);
+					reportFailure(e);
 					return;
 				}
 				do {
 					try {
 						Thread.sleep(10);
 					} catch (InterruptedException e) {
-						com.neuronrobotics.sdk.common.Log.error(e);
+						reportFailure(e);
 						return;
 					}
 				} while (!imageCache.exists());
@@ -1492,7 +1523,7 @@ public class CaDoodleFile {
 				fireTimelineUpdateListeners(currentIndex2, image2);
 			}
 		} catch (Throwable t) {
-			com.neuronrobotics.sdk.common.Log.error(t);
+			reportFailure(t);
 		}
 	}
 

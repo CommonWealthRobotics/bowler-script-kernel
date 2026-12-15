@@ -317,15 +317,10 @@ public class DownloadManager {
 			com.neuronrobotics.sdk.common.Log.error("Plugin failed " + name);
 		}
 	};
-	private static GitLogProgressMonitor psudoSplash = new GitLogProgressMonitor() {
-
-		@Override
-		public void onLogUpdate(String update, Exception e) {
-			// Auto-generated method stub
-
-		}
-
+	private static final GitLogProgressMonitor NO_LOG_LISTENER = (update, failure) -> {
 	};
+	private static volatile GitLogProgressMonitor psudoSplash = NO_LOG_LISTENER;
+
 	private static String jvmURL;
 
 	public static Thread run(IExternalEditor editor, File dir, PrintStream out, List<String> finalCommand) {
@@ -1555,8 +1550,13 @@ public class DownloadManager {
 		DownloadManager.approval = approval;
 	}
 
-	public static void addLogListener(GitLogProgressMonitor psudoSplash) {
+	public static synchronized void addLogListener(GitLogProgressMonitor psudoSplash) {
 		DownloadManager.psudoSplash = psudoSplash;
+	}
+
+	public static synchronized void removeLogListener(GitLogProgressMonitor listener) {
+		if (psudoSplash == listener)
+			psudoSplash = NO_LOG_LISTENER;
 	}
 
 	public static IDownloadManagerEvents getDownloadEvents() {
