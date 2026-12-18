@@ -126,6 +126,7 @@ public class MoveCenter extends CaDoodleOperation {
 				CSG tmpToAdd = incoming.transformed(nrToCSG2)
 						.syncProperties(getCaDoodleFile().getCsgDBinstance(), incoming).setName(incoming.getName())
 						.setID(incoming);
+				BezierLoftTransform.accumulate(incoming, tmpToAdd, nrToCSG2);
 				ArrayList<CSG> b = new ArrayList<>();
 				b.add(tmpToAdd);
 				set(getName(), tmpToAdd, location);

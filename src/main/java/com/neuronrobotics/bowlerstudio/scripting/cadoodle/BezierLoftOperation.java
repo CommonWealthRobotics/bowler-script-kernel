@@ -5,6 +5,8 @@ import eu.mihosoft.vrl.v3d.loft.LoftTiming;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Collections;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -69,6 +71,12 @@ public class BezierLoftOperation extends AbstractAddFrom {
 
 	/** World-space display slices for every solid and hole contour; does not change or save the curve. */
 	public List<CSG> previewControlPoints(Vector3d control1, Vector3d control2) {
+		return previewControlPoints(control1, control2, Collections.emptyMap());
+	}
+
+	/** Displays each contour in its own current affine frame; controls remain in generation coordinates. */
+	public List<CSG> previewControlPoints(Vector3d control1, Vector3d control2,
+			Map<String, Transform> displayTransforms) {
 		BezierLoftCollection.Result prepared = preparedPreview
 				.orElseThrow(() -> new IllegalStateException("Generate the operation before previewing controls"));
 		BezierEditor curve = editor.get();
@@ -77,7 +85,8 @@ public class BezierLoftOperation extends AbstractAddFrom {
 			for (CSG slice : prepared.prepared.get(i).previewControlPoints(curve.getStartPoint(), control1, control2,
 					curve.getEndPoint())) {
 				slice.setIsHole(prepared.meshes.get(i).isHole());
-				slices.add(slice);
+				slices.add(slice.transformed(
+						displayTransforms.getOrDefault(prepared.meshes.get(i).getName(), new Transform())));
 			}
 		}
 		return java.util.Collections.unmodifiableList(slices);
@@ -337,6 +346,7 @@ public class BezierLoftOperation extends AbstractAddFrom {
 				final int index = i;
 				String outputName = outputNames.get(index);
 				CSG result = assembled.meshes.get(index);
+				BezierLoftTransform.initialize(result);
 				result.setName(outputName).setUserDefinedName("loft_" + (index + 1)).setColor(source.getColor())
 						.setIsHole(pairs.get(index).hole);
 				result.setParameter(getDb(), count);

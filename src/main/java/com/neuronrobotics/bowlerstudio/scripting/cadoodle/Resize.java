@@ -115,7 +115,8 @@ public class Resize extends CaDoodleOperation {
 				double scalez = zScale / (bounds.getMax().z - bounds.getMin().z);
 
 				Transform scaleZ = new Transform().scaleZ(scalez);
-				CSG transformed = starting.transformed(TransformFactory.nrToCSG(getWorkplane().inverse()));
+				Transform applied = TransformFactory.nrToCSG(getWorkplane().inverse());
+				CSG transformed = starting.transformed(applied);
 				if (debug != null) {
 					debug.setCsg(transformed, null);
 				}
@@ -124,12 +125,14 @@ public class Resize extends CaDoodleOperation {
 				Transform scale = new Transform();
 				try {
 					resizeUp = transformed.transformed(scaleZ);
+					applied = new Transform().apply(scaleZ).apply(applied);
 					if (debug != null) {
 						debug.setCsg(resizeUp, null);
 					}
 
 					zMove = -(bounds.getMin().z * scalez) + bounds.getMin().z;
 					resizeUp = resizeUp.movez(zMove);
+					applied = new Transform().translateZ(zMove).apply(applied);
 					if (debug != null) {
 						debug.setCsg(resizeUp, null);
 					}
@@ -154,6 +157,7 @@ public class Resize extends CaDoodleOperation {
 				try {
 					scale = new Transform().scale(scalex, scaley, 1);
 					resizeUp = resizeUp.transformed(scale);
+					applied = new Transform().apply(scale).apply(applied);
 					if (debug != null) {
 						debug.setCsg(resizeUp, null);
 					}
@@ -161,6 +165,7 @@ public class Resize extends CaDoodleOperation {
 					xMove = -(bounds.getMin().x * scalex) + x;
 					yMove = -(bounds.getMin().y * scaley) + y;
 					resizeUp = resizeUp.movex(xMove).movey(yMove);
+					applied = new Transform().translate(xMove, yMove, 0).apply(applied);
 					if (debug != null) {
 						debug.setCsg(resizeUp, null);
 					}
@@ -168,10 +173,12 @@ public class Resize extends CaDoodleOperation {
 					Log.error(e);
 				}
 				resizeUp = resizeUp.transformed(TransformFactory.nrToCSG(getWorkplane()));
+				applied = TransformFactory.nrToCSG(getWorkplane()).apply(applied);
 				if (debug != null) {
 					debug.setCsg(resizeUp, null);
 				}
 				resizeUp.syncProperties(getCaDoodleFile().getCsgDBinstance(), starting).setName(name).setID(starting);
+				BezierLoftTransform.accumulate(starting, resizeUp, applied);
 				ResizeEvent ev = new ResizeEvent();
 				ev.movex = xMove;
 				ev.movey = yMove;
@@ -204,6 +211,10 @@ public class Resize extends CaDoodleOperation {
 				gc = gc.transformed(ev.scale);
 				gc = gc.movex(ev.movex).movey(ev.movey).transformed(TransformFactory.nrToCSG(getWorkplane()));
 				gc.syncProperties(getCaDoodleFile().getCsgDBinstance(), c).setName(c.getName()).setID(c);
+				Transform applied = TransformFactory.nrToCSG(getWorkplane()).translate(ev.movex, ev.movey, 0)
+						.apply(ev.scale).translateZ(ev.movez).apply(ev.scaleZ)
+						.apply(TransformFactory.nrToCSG(getWorkplane().inverse()));
+				BezierLoftTransform.accumulate(c, gc, applied);
 				back.set(i, gc);
 				if (c.isGroupResult()) {
 					groupsProcessed.put(c.getName(), ev);
