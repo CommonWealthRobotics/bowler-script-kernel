@@ -67,8 +67,8 @@ public class AddRobotController extends AbstractAddFrom {
 		back.addAll(incoming);
 		builderName = getBuilder(names, incoming);
 		if (builderName != null && localLocation == null)
-			localLocation = RobotBodyTransforms.worldFromRoot(getRobots().get(builderName).getMobileBase())
-					.inverse().times(getLocation());
+			localLocation = RobotBodyTransforms.worldFromRoot(getRobots().get(builderName).getMobileBase()).inverse()
+					.times(getLocation());
 		try {
 			controller.runLinkLoader();
 		} catch (FileNotFoundException e) {
@@ -79,7 +79,8 @@ public class AddRobotController extends AbstractAddFrom {
 			if (source.isUserDefinedName())
 				csg.setUserDefinedNameIfMissing(source.getUserDefinedName());
 			csg.setUserDefinedNameIfMissing("Controller part " + (i + 1));
-			TransformNR offset = (localLocation == null ? getLocation() : localLocation).times(controller.getVitaminPose(i));
+			TransformNR offset = (localLocation == null ? getLocation() : localLocation)
+					.times(controller.getVitaminPose(i));
 			Transform nrToCSG = TransformFactory.nrToCSG(offset);
 			String orderedName = getOrderedName();
 			csg.setIsHole(true);

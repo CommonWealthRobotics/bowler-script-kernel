@@ -3,8 +3,6 @@ package com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.FutureTask;
-import java.util.concurrent.ExecutionException;
 
 import com.neuronrobotics.bowlerstudio.creature.MobileBaseBuilder;
 import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
@@ -45,6 +43,15 @@ public final class RobotBodyTransforms {
 		}
 	}
 
+	public static TransformNR worldFromLocal(CaDoodleFile file, CSG csg) {
+		if (csg.getMobileBaseName().isPresent()) {
+			MobileBaseBuilder builder = file.getRobots().get(csg.getMobileBaseName().get());
+			if (builder != null && owns(builder.getMobileBase(), csg))
+				return worldFromRoot(builder.getMobileBase());
+		}
+		return worldFromLocal(csg);
+	}
+
 	public static boolean owns(MobileBase base, CSG csg) {
 		if (csg.getLimbName().isPresent() || !csg.hasManipulator())
 			return false;
@@ -74,9 +81,11 @@ public final class RobotBodyTransforms {
 
 	/** Copy geometry into the root frame without changing its world placement. */
 	public static CSG attach(CaDoodleFile file, CSG source, String name, MobileBase base) {
-		CSG copy = owns(base, source) ? source.clone()
-				: source.transformed(TransformFactory.nrToCSG(worldFromRoot(base).inverse().times(worldFromLocal(source))));
-		copy.syncProperties(file.getCsgDBinstance(), source).setName(source.getName()).setID(source)
+		CSG copy = owns(base, source)
+				? source.clone()
+				: source.transformed(
+						TransformFactory.nrToCSG(worldFromRoot(base).inverse().times(worldFromLocal(file, source))));
+		copy.syncProperties(file.getCsgDBinstance(), source).setName(source.getName())
 				.setRegenerate(source.getRegenerate());
 		copy.setMobileBaseName(name);
 		copy.setManipulator(root(base));
@@ -92,14 +101,7 @@ public final class RobotBodyTransforms {
 			update.run();
 		} else {
 			try {
-				FutureTask<Void> task = new FutureTask<Void>(update, null);
-				Platform.runLater(task);
-				task.get();
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-				throw new IllegalStateException(e);
-			} catch (ExecutionException e) {
-				throw new IllegalStateException(e.getCause());
+				Platform.runLater(update);
 			} catch (IllegalStateException offline) {
 				update.run();
 			}

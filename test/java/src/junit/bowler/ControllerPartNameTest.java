@@ -84,6 +84,7 @@ public class ControllerPartNameTest {
 		Fixture() throws Exception {
 			file.setSelf(new File(temporary.newFolder(), "controller.doodle"));
 			file.getRobots().put("robot-id", builder);
+			when(builder.getMobileBase()).thenReturn(new com.neuronrobotics.sdk.addons.kinematics.MobileBase());
 			incoming.setMobileBaseName("robot-id");
 			operation.setCaDoodleFile(file);
 			operation.setController(controller).setNames(Collections.singletonList(incoming.getName()));

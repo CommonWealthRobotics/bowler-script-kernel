@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
+import java.util.Collections;
 
 import com.google.gson.annotations.Expose;
 import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
@@ -104,7 +105,8 @@ public class Group extends AbstractAddFrom {
 					c.addGroupMembership(getGroupID());
 					back.add(c);
 					if (csg.hasManipulator()) {
-						c = c.transformed(TransformFactory.nrToCSG(TransformFactory.affineToNr(manip)))
+						c = c.transformed(
+								TransformFactory.nrToCSG(RobotBodyTransforms.worldFromLocal(getCaDoodleFile(), csg)))
 								.syncProperties(getCaDoodleFile().getCsgDBinstance(), csg)
 								.setRegenerate(csg.getRegenerate()).setName(name);
 						c.addGroupMembership(getGroupID());
@@ -159,7 +161,9 @@ public class Group extends AbstractAddFrom {
 			result.getStorage().delete("LimbName");
 		}
 		if (manip != null) {
-			result = result.transformed(TransformFactory.nrToCSG(TransformFactory.affineToNr(manip).inverse()));
+			result = result.transformed(TransformFactory.nrToCSG((bodyBase == null
+					? TransformFactory.affineToNr(manip)
+					: RobotBodyTransforms.worldFromRoot(bodyBase)).inverse()));
 			result.setManipulator(manip);
 		}
 		if (mfg != null)
@@ -181,15 +185,18 @@ public class Group extends AbstractAddFrom {
 		if (bodyBase != null) {
 			final MobileBase owner = bodyBase;
 			final String ownerName = mobileBase;
-			CaDoodleFile.applyToAllConstituantElements(false, getGroupID(), back, (c, depth) -> {
-				ArrayList<CSG> attached = new ArrayList<CSG>();
-				boolean foreign = c.getMobileBaseName().isPresent()
-						&& !ownerName.equals(c.getMobileBaseName().get());
-				// Link frames remain articulated; ordinary constituents inherit the body root.
-				attached.add(foreign || c.getLimbName().isPresent() || c.isMotionLock() && !RobotBodyTransforms.owns(owner, c)
-						? c : RobotBodyTransforms.attach(getCaDoodleFile(), c, ownerName, owner));
-				return attached;
-			}, 1);
+			CaDoodleFile.applyToAllConstituantElements(false, Collections.singletonList(getGroupID()), back,
+					(c, depth) -> {
+						ArrayList<CSG> attached = new ArrayList<CSG>();
+						boolean foreign = c.getMobileBaseName().isPresent()
+								&& !ownerName.equals(c.getMobileBaseName().get());
+						// Link frames remain articulated; ordinary constituents inherit the body root.
+						attached.add(foreign || c.getLimbName().isPresent()
+								|| c.isMotionLock() && !RobotBodyTransforms.owns(owner, c)
+										? c
+										: RobotBodyTransforms.attach(getCaDoodleFile(), c, ownerName, owner));
+						return attached;
+					}, 1);
 		}
 		return back;
 	}

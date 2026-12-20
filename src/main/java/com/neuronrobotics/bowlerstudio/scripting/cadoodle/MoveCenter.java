@@ -139,7 +139,9 @@ public class MoveCenter extends CaDoodleOperation implements ICadoodleOperationU
 					if (location != null)
 						continue;
 					Transform t = TransformFactory.nrToCSG(workplane);
-					double downMove = -incoming.transformed(TransformFactory.nrToCSG(RobotBodyTransforms.worldFromLocal(incoming)))
+					double downMove = -incoming
+							.transformed(TransformFactory
+									.nrToCSG(RobotBodyTransforms.worldFromLocal(getCaDoodleFile(), incoming)))
 							.transformed(t.inverse()).getMinZ();
 					if (downMove < 0 && downMove < targetDown)
 						targetDown = downMove;
