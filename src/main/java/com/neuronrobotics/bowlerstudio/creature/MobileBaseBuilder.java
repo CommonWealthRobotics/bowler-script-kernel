@@ -444,6 +444,7 @@ public class MobileBaseBuilder {
 						applyActuatorAssignments(limbOperation, kin);
 						TransformNR existing = kin.getRobotToFiducialTransform();
 						kin.setRobotToFiducialTransform(location.copy().times(existing));
+ kin.setGlobalToFiducialTransform(mobileBase.forwardOffset(new TransformNR()));
 						kin.connect();
 						kin.zero();
 						// a redo after an undo re-creates the limb object while

@@ -8,6 +8,7 @@ import com.neuronrobotics.bowlerstudio.creature.MobileBaseBuilder;
 import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleFile;
 import com.neuronrobotics.sdk.addons.kinematics.MobileBase;
+import com.neuronrobotics.sdk.addons.kinematics.DHParameterKinematics;
 import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
 
 import eu.mihosoft.vrl.v3d.CSG;
@@ -95,7 +96,13 @@ public final class RobotBodyTransforms {
 	/** Preserve R and update F; never replace the shared root Affine. */
 	public static void setPose(MobileBase base, TransformNR fiducialToGlobal) {
 		root(base);
+		base.stopDrive();
 		base.setGlobalToFiducialTransform(fiducialToGlobal.copy());
+		TransformNR worldFromBody = worldFromRoot(base);
+		for (DHParameterKinematics limb : base.getAllDHChains()) {
+			limb.setGlobalToFiducialTransform(worldFromBody.copy());
+			limb.setCurrentPoseTarget(limb.calcHome());
+		}
 		Runnable update = () -> TransformFactory.nrToAffine(worldFromRoot(base), root(base));
 		if (Platform.isFxApplicationThread()) {
 			update.run();

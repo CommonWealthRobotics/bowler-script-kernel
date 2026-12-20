@@ -157,6 +157,7 @@ public class CaDoodleFile {
 	}
 
 	public void close() {
+		fireOperationStart(getCurrentOperation());
 		// new Exception("CaDoodle File Closed here").printStackTrace();
 		for (CaDoodleOperation op : getOperations()) {
 			op.setCaDoodleFile(null);
@@ -441,6 +442,7 @@ public class CaDoodleFile {
 	}
 
 	public void initialize() {
+		fireOperationStart(getCurrentOperation());
 		initializing = true;
 		initializationFailure = Optional.empty();
 		try {
@@ -616,6 +618,7 @@ public class CaDoodleFile {
 				reportFailure(e);
 			}
 		}
+		fireOperationStart(source);
 		fireRegenerateStart(source);
 		int endIndex = getCurrentIndex();
 		double size = getOperations().size();
@@ -779,6 +782,7 @@ public class CaDoodleFile {
 	public Thread addOperation(CaDoodleOperation o) throws CadoodleConcurrencyException {
 		if (o == null)
 			throw new NullPointerException();
+		fireOperationStart(o);
 		toProcess.add(o);
 		if (isOperationRunning()) {
 			com.neuronrobotics.sdk.common.Log.error(new Exception("Operation Running, bailing"));
@@ -872,6 +876,7 @@ public class CaDoodleFile {
 		if (isOperationRunning()) {
 			throw new FailedToApplyOperation("Delete failed because operation is running");
 		}
+		fireOperationStart(op);
 		Thread t = null;
 		t = new Thread() {
 			public void run() {
@@ -1115,6 +1120,7 @@ public class CaDoodleFile {
 
 	public void back() {
 		CaDoodleOperation op = getCurrentOperation();
+		fireOperationStart(op);
 		if (isBackAvailable())
 			setCurrentIndex(getCurrentIndex() - 1);
 		Log.debug("Back to index " + getCurrentIndex() + " undoing " + op);
@@ -1128,6 +1134,7 @@ public class CaDoodleFile {
 	}
 
 	public void forward() {
+		fireOperationStart(getNextOperation().orElse(getCurrentOperation()));
 		if (isForwardAvailable())
 			setCurrentIndex(getCurrentIndex() + 1);
 		Log.debug("Forward to index " + getCurrentIndex() + " redoing " + getCurrentOperation());
@@ -1146,6 +1153,7 @@ public class CaDoodleFile {
 			return;
 		if (newIndex < 0)
 			return;
+		fireOperationStart(getCurrentOperation());
 		int ci = getCurrentIndex();
 		int ni = newIndex + 1;
 		boolean forward = ci < ni;
@@ -1293,6 +1301,13 @@ public class CaDoodleFile {
 				reportFailure(e);
 			}
 		}
+	}
+
+	private void fireOperationStart(CaDoodleOperation source) {
+		for (ICaDoodleStateUpdate listener : new ArrayList<>(listeners))
+			listener.onOperationStart(source);
+		for (MobileBase base : getMobileBases())
+			base.stopDrive();
 	}
 
 	private void fireSaveSuggestion() {

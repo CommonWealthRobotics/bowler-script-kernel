@@ -8,6 +8,10 @@ import eu.mihosoft.vrl.v3d.CSG;
 import javafx.scene.image.WritableImage;
 
 public interface ICaDoodleStateUpdate {
+	/** Stops operation-sensitive activity before project state changes. */
+	public default void onOperationStart(CaDoodleOperation source) {
+	}
+
 	public void onUpdate(List<CSG> currentState, CaDoodleOperation source, CaDoodleFile file);
 
 	public void onSaveSuggestion();
