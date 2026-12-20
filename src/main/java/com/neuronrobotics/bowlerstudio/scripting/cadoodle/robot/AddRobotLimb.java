@@ -30,7 +30,6 @@ public class AddRobotLimb extends AbstractAddFrom implements ICadoodleOperationU
 	private TransformNR asAddedBase = null;
 	@Expose(serialize = true, deserialize = true)
 	private TransformNR localLocation;
-	private transient boolean worldPlacement;
 	@Expose(serialize = true, deserialize = true)
 	private List<String> names;
 	@Expose(serialize = true, deserialize = true)
@@ -98,9 +97,7 @@ public class AddRobotLimb extends AbstractAddFrom implements ICadoodleOperationU
 		if (getBuilderName() != null) {
 			MobileBaseBuilder builder = getRobots().get(getBuilderName());
 			if (localLocation == null)
-				localLocation = worldPlacement
-						? RobotBodyTransforms.worldFromRoot(builder.getMobileBase()).inverse().times(getLocation())
-						: getLocation().copy();
+				localLocation = RobotBodyTransforms.worldFromRoot(builder.getMobileBase()).inverse().times(getLocation());
 			builder.addLimb(this, forceLoad);
 			try {
 				builder.build(getDb());
@@ -144,7 +141,6 @@ public class AddRobotLimb extends AbstractAddFrom implements ICadoodleOperationU
 
 	public AddRobotLimb setLocation(TransformNR location) {
 		this.location = location.copy();
-		worldPlacement = true;
 		localLocation = null;
 		return this;
 	}

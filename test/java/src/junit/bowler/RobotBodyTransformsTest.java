@@ -200,6 +200,37 @@ public class RobotBodyTransformsTest {
 		assertPose(RobotBodyTransforms.worldFromRoot(f.base), TransformFactory.affineToNr((Affine) root));
 	}
 
+	@Test
+	public void legacyWorldLimbPlacementIsLocalizedOnceAtTheMovedBase() throws Exception {
+		Fixture f = new Fixture();
+		MobileBaseBuilder builder = mock(MobileBaseBuilder.class);
+		when(builder.getMobileBase()).thenReturn(f.base);
+		when(builder.build(any(CSGDatabaseInstance.class))).thenReturn(f.base);
+		com.neuronrobotics.bowlerstudio.creature.MobileBaseCadManager cad = mock(com.neuronrobotics.bowlerstudio.creature.MobileBaseCadManager.class);
+		when(builder.getCadManager()).thenReturn(cad);
+		f.file.getRobots().put("robot", builder);
+		Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().create();
+		TransformNR world = new TransformNR(70, -15, 8);
+		com.google.gson.JsonObject json = new com.google.gson.JsonObject();
+		json.addProperty("builderName", "robot");
+		json.addProperty("name", "placed-leg");
+		json.add("location", gson.toJsonTree(world));
+		com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb add = gson.fromJson(json, com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb.class);
+		add.setCaDoodleFile(f.file);
+		com.neuronrobotics.sdk.addons.kinematics.DHParameterKinematics leg = mock(com.neuronrobotics.sdk.addons.kinematics.DHParameterKinematics.class);
+		when(leg.getScriptingName()).thenReturn(add.getName());
+		f.base.getLegs().add(leg);
+		when(cad.generateCad(any(CSGDatabaseInstance.class), same(leg))).thenReturn(new ArrayList<CSG>());
+		TransformNR expected = RobotBodyTransforms.worldFromRoot(f.base).inverse().times(world);
+		add.process(Collections.<CSG>emptyList());
+		assertPose(expected, add.getLocation());
+		f.base.setGlobalToFiducialTransform(new TransformNR(100, 200, 300));
+		add.process(Collections.<CSG>emptyList());
+		assertPose(expected, add.getLocation());
+		com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb loaded = gson.fromJson(gson.toJson(add), com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb.class);
+		assertPose(expected, loaded.getLocation());
+	}
+
 	private static CSG world(CSG c) {
 		drainFx();
 		return c.transformed(TransformFactory.nrToCSG(RobotBodyTransforms.worldFromLocal(c)));
