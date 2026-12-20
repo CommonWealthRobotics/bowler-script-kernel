@@ -62,7 +62,7 @@ public class ProjectSearchTest {
 	}
 
 	@Test
-	public void clearingQueryRestoresIndexOrderAfterFilteringAndDateRanking() throws Exception {
+	public void clearingQueryRestoresSelectedOrderAfterFilteringAndDateRanking() throws Exception {
 		ProjectSearch search = new ProjectSearch(CLOCK);
 		CaDoodleFile first = project("Older project", "2026-12-01");
 		CaDoodleFile second = project("Recent project", "2026-12-20");
@@ -71,8 +71,8 @@ public class ProjectSearchTest {
 
 		assertEquals(Collections.singletonList(second), search.search("recent", () -> false));
 		assertEquals(Arrays.asList(second, first), search.search("2026-12-20", () -> false));
-		assertEquals(Arrays.asList(first, second), search.search("", () -> false));
-		assertEquals(Arrays.asList(first, second), search.search(" \t\n ", () -> false));
+		assertEquals(Arrays.asList(second, first), search.search("", () -> false));
+		assertEquals(Arrays.asList(second, first), search.search(" \t\n ", () -> false));
 	}
 
 	@Test
@@ -306,6 +306,99 @@ public class ProjectSearchTest {
 			assertTrue(search.isClosed());
 		} finally {
 			search.close();
+		}
+	}
+
+	@Test
+	public void recentAndCreatedOrdersAlsoApplyToFilteredResultsAndLegacyFiles() throws Exception {
+		ProjectSearch search = new ProjectSearch(CLOCK);
+		CaDoodleFile legacyNew = project("Legacy newest", "2026-12-20");
+		CaDoodleFile legacyOld = project("Legacy older", "2026-12-10");
+		CaDoodleFile recentOld = project("Motor older", "2026-12-01");
+		CaDoodleFile recentNew = project("Motor newer", "2026-12-18");
+		recentOld.recordOpened(300);
+		recentNew.recordOpened(200);
+		asset(recentOld, "motor.blend");
+		asset(recentNew, "motor.blend");
+		List<CaDoodleFile> input = Arrays.asList(legacyOld, recentNew, legacyNew, recentOld);
+		for (CaDoodleFile project : input)
+			search.add(project);
+
+		assertEquals(ProjectSearch.SortOrder.RECENT, search.getSortOrder());
+		List<CaDoodleFile> recent = Arrays.asList(recentOld, recentNew, legacyNew, legacyOld);
+		assertEquals(recent, search.search("", () -> false));
+		List<CaDoodleFile> initial = new ArrayList<>(input);
+		initial.sort(ProjectSearch.comparator(search.getSortOrder()));
+		assertEquals(recent, initial);
+		assertEquals(Arrays.asList(recentOld, recentNew), search.search("motor blender", () -> false));
+
+		search.setSortOrder(ProjectSearch.SortOrder.CREATED);
+		assertEquals(Arrays.asList(legacyNew, recentNew, legacyOld, recentOld), search.search("", () -> false));
+		assertEquals(Arrays.asList(recentNew, recentOld), search.search("motor blender", () -> false));
+		search.setSortOrder(ProjectSearch.SortOrder.RECENT);
+		assertEquals(recent, search.search("", () -> false));
+	}
+
+	@Test
+	public void dateProximityRemainsPrimaryAndSelectedOrderBreaksTies() throws Exception {
+		ProjectSearch search = new ProjectSearch(CLOCK);
+		CaDoodleFile before = project("Before", "2026-12-19");
+		CaDoodleFile after = project("After", "2026-12-21");
+		CaDoodleFile exact = project("Exact", "2026-12-20");
+		before.recordOpened(300);
+		after.recordOpened(200);
+		exact.recordOpened(100);
+		search.add(after);
+		search.add(before);
+		search.add(exact);
+		assertEquals(Arrays.asList(exact, before, after), search.search("today", () -> false));
+		search.setSortOrder(ProjectSearch.SortOrder.CREATED);
+		assertEquals(Arrays.asList(exact, after, before), search.search("today", () -> false));
+	}
+
+	@Test
+	public void sortChangesRejectQueuedResultsAndKeepTheCurrentQuery() throws Exception {
+		CaDoodleFile older = project("Motor older", "2026-12-01");
+		CaDoodleFile newer = project("Motor newer", "2026-12-20");
+		older.recordOpened(200);
+		newer.recordOpened(100);
+		try (AsyncSearch async = new AsyncSearch()) {
+			async.search.add(older);
+			async.search.add(newer);
+			async.search.add(project("Unrelated", "2026-12-21"));
+			async.search.request("motor");
+			async.start(() -> {});
+			async.release.countDown();
+			Runnable stale = async.nextCallback();
+			async.search.setSortOrder(ProjectSearch.SortOrder.CREATED);
+			stale.run();
+			assertTrue(async.results.isEmpty());
+			async.nextCallback().run();
+			assertEquals(Collections.singletonList(Arrays.asList(newer, older)), async.results);
+			async.search.setSortOrder(ProjectSearch.SortOrder.RECENT);
+			async.nextCallback().run();
+			assertEquals(Arrays.asList(older, newer), async.results.get(1));
+		}
+	}
+
+	@Test
+	public void latestSortDuringIndexLoadingWins() throws Exception {
+		CaDoodleFile older = project("Older", "2026-12-01");
+		CaDoodleFile newer = project("Newer", "2026-12-20");
+		older.recordOpened(200);
+		newer.recordOpened(100);
+		try (AsyncSearch async = new AsyncSearch()) {
+			async.start(() -> {
+				async.search.add(older);
+				async.search.add(newer);
+			});
+			async.awaitInitialization();
+			async.search.setSortOrder(ProjectSearch.SortOrder.CREATED);
+			async.search.setSortOrder(ProjectSearch.SortOrder.RECENT);
+			async.search.setSortOrder(ProjectSearch.SortOrder.CREATED);
+			async.release.countDown();
+			async.nextCallback().run();
+			assertEquals(Collections.singletonList(Arrays.asList(newer, older)), async.results);
 		}
 	}
 

@@ -27,6 +27,10 @@ import java.util.stream.Stream;
 
 /** Project metadata index and latest-query worker; independent of UI frameworks. */
 public final class ProjectSearch implements AutoCloseable {
+	public enum SortOrder {
+		RECENT, CREATED
+	}
+
 	private final List<CaDoodleFile> projects = new ArrayList<>();
 	private final Map<CaDoodleFile, String> names = new HashMap<>();
 	private final Map<CaDoodleFile, LocalDate> dates = new HashMap<>();
@@ -38,9 +42,33 @@ public final class ProjectSearch implements AutoCloseable {
 	private volatile long searchRevision;
 	private volatile boolean closed;
 	private boolean started;
+	private volatile SortOrder sortOrder = SortOrder.RECENT;
 
 	public ProjectSearch(Clock clock) {
 		this.clock = Objects.requireNonNull(clock, "clock");
+	}
+
+	/** Shared ordering for incremental loading and indexed results; unknown opening times sort last. */
+	public static Comparator<CaDoodleFile> comparator(SortOrder order) {
+		Objects.requireNonNull(order, "order");
+		Comparator<CaDoodleFile> created = Comparator.comparingLong(CaDoodleFile::getTimeCreated).reversed();
+		return order == SortOrder.CREATED ? created
+				: Comparator.comparingLong(CaDoodleFile::getTimeLastOpened).reversed().thenComparing(created);
+	}
+
+	public SortOrder getSortOrder() {
+		return sortOrder;
+	}
+
+	public void setSortOrder(SortOrder order) {
+		Objects.requireNonNull(order, "order");
+		synchronized (searchLock) {
+			if (sortOrder == order)
+				return;
+			sortOrder = order;
+			searchRevision++;
+			searchLock.notifyAll();
+		}
 	}
 
 	/** Add snapshots before starting, or from the worker's initializer; ignored projects return false. */
@@ -91,11 +119,13 @@ public final class ProjectSearch implements AutoCloseable {
 			if (matches)
 				result.add(project);
 		}
+		Comparator<CaDoodleFile> order = comparator(sortOrder);
 		if (date.isPresent()) {
 			LocalDate target = date.get();
-			result.sort(
-					Comparator.comparingLong(project -> Math.abs(ChronoUnit.DAYS.between(target, dates.get(project)))));
+			order = Comparator.comparingLong((CaDoodleFile project) -> Math.abs(ChronoUnit.DAYS.between(target, dates.get(project))))
+					.thenComparing(order);
 		}
+		result.sort(order);
 		return result;
 	}
 
