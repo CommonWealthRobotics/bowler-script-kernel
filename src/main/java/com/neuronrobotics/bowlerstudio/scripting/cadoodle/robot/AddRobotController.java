@@ -28,6 +28,8 @@ public class AddRobotController extends AbstractAddFrom {
 	private TransformNR location = null;
 	@Expose(serialize = true, deserialize = true)
 	private List<String> names;
+	@Expose(serialize = true, deserialize = true)
+	private TransformNR localLocation;
 	private ControllerFeatures unallocatedProvides;
 	private ControllerFeatures unallocatedNeeds;
 
@@ -50,7 +52,7 @@ public class AddRobotController extends AbstractAddFrom {
 	}
 
 	public ArrayList<VitaminLocation> getVitamins(String prefix) {
-		return controller.getVitamins(location, prefix);
+		return controller.getVitamins(localLocation == null ? getLocation() : localLocation, prefix);
 	}
 
 	public AddRobotController setNames(List<String> names) {
@@ -64,6 +66,9 @@ public class AddRobotController extends AbstractAddFrom {
 		ArrayList<CSG> back = new ArrayList<CSG>();
 		back.addAll(incoming);
 		builderName = getBuilder(names, incoming);
+		if (builderName != null && localLocation == null)
+			localLocation = RobotBodyTransforms.worldFromRoot(getRobots().get(builderName).getMobileBase())
+					.inverse().times(getLocation());
 		try {
 			controller.runLinkLoader();
 		} catch (FileNotFoundException e) {
@@ -74,7 +79,7 @@ public class AddRobotController extends AbstractAddFrom {
 			if (source.isUserDefinedName())
 				csg.setUserDefinedNameIfMissing(source.getUserDefinedName());
 			csg.setUserDefinedNameIfMissing("Controller part " + (i + 1));
-			TransformNR offset = getLocation().times(controller.getVitaminPose(i));
+			TransformNR offset = (localLocation == null ? getLocation() : localLocation).times(controller.getVitaminPose(i));
 			Transform nrToCSG = TransformFactory.nrToCSG(offset);
 			String orderedName = getOrderedName();
 			csg.setIsHole(true);
@@ -85,6 +90,8 @@ public class AddRobotController extends AbstractAddFrom {
 			}
 			CSG tmp = csg.transformed(nrToCSG).syncProperties(getCaDoodleFile().getCsgDBinstance(), csg)
 					.setRegenerate(csg.getRegenerate()).setName(orderedName);
+			if (builderName != null)
+				tmp.setManipulator(RobotBodyTransforms.root(getRobots().get(builderName).getMobileBase()));
 			back.add(tmp);
 			MoveCenter.set(getName(), tmp, nrToCSG);
 		}

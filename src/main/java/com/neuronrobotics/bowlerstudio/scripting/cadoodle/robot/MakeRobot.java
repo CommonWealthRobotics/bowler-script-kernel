@@ -9,11 +9,16 @@ import com.google.gson.annotations.Expose;
 import com.neuronrobotics.bowlerstudio.creature.MobileBaseBuilder;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.AbstractAddFrom;
 import eu.mihosoft.vrl.v3d.CSG;
+import com.neuronrobotics.sdk.addons.kinematics.MobileBase;
+import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleFile;
 
 public class MakeRobot extends AbstractAddFrom {
 	@Expose(serialize = true, deserialize = true)
 	private List<String> assignedAsBase = new ArrayList<String>();
-	// @Expose(serialize = true, deserialize = true)
+	@Expose(serialize = true, deserialize = true)
+	private TransformNR initialPose;
+	// Builder is runtime state;
 	MobileBaseBuilder builder;
 
 	@Override
@@ -23,20 +28,21 @@ public class MakeRobot extends AbstractAddFrom {
 
 	@Override
 	public List<CSG> process(List<CSG> incoming) {
+		ArrayList<CSG> result = new ArrayList<CSG>(incoming);
 		try {
-			getBuilder().build(getDb());
-			for (CSG c : incoming) {
-				for (String s : assignedAsBase) {
-					if (c.getName().contentEquals(s)) {
-						c.setMobileBaseName(getName());
-					}
-				}
-			}
+			MobileBase base = getBuilder().build(getDb());
+			if (initialPose == null)
+				initialPose = base.getFiducialToGlobalTransform().copy();
+			RobotBodyTransforms.setPose(base, initialPose);
+			CaDoodleFile.applyToAllConstituantElements(false, assignedAsBase, result, (c, depth) -> {
+				ArrayList<CSG> attached = new ArrayList<CSG>();
+				attached.add(RobotBodyTransforms.attach(getCaDoodleFile(), c, getName(), base));
+				return attached;
+			}, 1);
 		} catch (Exception e) {
-			// TODO Auto-generated catch block
 			com.neuronrobotics.sdk.common.Log.error(e);
 		}
-		return incoming;
+		return result;
 	}
 
 	@Override
