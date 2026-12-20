@@ -104,6 +104,8 @@ public class LimbPartNameTest {
 			when(builder.getMobileBase()).thenReturn(base);
 			when(builder.getCadManager()).thenReturn(manager);
 			when(base.getLimbByName(add.getName())).thenReturn(limb);
+			when(base.getFiducialToGlobalTransform()).thenReturn(new TransformNR());
+			when(base.getRobotToFiducialTransform()).thenReturn(new TransformNR());
 			when(limb.getRobotToFiducialTransform()).thenReturn(new TransformNR());
 			when(limb.getCurrentJointSpaceTarget()).thenReturn(new double[]{0});
 			when(manager.generateCad(file.getCsgDBinstance(), limb)).thenAnswer(

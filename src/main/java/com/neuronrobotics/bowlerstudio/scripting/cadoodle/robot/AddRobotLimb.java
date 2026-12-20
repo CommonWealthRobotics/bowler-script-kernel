@@ -97,7 +97,8 @@ public class AddRobotLimb extends AbstractAddFrom implements ICadoodleOperationU
 		if (getBuilderName() != null) {
 			MobileBaseBuilder builder = getRobots().get(getBuilderName());
 			if (localLocation == null)
-				localLocation = RobotBodyTransforms.worldFromRoot(builder.getMobileBase()).inverse().times(getLocation());
+				localLocation = RobotBodyTransforms.worldFromRoot(builder.getMobileBase()).inverse()
+						.times(getLocation());
 			builder.addLimb(this, forceLoad);
 			try {
 				builder.build(getDb());

@@ -112,6 +112,7 @@ public class DriveLifecycleTest {
 		order.verify(base).stopDrive();
 		verify(base, never()).disconnect();
 	}
+
 	@Test
 	public void initializationAndRegenerationFailBeforeReplayWhenStopFails() throws Exception {
 		MobileBase base = mock(MobileBase.class);

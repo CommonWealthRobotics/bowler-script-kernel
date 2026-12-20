@@ -712,10 +712,8 @@ public class MobileBaseCadManager implements Runnable {
 
 	private void updateLimb(DHParameterKinematics k, TransformNR baseLoc, HashMap<Affine, TransformNR> map2,
 			HashMap<DHParameterKinematics, double[]> jointPoses) {
-		// updateBase(k, baseLoc, map2);
-		TransformNR previous = k.getFiducialToGlobalTransform();
-		k.setGlobalToFiducialTransform(baseLoc, false);
-		ArrayList<TransformNR> ll = k.getChain().getChain(jointPoses.get(k));
+		TransformNR worldFromLimb = baseLoc.times(k.getRobotToFiducialTransform());
+		ArrayList<TransformNR> ll = k.getChain().getChainInFrame(jointPoses.get(k), worldFromLimb);
 
 		for (int i = 0; i < ll.size(); i++) {
 			int index = i;
@@ -745,36 +743,25 @@ public class MobileBaseCadManager implements Runnable {
 				updateMobileBase(slv, nr, map2, jointPoses);
 			}
 		}
-		k.setGlobalToFiducialTransform(previous, false);
 	}
 
 	private TransformNR updateBase(MobileBase base, TransformNR baseLoc, HashMap<Affine, TransformNR> map2) {
 		if (base == null)
 			return null;
-		TransformNR previous = base.getFiducialToGlobalTransform();
-
-		try {
-			base.setGlobalToFiducialTransform(baseLoc, false);
-		} catch (Exception e) {
-			com.neuronrobotics.sdk.common.Log.error(e);
-			throw new RuntimeException("MB " + base.getScriptingName() + ", " + e.getMessage());
-		}
-
-		TransformNR forwardOffset = base.forwardOffset(new TransformNR());
-		if (base.getRootListener() == null) {
-			base.setRootListener(new Affine());
-		}
-		if (forwardOffset != null)
+		TransformNR forwardOffset = baseLoc.times(base.getRobotToFiducialTransform());
+		synchronized (base) {
+			if (base.getRootListener() == null)
+				base.setRootListener(new Affine());
 			map2.put((Affine) base.getRootListener(), forwardOffset);
+		}
 		for (DHParameterKinematics k : base.getAllDHChains()) {
 			if (k.getRootListener() == null) {
 				k.setRootListener(new Affine());
 			}
-			TransformNR fo = k.forwardOffset(new TransformNR());
+			TransformNR fo = forwardOffset.times(k.getRobotToFiducialTransform());
 			if (fo != null)
 				map2.put((Affine) k.getRootListener(), fo);
 		}
-		base.setGlobalToFiducialTransform(previous, false);
 		return forwardOffset;
 	}
 

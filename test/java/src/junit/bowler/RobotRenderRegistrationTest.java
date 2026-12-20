@@ -56,6 +56,36 @@ public class RobotRenderRegistrationTest {
 		}
 	}
 
+	@Test
+	public void explicitFrameForwardKinematicsPreservesRegistration() throws Exception {
+		org.w3c.dom.Element xml = (org.w3c.dom.Element) javax.xml.parsers.DocumentBuilderFactory.newInstance()
+				.newDocumentBuilder().parse(new java.io.File("testStepFiles/limb-redo/robot.xml"))
+				.getElementsByTagName("leg").item(0);
+		String device = "render-frame-test-" + java.util.UUID.randomUUID();
+		org.w3c.dom.NodeList links = xml.getElementsByTagName("link");
+		for (int i = 0; i < links.getLength(); i++) {
+			org.w3c.dom.Element link = (org.w3c.dom.Element) links.item(i);
+			assertEquals("virtual", link.getElementsByTagName("type").item(0).getTextContent());
+			link.getElementsByTagName("deviceName").item(0).setTextContent(device);
+		}
+		DHParameterKinematics limb = new DHParameterKinematics(null, xml);
+		try {
+			TransformNR modelFrame = new TransformNR(10, 20, 30);
+			limb.setGlobalToFiducialTransform(modelFrame);
+			double[] joints = new double[limb.getNumberOfLinks()];
+			TransformNR local = limb.getChain().forwardKinematics(joints, false);
+			TransformNR renderFrame = new TransformNR(100, -50, 25,
+					new com.neuronrobotics.sdk.addons.kinematics.math.RotationNR(15, 30, 20));
+			java.util.ArrayList<TransformNR> actual = limb.getChain().getChainInFrame(joints, renderFrame);
+			assertEquals(limb.getNumberOfLinks(), actual.size());
+			assertPose(renderFrame.times(local), actual.get(actual.size() - 1));
+			assertPose(modelFrame, limb.getFiducialToGlobalTransform());
+		} finally {
+			limb.disconnect();
+			limb.getFactory().getVirtual(device).disconnect();
+		}
+	}
+
 	private static void assertPose(TransformNR expected, TransformNR actual) {
 		for (int row = 0; row < 4; row++) {
 			for (int column = 0; column < 4; column++) {

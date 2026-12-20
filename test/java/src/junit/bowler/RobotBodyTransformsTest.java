@@ -206,7 +206,8 @@ public class RobotBodyTransformsTest {
 		MobileBaseBuilder builder = mock(MobileBaseBuilder.class);
 		when(builder.getMobileBase()).thenReturn(f.base);
 		when(builder.build(any(CSGDatabaseInstance.class))).thenReturn(f.base);
-		com.neuronrobotics.bowlerstudio.creature.MobileBaseCadManager cad = mock(com.neuronrobotics.bowlerstudio.creature.MobileBaseCadManager.class);
+		com.neuronrobotics.bowlerstudio.creature.MobileBaseCadManager cad = mock(
+				com.neuronrobotics.bowlerstudio.creature.MobileBaseCadManager.class);
 		when(builder.getCadManager()).thenReturn(cad);
 		f.file.getRobots().put("robot", builder);
 		Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().create();
@@ -215,9 +216,11 @@ public class RobotBodyTransformsTest {
 		json.addProperty("builderName", "robot");
 		json.addProperty("name", "placed-leg");
 		json.add("location", gson.toJsonTree(world));
-		com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb add = gson.fromJson(json, com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb.class);
+		com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb add = gson.fromJson(json,
+				com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb.class);
 		add.setCaDoodleFile(f.file);
-		com.neuronrobotics.sdk.addons.kinematics.DHParameterKinematics leg = mock(com.neuronrobotics.sdk.addons.kinematics.DHParameterKinematics.class);
+		com.neuronrobotics.sdk.addons.kinematics.DHParameterKinematics leg = mock(
+				com.neuronrobotics.sdk.addons.kinematics.DHParameterKinematics.class);
 		when(leg.getScriptingName()).thenReturn(add.getName());
 		f.base.getLegs().add(leg);
 		when(cad.generateCad(any(CSGDatabaseInstance.class), same(leg))).thenReturn(new ArrayList<CSG>());
@@ -227,8 +230,39 @@ public class RobotBodyTransformsTest {
 		f.base.setGlobalToFiducialTransform(new TransformNR(100, 200, 300));
 		add.process(Collections.<CSG>emptyList());
 		assertPose(expected, add.getLocation());
-		com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb loaded = gson.fromJson(gson.toJson(add), com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb.class);
+		com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb loaded = gson.fromJson(gson.toJson(add),
+				com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb.class);
 		assertPose(expected, loaded.getLocation());
+	}
+
+	@Test
+	public void legacyMeshMoveDoesNotReinterpretSavedControllerPlacementAsRobotMotion() throws Exception {
+		Fixture f = new Fixture();
+		CSG body = f.body("body", 0);
+		CSG controller = f.body("controller", 20);
+		List<CSG> initial = Arrays.asList(body, controller);
+		f.cache(new Group(), initial);
+		TransformNR before = f.base.getFiducialToGlobalTransform().copy();
+		CSG originalWorld = world(controller);
+		TransformNR delta = new TransformNR(13, 0, 0);
+		Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().create();
+		com.google.gson.JsonObject json = new com.google.gson.JsonObject();
+		json.addProperty("name", "legacy-controller-move");
+		json.add("location", gson.toJsonTree(delta));
+		json.add("names", gson.toJsonTree(Collections.singletonList("controller")));
+		MoveCenter legacy = gson.fromJson(json, MoveCenter.class);
+		legacy.setCaDoodleFile(f.file);
+		List<CSG> moved = legacy.process(initial);
+		assertPose(before, f.base.getFiducialToGlobalTransform());
+		CSG movedController = CaDoodleFile.getByName(moved, "controller");
+		assertBounds(originalWorld.transformed(TransformFactory.nrToCSG(delta)), world(movedController));
+		assertSame(f.base.getRootListener(), movedController.getManipulator());
+		f.cache(legacy, moved);
+		MoveCenter fresh = new MoveCenter().setNames(Collections.singletonList("controller"), f.file)
+				.setLocation(delta);
+		fresh.setCaDoodleFile(f.file);
+		fresh.process(moved);
+		assertPose(delta.times(before), f.base.getFiducialToGlobalTransform());
 	}
 
 	private static CSG world(CSG c) {

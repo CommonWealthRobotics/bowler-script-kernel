@@ -30,6 +30,8 @@ public class MoveCenter extends CaDoodleOperation implements ICadoodleOperationU
 	@Expose(serialize = true, deserialize = true)
 	private boolean dropMode = false;
 	@Expose(serialize = true, deserialize = true)
+	private boolean movesRobotBase;
+	@Expose(serialize = true, deserialize = true)
 	private Map<String, TransformNR> robotBefore = new LinkedHashMap<String, TransformNR>();
 	@Expose(serialize = true, deserialize = true)
 	private Map<String, TransformNR> robotAfter = new LinkedHashMap<String, TransformNR>();
@@ -151,7 +153,9 @@ public class MoveCenter extends CaDoodleOperation implements ICadoodleOperationU
 			}
 			location = workplane.times(new TransformNR(0, 0, targetDown)).times(workplane.inverse());
 		}
-		final Map<String, MobileBase> bases = RobotBodyTransforms.selectedBases(getCaDoodleFile(), names, ic);
+		final Map<String, MobileBase> bases = movesRobotBase
+				? RobotBodyTransforms.selectedBases(getCaDoodleFile(), names, ic)
+				: java.util.Collections.emptyMap();
 		for (Map.Entry<String, MobileBase> entry : bases.entrySet()) {
 			String robot = entry.getKey();
 			if (!robotAfter.containsKey(robot)) {
@@ -173,6 +177,13 @@ public class MoveCenter extends CaDoodleOperation implements ICadoodleOperationU
 					}
 				}
 				Transform nrToCSG2 = TransformFactory.nrToCSG(location);
+				if (!movesRobotBase && incoming.getMobileBaseName().isPresent()) {
+					MobileBaseBuilder owner = getRobots().get(incoming.getMobileBaseName().get());
+					if (owner != null && RobotBodyTransforms.owns(owner.getMobileBase(), incoming)) {
+						TransformNR frame = RobotBodyTransforms.worldFromRoot(owner.getMobileBase());
+						nrToCSG2 = TransformFactory.nrToCSG(frame.inverse().times(location).times(frame));
+					}
+				}
 				if (incoming.isMotionLock()) {
 					nrToCSG2 = new Transform();
 				}
@@ -242,6 +253,7 @@ public class MoveCenter extends CaDoodleOperation implements ICadoodleOperationU
 				throw new RuntimeException("Set a name that does not exist!!");
 		}
 		this.names = names;
+		movesRobotBase = true;
 		return this;
 	}
 
