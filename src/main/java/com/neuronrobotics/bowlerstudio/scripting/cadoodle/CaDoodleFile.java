@@ -1578,7 +1578,7 @@ public class CaDoodleFile {
 	static Bounds getBounds(List<CSG> incoming, TransformNR frame, HashMap<String, Bounds> cache, List<CSG> toClear)
 			throws BoundsComputFailure {
 		if (cache == null)
-			throw new NullPointerException();
+			throw new BoundsComputFailure("Cache is null");
 		Vector3d min = null;
 		Vector3d max = null;
 		// TickToc.tic("getSellectedBounds "+incoming.size());
@@ -1618,6 +1618,8 @@ public class CaDoodleFile {
 				cache.put(csg.getName(), csg.transformed(inverse).getBounds());
 			}
 			Bounds b = cache.get(csg.getName());
+			if(b==null)
+				throw new BoundsComputFailure("Failed to find bounds in cache!!");
 			Vector3d min2 = b.getMin().clone();
 			Vector3d max2 = b.getMax().clone();
 			if (min == null && min2 != null)
