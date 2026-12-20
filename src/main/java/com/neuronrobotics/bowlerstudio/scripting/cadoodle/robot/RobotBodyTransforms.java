@@ -45,16 +45,15 @@ public final class RobotBodyTransforms {
 	}
 
 	public static TransformNR worldFromLocal(CaDoodleFile file, CSG csg) {
-		if (csg.getMobileBaseName().isPresent()) {
-			MobileBaseBuilder builder = file.getRobots().get(csg.getMobileBaseName().get());
-			if (builder != null && owns(builder.getMobileBase(), csg))
+		for (MobileBaseBuilder builder : file.getRobots().values()) {
+			if (owns(builder.getMobileBase(), csg))
 				return worldFromRoot(builder.getMobileBase());
 		}
 		return worldFromLocal(csg);
 	}
 
 	public static boolean owns(MobileBase base, CSG csg) {
-		if (csg.getLimbName().isPresent() || !csg.hasManipulator())
+		if (!csg.hasManipulator())
 			return false;
 		try {
 			return csg.getManipulator() == base.getRootListener();
@@ -70,12 +69,13 @@ public final class RobotBodyTransforms {
 	public static Map<String, MobileBase> selectedBases(CaDoodleFile file, List<String> names, List<CSG> state) {
 		Map<String, MobileBase> selected = new LinkedHashMap<String, MobileBase>();
 		for (CSG csg : state) {
-			if (!names.contains(csg.getName()) || csg.isLock() || !csg.getMobileBaseName().isPresent())
+			if (!names.contains(csg.getName()) || csg.isLock())
 				continue;
-			String name = csg.getMobileBaseName().get();
-			MobileBaseBuilder builder = file.getRobots().get(name);
-			if (builder != null && owns(builder.getMobileBase(), csg))
-				selected.put(name, builder.getMobileBase());
+			for (Map.Entry<String, MobileBaseBuilder> entry : file.getRobots().entrySet()) {
+				MobileBase base = entry.getValue().getMobileBase();
+				if (owns(base, csg))
+					selected.put(entry.getKey(), base);
+			}
 		}
 		return selected;
 	}
@@ -101,7 +101,7 @@ public final class RobotBodyTransforms {
 		TransformNR worldFromBody = worldFromRoot(base);
 		for (DHParameterKinematics limb : base.getAllDHChains()) {
 			limb.setGlobalToFiducialTransform(worldFromBody.copy());
-			limb.setCurrentPoseTarget(limb.calcHome());
+			limb.setCurrentPoseTarget(limb.getCurrentTaskSpaceTransform());
 		}
 		Runnable update = () -> TransformFactory.nrToAffine(worldFromRoot(base), root(base));
 		if (Platform.isFxApplicationThread()) {
