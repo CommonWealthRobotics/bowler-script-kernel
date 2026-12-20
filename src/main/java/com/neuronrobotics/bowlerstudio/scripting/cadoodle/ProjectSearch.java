@@ -52,7 +52,8 @@ public final class ProjectSearch implements AutoCloseable {
 	public static Comparator<CaDoodleFile> comparator(SortOrder order) {
 		Objects.requireNonNull(order, "order");
 		Comparator<CaDoodleFile> created = Comparator.comparingLong(CaDoodleFile::getTimeCreated).reversed();
-		return order == SortOrder.CREATED ? created
+		return order == SortOrder.CREATED
+				? created
 				: Comparator.comparingLong(CaDoodleFile::getTimeLastOpened).reversed().thenComparing(created);
 	}
 
@@ -122,7 +123,9 @@ public final class ProjectSearch implements AutoCloseable {
 		Comparator<CaDoodleFile> order = comparator(sortOrder);
 		if (date.isPresent()) {
 			LocalDate target = date.get();
-			order = Comparator.comparingLong((CaDoodleFile project) -> Math.abs(ChronoUnit.DAYS.between(target, dates.get(project))))
+			order = Comparator
+					.comparingLong(
+							(CaDoodleFile project) -> Math.abs(ChronoUnit.DAYS.between(target, dates.get(project))))
 					.thenComparing(order);
 		}
 		result.sort(order);

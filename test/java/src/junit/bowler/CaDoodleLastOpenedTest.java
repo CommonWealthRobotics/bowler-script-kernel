@@ -34,13 +34,14 @@ public class CaDoodleLastOpenedTest {
 	}
 
 	@Test
-	public void emptyNewProjectCanPersistOpenWithoutInitialization() throws Exception {
+	public void openingOnlyChangesMemoryAndIsIncludedInNormalSerialization() throws Exception {
 		File file = temporary.newFile("new.doodle");
 		CaDoodleFile project = CaDoodleFile.fromFile(file, null, false);
 		assertEquals(-1, project.getTimeLastOpened());
 		long created = project.getTimeCreated();
 		project.recordOpened(1000);
-		CaDoodleFile reloaded = CaDoodleFile.fromFile(file, null, false);
+		assertEquals(0, file.length());
+		CaDoodleFile reloaded = CaDoodleFile.fromJsonString(project.toJson(), null, file, false);
 		assertEquals(1000, reloaded.getTimeLastOpened());
 		assertEquals(created, reloaded.getTimeCreated());
 		assertFalse(project.isInitialized());
@@ -48,13 +49,14 @@ public class CaDoodleLastOpenedTest {
 	}
 
 	@Test
-	public void repeatedOpensPreserveTimelineUnknownMetadataAndSidecars() throws Exception {
+	public void repeatedOpensLeaveProjectAndSidecarsUnchanged() throws Exception {
 		File file = temporary.newFile("existing.doodle");
-		write(file, "{\"timeCreated\":123,\"currentIndex\":1,\"opperations\":[{\"type\":\"Delete\","
-				+ "\"names\":[\"shape\"],\"futureOperationField\":null}],"
-				+ "\"frozenIndex\":-1,\"future\":{\"nullable\":null,\"number\":1234567890123456789,"
-				+ "\"timeline\":[1,2,3]}}");
-		JsonObject original = read(file);
+		write(file,
+				"{\"timeCreated\":123,\"currentIndex\":1,\"opperations\":[{\"type\":\"Delete\","
+						+ "\"names\":[\"shape\"],\"futureOperationField\":null}],"
+						+ "\"frozenIndex\":-1,\"future\":{\"nullable\":null,\"number\":1234567890123456789,"
+						+ "\"timeline\":[1,2,3]}}");
+		byte[] original = Files.readAllBytes(file.toPath());
 		List<String> sidecars = Arrays.asList("thumbnail.3mf", "BOM.json", "cache/object.csg", "images/0.png");
 		for (String name : sidecars) {
 			Path path = temporary.getRoot().toPath().resolve(name);
@@ -67,37 +69,21 @@ public class CaDoodleLastOpenedTest {
 			assertEquals(timestamp, project.getTimeLastOpened());
 			assertFalse(project.isInitialized());
 			assertEquals(123, project.getTimeCreated());
-			assertEquals(timestamp, CaDoodleFile.fromFile(file, null, false).getTimeLastOpened());
-			JsonObject updated = read(file);
-			updated.remove("timeLastOpened");
-			assertEquals(original, updated);
+			assertEquals(-1, CaDoodleFile.fromFile(file, null, false).getTimeLastOpened());
+			assertArrayEquals(original, Files.readAllBytes(file.toPath()));
+			assertEquals(timestamp,
+					new Gson().fromJson(project.toJson(), JsonObject.class).get("timeLastOpened").getAsLong());
 			for (String name : sidecars)
 				assertArrayEquals(name.getBytes(StandardCharsets.UTF_8),
 						Files.readAllBytes(temporary.getRoot().toPath().resolve(name)));
 		}
 		byte[] beforeBrowse = Files.readAllBytes(file.toPath());
-		assertEquals(2000, CaDoodleFile.fromFile(file, null, false).getTimeLastOpened());
+		assertEquals(-1, CaDoodleFile.fromFile(file, null, false).getTimeLastOpened());
 		assertArrayEquals(beforeBrowse, Files.readAllBytes(file.toPath()));
 	}
 
 	@Test
-	public void persistenceFailureRetainsTimestampForNextSave() throws Exception {
-		File file = temporary.newFile("broken.doodle");
-		write(file, "{}");
-		CaDoodleFile project = CaDoodleFile.fromFile(file, null, false);
-		write(file, "not JSON");
-		try {
-			project.recordOpened(3000);
-			fail("Invalid metadata should fail persistence");
-		} catch (IOException expected) {
-			assertEquals(3000, project.getTimeLastOpened());
-			assertEquals(3000, new Gson().fromJson(project.toJson(), JsonObject.class).get("timeLastOpened").getAsLong());
-			assertEquals("not JSON", new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
-		}
-	}
-
-	@Test
-	public void openingThroughSymbolicLinkUpdatesTargetAndPreservesLink() throws Exception {
+	public void openingThroughSymbolicLinkLeavesTargetAndLinkUnchanged() throws Exception {
 		File target = temporary.newFile("target.doodle");
 		write(target, "{\"timeCreated\":123}");
 		Path link = temporary.getRoot().toPath().resolve("linked.doodle");
@@ -106,16 +92,17 @@ public class CaDoodleLastOpenedTest {
 		} catch (IOException | UnsupportedOperationException unsupported) {
 			org.junit.Assume.assumeNoException(unsupported);
 		}
-		CaDoodleFile.fromFile(link.toFile(), null, false).recordOpened(4000);
+		byte[] original = Files.readAllBytes(target.toPath());
+		CaDoodleFile project = CaDoodleFile.fromFile(link.toFile(), null, false);
+		project.recordOpened(4000);
+		assertEquals(4000, project.getTimeLastOpened());
+		assertArrayEquals(original, Files.readAllBytes(target.toPath()));
 		assertTrue(Files.isSymbolicLink(link));
-		assertEquals(4000, CaDoodleFile.fromFile(target, null, false).getTimeLastOpened());
+		assertEquals(-1, CaDoodleFile.fromFile(target, null, false).getTimeLastOpened());
 	}
 
 	private static void write(File file, String json) throws IOException {
 		Files.write(file.toPath(), json.getBytes(StandardCharsets.UTF_8));
 	}
 
-	private static JsonObject read(File file) throws IOException {
-		return new Gson().fromJson(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8), JsonObject.class);
-	}
 }

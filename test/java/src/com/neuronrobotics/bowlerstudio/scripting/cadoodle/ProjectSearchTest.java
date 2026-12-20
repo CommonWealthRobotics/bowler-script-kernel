@@ -111,7 +111,7 @@ public class ProjectSearchTest {
 	}
 
 	@Test
-	public void dateSearchRanksAllProjectsByDistanceAndPreservesIndexOrderForTies() throws Exception {
+	public void dateSearchRanksAllProjectsByDistanceThenSelectedOrder() throws Exception {
 		ProjectSearch search = new ProjectSearch(CLOCK);
 		CaDoodleFile after = project("Future", "2026-12-21");
 		CaDoodleFile far = project("Distant", "2026-12-01");
@@ -367,7 +367,8 @@ public class ProjectSearchTest {
 			async.search.add(newer);
 			async.search.add(project("Unrelated", "2026-12-21"));
 			async.search.request("motor");
-			async.start(() -> {});
+			async.start(() -> {
+			});
 			async.release.countDown();
 			Runnable stale = async.nextCallback();
 			async.search.setSortOrder(ProjectSearch.SortOrder.CREATED);
