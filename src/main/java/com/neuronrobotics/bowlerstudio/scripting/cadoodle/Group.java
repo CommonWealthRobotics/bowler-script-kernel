@@ -10,6 +10,8 @@ import java.util.Optional;
 import com.google.gson.annotations.Expose;
 import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
 import com.neuronrobotics.sdk.common.Log;
+import com.neuronrobotics.sdk.addons.kinematics.MobileBase;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.RobotBodyTransforms;
 
 import eu.mihosoft.vrl.v3d.CSG;
 import eu.mihosoft.vrl.v3d.MissingManipulatorException;
@@ -41,6 +43,21 @@ public class Group extends AbstractAddFrom {
 		ArrayList<CSG> replace = new ArrayList<CSG>();
 		back.addAll(incoming);
 		String mobileBase = null;
+		// Choose ownership before boolean evaluation; member order must not choose the frame.
+		for (CSG c : incoming) {
+			if (names.contains(c.getName()) && !c.isLock() && !c.isInGroup() && c.getMobileBaseName().isPresent()) {
+				mobileBase = c.getMobileBaseName().get();
+				break;
+			}
+		}
+		MobileBase bodyBase = null;
+		if (mobileBase != null && getRobots().containsKey(mobileBase)) {
+			MobileBase candidate = getRobots().get(mobileBase).getMobileBase();
+			for (CSG c : incoming)
+				if (names.contains(c.getName()) && !c.isLock() && !c.isInGroup()
+						&& RobotBodyTransforms.owns(candidate, c))
+					bodyBase = candidate;
+		}
 		boolean noscale = false;
 		Affine manip = null;
 		boolean nomove = false;
@@ -137,6 +154,10 @@ public class Group extends AbstractAddFrom {
 			result.setIsHole(false);
 			result.setColor(c);
 		}
+		if (bodyBase != null) {
+			manip = RobotBodyTransforms.root(bodyBase);
+			result.getStorage().delete("LimbName");
+		}
 		if (manip != null) {
 			result = result.transformed(TransformFactory.nrToCSG(TransformFactory.affineToNr(manip).inverse()));
 			result.setManipulator(manip);
@@ -157,6 +178,19 @@ public class Group extends AbstractAddFrom {
 		result.setIsAlwaysShow(false);
 		addNameInThisOperation(result.getName());
 		back.add(result);
+		if (bodyBase != null) {
+			final MobileBase owner = bodyBase;
+			final String ownerName = mobileBase;
+			CaDoodleFile.applyToAllConstituantElements(false, getGroupID(), back, (c, depth) -> {
+				ArrayList<CSG> attached = new ArrayList<CSG>();
+				boolean foreign = c.getMobileBaseName().isPresent()
+						&& !ownerName.equals(c.getMobileBaseName().get());
+				// Link frames remain articulated; ordinary constituents inherit the body root.
+				attached.add(foreign || c.getLimbName().isPresent() || c.isMotionLock() && !RobotBodyTransforms.owns(owner, c)
+						? c : RobotBodyTransforms.attach(getCaDoodleFile(), c, ownerName, owner));
+				return attached;
+			}, 1);
+		}
 		return back;
 	}
 

@@ -3,6 +3,8 @@ package com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.ExecutionException;
 
 import com.neuronrobotics.bowlerstudio.creature.MobileBaseBuilder;
 import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
@@ -90,7 +92,14 @@ public final class RobotBodyTransforms {
 			update.run();
 		} else {
 			try {
-				Platform.runLater(update);
+				FutureTask<Void> task = new FutureTask<Void>(update, null);
+				Platform.runLater(task);
+				task.get();
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				throw new IllegalStateException(e);
+			} catch (ExecutionException e) {
+				throw new IllegalStateException(e.getCause());
 			} catch (IllegalStateException offline) {
 				update.run();
 			}

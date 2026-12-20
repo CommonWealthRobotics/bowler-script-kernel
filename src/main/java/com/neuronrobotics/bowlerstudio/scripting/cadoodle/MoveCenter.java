@@ -3,6 +3,11 @@ package com.neuronrobotics.bowlerstudio.scripting.cadoodle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.RobotBodyTransforms;
+import com.neuronrobotics.sdk.addons.kinematics.MobileBase;
+import com.neuronrobotics.bowlerstudio.creature.MobileBaseBuilder;
 
 import com.google.gson.annotations.Expose;
 import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
@@ -13,7 +18,7 @@ import eu.mihosoft.vrl.v3d.CSG;
 import eu.mihosoft.vrl.v3d.PropertyStorage;
 import eu.mihosoft.vrl.v3d.Transform;
 
-public class MoveCenter extends CaDoodleOperation {
+public class MoveCenter extends CaDoodleOperation implements ICadoodleOperationUndo {
 	@Expose(serialize = true, deserialize = true)
 	private TransformNR location = null;
 	@Expose(serialize = true, deserialize = true)
@@ -24,6 +29,34 @@ public class MoveCenter extends CaDoodleOperation {
 	private TransformNR workplane;
 	@Expose(serialize = true, deserialize = true)
 	private boolean dropMode = false;
+	@Expose(serialize = true, deserialize = true)
+	private Map<String, TransformNR> robotBefore = new LinkedHashMap<String, TransformNR>();
+	@Expose(serialize = true, deserialize = true)
+	private Map<String, TransformNR> robotAfter = new LinkedHashMap<String, TransformNR>();
+
+	private void restore(Map<String, TransformNR> poses) {
+		for (Map.Entry<String, TransformNR> entry : poses.entrySet()) {
+			MobileBaseBuilder builder = getRobots().get(entry.getKey());
+			if (builder != null)
+				RobotBodyTransforms.setPose(builder.getMobileBase(), entry.getValue());
+		}
+	}
+
+	@Override
+	public void undo() {
+		restore(robotBefore);
+	}
+
+	@Override
+	public void redo() {
+		restore(robotAfter);
+	}
+
+	@Override
+	public void pruneCleanup() {
+		// Pruned future operations have already been undone; do not overwrite later poses.
+	}
+
 
 	public String getName() {
 		if (name == null) {
@@ -96,7 +129,7 @@ public class MoveCenter extends CaDoodleOperation {
 
 		if (location == null && !isDropMode())
 			return back;
-		if (isDropMode()) {
+		if (isDropMode() && robotAfter.isEmpty()) {
 			location = null;
 			double targetDown = 0;
 			for (String name : names) {
@@ -106,7 +139,8 @@ public class MoveCenter extends CaDoodleOperation {
 					if (location != null)
 						continue;
 					Transform t = TransformFactory.nrToCSG(workplane);
-					double downMove = -incoming.transformed(t.inverse()).getMinZ();
+					double downMove = -incoming.transformed(TransformFactory.nrToCSG(RobotBodyTransforms.worldFromLocal(incoming)))
+							.transformed(t.inverse()).getMinZ();
 					if (downMove < 0 && downMove < targetDown)
 						targetDown = downMove;
 					if (downMove > 0 && downMove > targetDown)
@@ -115,10 +149,27 @@ public class MoveCenter extends CaDoodleOperation {
 			}
 			location = workplane.times(new TransformNR(0, 0, targetDown)).times(workplane.inverse());
 		}
+		final Map<String, MobileBase> bases = RobotBodyTransforms.selectedBases(getCaDoodleFile(), names, ic);
+		for (Map.Entry<String, MobileBase> entry : bases.entrySet()) {
+			String robot = entry.getKey();
+			if (!robotAfter.containsKey(robot)) {
+				TransformNR before = entry.getValue().getFiducialToGlobalTransform().copy();
+				robotBefore.put(robot, before);
+				robotAfter.put(robot, location.times(before));
+			}
+		}
+		redo();
 		CaDoodleFile.applyToAllConstituantElements(false, names, back, new ICadoodleRecursiveEvent() {
 			@Override
 			public ArrayList<CSG> process(CSG incoming, int depth) {
 
+				for (MobileBase base : bases.values()) {
+					if (RobotBodyTransforms.owns(base, incoming)) {
+						ArrayList<CSG> unchanged = new ArrayList<CSG>();
+						unchanged.add(incoming);
+						return unchanged;
+					}
+				}
 				Transform nrToCSG2 = TransformFactory.nrToCSG(location);
 				if (incoming.isMotionLock()) {
 					nrToCSG2 = new Transform();
