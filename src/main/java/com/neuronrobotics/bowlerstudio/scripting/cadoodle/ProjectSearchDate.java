@@ -36,8 +36,8 @@ public final class ProjectSearchDate {
 	private static final Pattern ISO = Pattern.compile("([0-9]{4})-([0-9]{2})(?:-([0-9]{2}))?");
 	private static final Pattern US = Pattern.compile("([0-9]{1,2})/([0-9]{1,2})/([0-9]{4})");
 	private static final Pattern YEAR = Pattern.compile("[0-9]{4}");
-	private static final Pattern MONTH_FIRST = Pattern.compile(
-			"([a-z]+)(?: ([0-9]{4})| ([0-9]{1,2})(?:,? ([0-9]{4}))?)?");
+	private static final Pattern MONTH_FIRST = Pattern
+			.compile("([a-z]+)(?: ([0-9]{4})| ([0-9]{1,2})(?:,? ([0-9]{4}))?)?");
 	private static final Pattern DAY_FIRST = Pattern.compile("([0-9]{1,2}) ([a-z]+)(?: ([0-9]{4}))?");
 	private static final Pattern RELATIVE = Pattern.compile("(last|this|next) (day|week|month|year)");
 	private static final Pattern AGO = Pattern.compile("([0-9]+) (day|week|month|year)s? ago");
@@ -107,8 +107,8 @@ public final class ProjectSearchDate {
 			}
 			match = DAY_FIRST.matcher(value);
 			if (match.matches()) {
-				return date(match.group(3) == null ? today.getYear() : number(match.group(3)),
-						month(match.group(2)), number(match.group(1)));
+				return date(match.group(3) == null ? today.getYear() : number(match.group(3)), month(match.group(2)),
+						number(match.group(1)));
 			}
 		} catch (DateTimeException | ArithmeticException | NumberFormatException invalid) {
 			return Optional.empty();
