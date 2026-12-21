@@ -34,60 +34,60 @@ import java.util.List;
 import java.util.Map;
 
 public class MobileBaseBuilder {
- private static final Object CONTROLLER_SCRIPT_LOCK = new Object();
+	private static final Object CONTROLLER_SCRIPT_LOCK = new Object();
 
- /** Returns this builder's project-local controller, copying the default only when missing. */
- public File getControllerScript(CaDoodleFile project) throws Exception {
-  if (project == null) {
-   throw new IllegalArgumentException("A project is required for the controller script");
-  }
-  List<String> registeredNames = new ArrayList<>();
-  for (Map.Entry<String, MobileBaseBuilder> entry : project.getRobots().entrySet()) {
-   if (entry.getValue() == this) {
-    registeredNames.add(entry.getKey());
-   }
-  }
-  if (registeredNames.size() != 1) {
-   throw new IllegalStateException("Controller builder must be registered exactly once in the project");
-  }
-  String builderName = registeredNames.get(0);
-  if (builderName == null || builderName.trim().isEmpty() || builderName.equals(".")
-    || builderName.equals("..") || builderName.indexOf('/') >= 0 || builderName.indexOf('\\') >= 0
-    || builderName.indexOf(':') >= 0 || builderName.indexOf('\0') >= 0) {
-   throw new IllegalArgumentException("Controller builder name must be a single filename component");
-  }
-  File self = project.getSelf();
-  if (self == null) {
-   throw new IllegalStateException("The project must have a file location for its controller script");
-  }
-  Path directory = self.toPath().toAbsolutePath().getParent();
-  if (directory == null || !Files.isDirectory(directory) || self.isDirectory()) {
-   throw new IOException("The project must have an existing parent directory: " + self);
-  }
-  Path destination = directory.resolve(builderName + "-launch.groovy");
-  // Serialize publication across builder instances; readers must not see an unfinished copy.
-  synchronized (CONTROLLER_SCRIPT_LOCK) {
-   if (!Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) {
-    File source = controllerScriptSource();
-    if (source == null || !source.isFile()) {
-     throw new IOException("The default controller script is not a file: " + source);
-    }
-    try {
-     Files.copy(source.toPath(), destination);
-    } catch (FileAlreadyExistsException alreadyCreated) {
-     // Another writer owns this file; never replace it.
-    }
-   }
-   if (!Files.isRegularFile(destination, LinkOption.NOFOLLOW_LINKS)) {
-    throw new IOException("The project controller script is not a regular file: " + destination);
-   }
-   return destination.toFile();
-  }
- }
+	/** Returns this builder's project-local controller, copying the default only when missing. */
+	public File getControllerScript(CaDoodleFile project) throws Exception {
+		if (project == null) {
+			throw new IllegalArgumentException("A project is required for the controller script");
+		}
+		List<String> registeredNames = new ArrayList<>();
+		for (Map.Entry<String, MobileBaseBuilder> entry : project.getRobots().entrySet()) {
+			if (entry.getValue() == this) {
+				registeredNames.add(entry.getKey());
+			}
+		}
+		if (registeredNames.size() != 1) {
+			throw new IllegalStateException("Controller builder must be registered exactly once in the project");
+		}
+		String builderName = registeredNames.get(0);
+		if (builderName == null || builderName.trim().isEmpty() || builderName.equals(".") || builderName.equals("..")
+				|| builderName.indexOf('/') >= 0 || builderName.indexOf('\\') >= 0 || builderName.indexOf(':') >= 0
+				|| builderName.indexOf('\0') >= 0) {
+			throw new IllegalArgumentException("Controller builder name must be a single filename component");
+		}
+		File self = project.getSelf();
+		if (self == null) {
+			throw new IllegalStateException("The project must have a file location for its controller script");
+		}
+		Path directory = self.toPath().toAbsolutePath().getParent();
+		if (directory == null || !Files.isDirectory(directory) || self.isDirectory()) {
+			throw new IOException("The project must have an existing parent directory: " + self);
+		}
+		Path destination = directory.resolve(builderName + "-launch.groovy");
+		// Serialize publication across builder instances; readers must not see an unfinished copy.
+		synchronized (CONTROLLER_SCRIPT_LOCK) {
+			if (!Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) {
+				File source = controllerScriptSource();
+				if (source == null || !source.isFile()) {
+					throw new IOException("The default controller script is not a file: " + source);
+				}
+				try {
+					Files.copy(source.toPath(), destination);
+				} catch (FileAlreadyExistsException alreadyCreated) {
+					// Another writer owns this file; never replace it.
+				}
+			}
+			if (!Files.isRegularFile(destination, LinkOption.NOFOLLOW_LINKS)) {
+				throw new IOException("The project controller script is not a regular file: " + destination);
+			}
+			return destination.toFile();
+		}
+	}
 
- protected File controllerScriptSource() throws Exception {
-  return ScriptingEngine.fileFromGit("https://github.com/OperationSmallKat/Katapult.git", "launch.groovy");
- }
+	protected File controllerScriptSource() throws Exception {
+		return ScriptingEngine.fileFromGit("https://github.com/OperationSmallKat/Katapult.git", "launch.groovy");
+	}
 
 	// ArrayList<AddRobotController> controllers = new
 	// ArrayList<AddRobotController>();

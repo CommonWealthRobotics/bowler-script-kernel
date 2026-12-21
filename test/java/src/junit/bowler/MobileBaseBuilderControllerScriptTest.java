@@ -164,8 +164,8 @@ public class MobileBaseBuilderControllerScriptTest {
 	@Test
 	public void rejectsNamesThatCouldEscapeProjectDirectory() throws Exception {
 		FixtureBuilder builder = new FixtureBuilder(source("default"));
-		String[] invalidNames = {null, "", "  ", ".", "..", "../outside", "nested/robot", "nested\\robot",
-				"/absolute", "C:\\outside", "bad\0name"};
+		String[] invalidNames = {null, "", "  ", ".", "..", "../outside", "nested/robot", "nested\\robot", "/absolute",
+				"C:\\outside", "bad\0name"};
 		File folder = temporary.newFolder();
 		for (String name : invalidNames) {
 			CaDoodleFile project = project(folder, name, builder);
@@ -226,7 +226,9 @@ public class MobileBaseBuilderControllerScriptTest {
 				final boolean useFirst = i % 2 == 0;
 				results.add(workers.submit(() -> {
 					start.await();
-					return useFirst ? first.getControllerScript(firstProject) : second.getControllerScript(secondProject);
+					return useFirst
+							? first.getControllerScript(firstProject)
+							: second.getControllerScript(secondProject);
 				}));
 			}
 			start.countDown();
@@ -257,7 +259,8 @@ public class MobileBaseBuilderControllerScriptTest {
 			fail("Expected " + type.getSimpleName());
 		} catch (Exception exception) {
 			assertTrue("Unexpected exception: " + exception, type.isInstance(exception));
-			assertTrue("Failure must explain the problem", exception.getMessage() != null && !exception.getMessage().isEmpty());
+			assertTrue("Failure must explain the problem",
+					exception.getMessage() != null && !exception.getMessage().isEmpty());
 		}
 	}
 }
