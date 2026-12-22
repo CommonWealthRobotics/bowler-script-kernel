@@ -60,8 +60,10 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 
 	private static final class Session {
 		final Engine engine;
+		final java.util.concurrent.CompletableFuture<Void> cleanup = new java.util.concurrent.CompletableFuture<>();
 		boolean ready;
 		boolean closed;
+		boolean restored;
 		Session(Engine engine) {
 			this.engine = engine;
 		}
@@ -69,8 +71,22 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 		synchronized void closeReady() {
 			if (ready && !closed) {
 				closed = true;
-				engine.close();
+				try {
+					engine.close();
+				} finally {
+					completeCleanup();
+				}
 			}
+		}
+
+		synchronized void restored() {
+			restored = true;
+			completeCleanup();
+		}
+
+		private void completeCleanup() {
+			if (closed && restored)
+				cleanup.complete(null);
 		}
 	}
 
@@ -86,6 +102,8 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 				return thread;
 			});
 	private volatile State state = State.STOPPED;
+	private volatile java.util.concurrent.CompletableFuture<Void> cleanup = java.util.concurrent.CompletableFuture
+			.completedFuture(null);
 	private Session simulation;
 	private Session restoring;
 	private boolean disposed;
@@ -163,6 +181,11 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 		return new Scene(file, workingDirectory, display);
 	}
 
+	/** Completes only after native cleanup and display restoration, including canceled startup. */
+	public java.util.concurrent.CompletableFuture<Void> getCleanupCompletion() {
+		return cleanup;
+	}
+
 	public void start() {
 		synchronized (lock) {
 			if (disposed || restoring != null || (state != State.STOPPED && state != State.ERROR))
@@ -172,6 +195,7 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 					throw new IllegalStateException("Wait for the project operation to finish before starting physics");
 				}
 				final Session session = new Session(createEngine());
+				cleanup = session.cleanup;
 				simulation = session;
 				pendingSteps = 0;
 				changeState(State.STARTING);
@@ -305,6 +329,7 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 				} finally {
 					restoring = null;
 					changeState(next);
+					previous.restored();
 				}
 				if (error != null)
 					reportError(error);
