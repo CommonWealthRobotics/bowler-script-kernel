@@ -65,8 +65,8 @@ public class CaDoodleLastOpenedTest {
 		JsonObject metadata = JSON.fromJson(fixture.toJson(), JsonObject.class);
 		metadata.getAsJsonArray("opperations").get(0).getAsJsonObject().getAsJsonObject("data")
 				.add("futureOperationField", JsonNull.INSTANCE);
-		metadata.add("future", JSON.fromJson(
-				"{\"nullable\":null,\"number\":1234567890123456789,\"timeline\":[1,2,3]}", JsonObject.class));
+		metadata.add("future", JSON.fromJson("{\"nullable\":null,\"number\":1234567890123456789,\"timeline\":[1,2,3]}",
+				JsonObject.class));
 		write(file, JSON.toJson(metadata));
 		byte[] original = Files.readAllBytes(file.toPath());
 		List<String> sidecars = Arrays.asList("thumbnail.3mf", "BOM.json", "cache/object.csg", "images/0.png");
