@@ -237,10 +237,13 @@ public class CaDoodlePhysicsManagerTest {
 		CSG secondFree = partAt(4).setName("same-name");
 		CSG hidden = mock(CSG.class);
 		when(hidden.isHide()).thenReturn(true);
+		CSG grouped = mock(CSG.class);
+		when(grouped.isInGroup()).thenReturn(true);
 		MobileBase robot = base(root);
 		MobileBase invisibleRobot = base(new Affine());
 		CaDoodleFile file = mock(CaDoodleFile.class);
-		when(file.getCurrentState()).thenReturn(Arrays.asList(robotPart, ground, firstFree, secondFree, hidden));
+		when(file.getCurrentState())
+				.thenReturn(Arrays.asList(robotPart, ground, firstFree, secondFree, hidden, grouped));
 		when(file.getMobileBases()).thenReturn(new ArrayList<MobileBase>(Arrays.asList(robot, invisibleRobot)));
 		CaDoodlePhysicsManager.Scene scene = new CaDoodlePhysicsManager.Scene(file, null);
 		assertEquals(Collections.singletonList(robot), scene.bases);

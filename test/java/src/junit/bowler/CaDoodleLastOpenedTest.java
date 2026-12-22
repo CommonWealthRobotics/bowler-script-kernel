@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.Rule;
@@ -15,10 +16,15 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleFile;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.Delete;
 
 public class CaDoodleLastOpenedTest {
+	private static final Gson JSON = new GsonBuilder().serializeNulls().create();
+
 	@Rule
 	public TemporaryFolder temporary = new TemporaryFolder();
 
@@ -40,6 +46,7 @@ public class CaDoodleLastOpenedTest {
 		assertEquals(-1, project.getTimeLastOpened());
 		long created = project.getTimeCreated();
 		project.recordOpened(1000);
+		assertEquals(1000, project.getTimeLastOpened());
 		assertEquals(0, file.length());
 		CaDoodleFile reloaded = CaDoodleFile.fromJsonString(project.toJson(), null, file, false);
 		assertEquals(1000, reloaded.getTimeLastOpened());
@@ -51,11 +58,16 @@ public class CaDoodleLastOpenedTest {
 	@Test
 	public void repeatedOpensLeaveProjectAndSidecarsUnchanged() throws Exception {
 		File file = temporary.newFile("existing.doodle");
-		write(file,
-				"{\"timeCreated\":123,\"currentIndex\":1,\"opperations\":[{\"type\":\"Delete\","
-						+ "\"names\":[\"shape\"],\"futureOperationField\":null}],"
-						+ "\"frozenIndex\":-1,\"future\":{\"nullable\":null,\"number\":1234567890123456789,"
-						+ "\"timeline\":[1,2,3]}}");
+		CaDoodleFile fixture = new CaDoodleFile();
+		fixture.setTimeCreated(123);
+		fixture.getOperations().add(new Delete().setNames(Collections.singletonList("shape")));
+		fixture.setCurrentIndex(1);
+		JsonObject metadata = JSON.fromJson(fixture.toJson(), JsonObject.class);
+		metadata.getAsJsonArray("opperations").get(0).getAsJsonObject().getAsJsonObject("data")
+				.add("futureOperationField", JsonNull.INSTANCE);
+		metadata.add("future", JSON.fromJson(
+				"{\"nullable\":null,\"number\":1234567890123456789,\"timeline\":[1,2,3]}", JsonObject.class));
+		write(file, JSON.toJson(metadata));
 		byte[] original = Files.readAllBytes(file.toPath());
 		List<String> sidecars = Arrays.asList("thumbnail.3mf", "BOM.json", "cache/object.csg", "images/0.png");
 		for (String name : sidecars) {
@@ -69,10 +81,15 @@ public class CaDoodleLastOpenedTest {
 			assertEquals(timestamp, project.getTimeLastOpened());
 			assertFalse(project.isInitialized());
 			assertEquals(123, project.getTimeCreated());
+			assertEquals(1, project.getCurrentIndex());
+			assertEquals(1, project.getOperations().size());
+			assertTrue(project.getOperations().get(0) instanceof Delete);
+			assertEquals(Collections.singletonList("shape"),
+					((Delete) project.getOperations().get(0)).getNamesAddedInThisOperation());
 			assertEquals(-1, CaDoodleFile.fromFile(file, null, false).getTimeLastOpened());
 			assertArrayEquals(original, Files.readAllBytes(file.toPath()));
 			assertEquals(timestamp,
-					new Gson().fromJson(project.toJson(), JsonObject.class).get("timeLastOpened").getAsLong());
+					JSON.fromJson(project.toJson(), JsonObject.class).get("timeLastOpened").getAsLong());
 			for (String name : sidecars)
 				assertArrayEquals(name.getBytes(StandardCharsets.UTF_8),
 						Files.readAllBytes(temporary.getRoot().toPath().resolve(name)));
@@ -80,6 +97,18 @@ public class CaDoodleLastOpenedTest {
 		byte[] beforeBrowse = Files.readAllBytes(file.toPath());
 		assertEquals(-1, CaDoodleFile.fromFile(file, null, false).getTimeLastOpened());
 		assertArrayEquals(beforeBrowse, Files.readAllBytes(file.toPath()));
+	}
+
+	@Test
+	public void recordingAnOpenDoesNotRequireOrCreateAProjectFile() {
+		File file = new File(temporary.getRoot(), "missing.doodle");
+		CaDoodleFile project = new CaDoodleFile().setSelf(file);
+		for (long timestamp : new long[]{1000, 2000}) {
+			project.recordOpened(timestamp);
+			assertEquals(timestamp, project.getTimeLastOpened());
+			assertFalse(file.exists());
+		}
+		assertEquals(0, temporary.getRoot().list().length);
 	}
 
 	@Test

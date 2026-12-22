@@ -8,6 +8,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -75,6 +76,7 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 
 	private final CaDoodleFile file;
 	private final File workingDirectory;
+	private final CaDoodlePhysicsDisplay display;
 	private final Object lock = new Object();
 	private final List<Listener> listeners = new CopyOnWriteArrayList<Listener>();
 	private final java.util.concurrent.ExecutorService worker = java.util.concurrent.Executors
@@ -121,10 +123,15 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 	};
 
 	public CaDoodlePhysicsManager(CaDoodleFile file, File workingDirectory) {
+		this(file, workingDirectory, CaDoodlePhysicsDisplay.cachedMeshes());
+	}
+
+	public CaDoodlePhysicsManager(CaDoodleFile file, File workingDirectory, CaDoodlePhysicsDisplay display) {
 		if (file == null)
 			throw new IllegalArgumentException("A project is required");
 		this.file = file;
 		this.workingDirectory = workingDirectory;
+		this.display = Objects.requireNonNull(display, "display");
 		file.addListener(fileListener);
 	}
 
@@ -153,7 +160,7 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 	}
 
 	protected Engine createEngine() throws Exception {
-		return new Scene(file, workingDirectory);
+		return new Scene(file, workingDirectory, display);
 	}
 
 	public void start() {
@@ -378,6 +385,7 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 
 	static final class Scene extends MuJoCoPhysicsManager implements Engine {
 		private final CaDoodleFile project;
+		private final CaDoodlePhysicsDisplay display;
 		private final List<CSG> visible = new ArrayList<CSG>();
 		private final Map<LinkConfiguration, ArrayList<CSG>> linkParts = new IdentityHashMap<LinkConfiguration, ArrayList<CSG>>();
 		private final Map<MobileBase, Boolean> visibleBases = new IdentityHashMap<MobileBase, Boolean>();
@@ -404,11 +412,16 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 		};
 
 		Scene(CaDoodleFile file, File directory) throws IOException, JAXBException {
+			this(file, directory, CaDoodlePhysicsDisplay.cachedMeshes());
+		}
+
+		Scene(CaDoodleFile file, File directory, CaDoodlePhysicsDisplay display) throws IOException, JAXBException {
 			super(file.getCsgDBinstance(), "cadoodle-physics", new ArrayList<MobileBase>(file.getMobileBases()),
 					new ArrayList<CSG>(), new ArrayList<CSG>(), directory);
 			project = file;
+			this.display = Objects.requireNonNull(display, "display");
 			for (CSG part : file.getCurrentState()) {
-				if (part.isHide())
+				if (part.isHide() || part.isInGroup())
 					continue;
 				visible.add(part);
 				if (part.hasManipulator()) {
@@ -646,9 +659,8 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 			if (list == null)
 				return;
 			for (Binding binding : list) {
-				if (binding.temporary && !binding.part.getMesh().getTransforms().contains(binding.affine)) {
-					binding.part.getMesh().getTransforms().add(binding.affine);
-				}
+				if (binding.temporary)
+					display.bind(binding.part, binding.affine);
 				TransformFactory.nrToAffine(pose.times(binding.offset), binding.affine);
 			}
 		}
@@ -665,13 +677,7 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 				return;
 			for (Map.Entry<Affine, Affine> entry : original.entrySet())
 				entry.getKey().setToTransform(entry.getValue());
-			for (List<Binding> list : bindings.values()) {
-				for (Binding binding : list) {
-					if (binding.temporary && binding.part.getCurrentMeshView() != null) {
-						binding.part.getCurrentMeshView().getTransforms().remove(binding.affine);
-					}
-				}
-			}
+			display.clear();
 		}
 	}
 }

@@ -35,8 +35,6 @@ import org.apache.commons.io.FileUtils;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
 import com.google.gson.annotations.Expose;
 import com.google.gson.reflect.TypeToken;
 import com.neuronrobotics.bowlerstudio.creature.ImagePorviderInterface;
@@ -78,7 +76,7 @@ public class CaDoodleFile {
 	@Expose(serialize = true, deserialize = true)
 	private long timeCreated = -1;
 	@Expose(serialize = true, deserialize = true)
-	private long timeLastOpened = -1;
+	private volatile long timeLastOpened = -1;
 	@Expose(serialize = true, deserialize = true)
 	private String projectName = NO_NAME;
 	@Expose(serialize = true, deserialize = true)
@@ -1804,27 +1802,9 @@ public class CaDoodleFile {
 		return timeLastOpened;
 	}
 
-	/** Persists open metadata without initializing or saving geometry and sidecars. */
-	public void recordOpened(long timestamp) throws IOException {
-		saveLock.lock();
-		try {
-			timeLastOpened = timestamp;
-			File target = getSelf();
-			String content = FileUtils.readFileToString(target, StandardCharsets.UTF_8);
-			JsonObject metadata;
-			try {
-				metadata = gson.fromJson(content.trim().isEmpty() ? toJson() : content, JsonObject.class);
-			} catch (JsonParseException failure) {
-				throw new IOException("Cannot update project open metadata", failure);
-			}
-			if (metadata == null)
-				throw new IOException("Project metadata must be a JSON object");
-			metadata.addProperty("timeLastOpened", timestamp);
-			Gson metadataGson = new GsonBuilder().serializeNulls().disableHtmlEscaping().setPrettyPrinting().create();
-			FileUtils.write(target, metadataGson.toJson(metadata), StandardCharsets.UTF_8, false);
-		} finally {
-			saveLock.unlock();
-		}
+	/** Records the opening in memory; normal project saves persist the timestamp. */
+	public void recordOpened(long timestamp) {
+		timeLastOpened = timestamp;
 	}
 
 	public long getTimeCreated() {
