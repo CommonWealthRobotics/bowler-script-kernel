@@ -103,7 +103,7 @@ public class CaDoodleFile {
 	private static Gson gson = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting()
 			.excludeFieldsWithoutExposeAnnotation()
 			.registerTypeAdapterFactory(new CaDoodleJsonOperationAdapterFactory()).create();
-	private final ArrayList<ICaDoodleStateUpdate> listeners = new ArrayList<ICaDoodleStateUpdate>();
+	private final CopyOnWriteArrayList<ICaDoodleStateUpdate> listeners = new CopyOnWriteArrayList<ICaDoodleStateUpdate>();
 	private final ArrayList<Thread> operationRunner = new ArrayList<Thread>();
 	private boolean regenerating;
 	private final CopyOnWriteArrayList<CaDoodleOperation> toProcess = new CopyOnWriteArrayList<CaDoodleOperation>();
@@ -419,14 +419,12 @@ public class CaDoodleFile {
 	}
 
 	public CaDoodleFile removeListener(ICaDoodleStateUpdate l) {
-		if (listeners.contains(l))
-			listeners.remove(l);
+		listeners.remove(l);
 		return this;
 	}
 
 	public CaDoodleFile addListener(ICaDoodleStateUpdate l) {
-		if (!listeners.contains(l))
-			listeners.add(l);
+		listeners.addIfAbsent(l);
 		return this;
 	}
 

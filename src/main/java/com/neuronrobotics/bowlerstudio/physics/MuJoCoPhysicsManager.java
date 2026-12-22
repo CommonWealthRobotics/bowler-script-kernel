@@ -14,6 +14,7 @@ import javax.xml.bind.JAXBException;
 
 import org.mujoco.IMujocoController;
 import org.mujoco.MuJoCoModelManager;
+import org.mujoco.MuJoCoLib;
 import org.mujoco.MuJoCoXML;
 import org.mujoco.xml.Asset;
 import org.mujoco.xml.Actuator;
@@ -185,7 +186,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 	public void close() {
 		if (bases != null) {
 			for (MobileBase b : bases) {
-				b.setTimeProvider(new ITimeProvider() {
+				installTimeProvider(b, new ITimeProvider() {
 				});
 			}
 			bases.clear();
@@ -272,7 +273,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		HashMap<String, Double> setPoitions = new HashMap<>();
 		if (bases != null) {
 			for (MobileBase b : bases) {
-				b.setTimeProvider(this);
+				installTimeProvider(b, this);
 				for (AbstractLink link : mapNameToLink.values()) {
 					String name = getName(link);
 					double target = Math.toRadians(link.getCurrentEngineeringUnits());// *gearRatios.get(link);
@@ -324,38 +325,79 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		return time;
 	}
 
-	private void step() {
+	public void step() {
 		long start = System.currentTimeMillis();
 		getmRuntime().step();
 		if (start - timeSinceUIUpdate > 16) {
 			timeSinceUIUpdate = start;
+			// mj_step2 integrates qpos; refresh its cached body poses before displaying this tick.
+			MuJoCoLib.mj_kinematics(getmRuntime().getModel(), getmRuntime().getData());
 			HashMap<String, TransformNR> poss = new HashMap<>();
 			for (Iterator<String> iterator = getmRuntime().getBodyNames().iterator(); iterator.hasNext();) {
 				String bodyName = iterator.next();
 				poss.put(bodyName, mujocoToTransformNR(getmRuntime().getBodyPose(bodyName)));
 			}
+			final MuJoCoModelManager frameRuntime = mRuntime;
 			BowlerKernel.runLater(() -> {
 				MuJoCoModelManager tmpRuntime = mRuntime;
-				if (tmpRuntime != null) {
-					for (Iterator<String> iterator = tmpRuntime.getBodyNames().iterator(); iterator.hasNext();) {
+				if (tmpRuntime != null && tmpRuntime == frameRuntime) {
+					for (Iterator<String> iterator = poss.keySet().iterator(); iterator.hasNext();) {
 						String name = iterator.next();
 						TransformNR local = poss.get(name);
-						ArrayList<CSG> mapNameToCSGParts = getMapNameToCSGParts(name);
-						for (int i = 0; i < mapNameToCSGParts.size(); i++) {
-							CSG bodyBall = mapNameToCSGParts.get(i);
-							if (bodyBall.hasManipulator())
-								try {
-									TransformFactory.nrToAffine(local, bodyBall.getManipulator());
-								} catch (MissingManipulatorException e) {
-									// TODO Auto-generated catch block
-									e.printStackTrace();
-								}
-						}
+						animateBody(name, local);
 					}
 				}
 				poss.clear();
 			});
 		}
+	}
+
+	protected void animateBody(String name, TransformNR pose) {
+		for (CSG part : getMapNameToCSGParts(name)) {
+			if (part.hasManipulator()) {
+				try {
+					TransformFactory.nrToAffine(pose, part.getManipulator());
+				} catch (MissingManipulatorException e) {
+					throw new IllegalStateException(e);
+				}
+			}
+		}
+	}
+
+	protected void installTimeProvider(MobileBase base, ITimeProvider provider) {
+		base.setTimeProvider(provider);
+	}
+
+	protected void registerAnimation(CSG source, String body, TransformNR offset) {
+	}
+
+	protected ArrayList<CSG> getBaseCad(MobileBaseCadManager manager, MobileBase base) {
+		return manager.getAllCad();
+	}
+
+	protected ArrayList<CSG> getLinkCad(MobileBaseCadManager manager, LinkConfiguration configuration) {
+		ArrayList<CSG> parts = manager.getLinktoCadMap().get(configuration);
+		return parts == null ? new ArrayList<CSG>() : parts;
+	}
+
+	protected boolean includeChain(DHParameterKinematics chain) {
+		return !chain.getScriptingName().contains("Dummy");
+	}
+
+	protected String getLinkName(MobileBase base, DHParameterKinematics chain, int index) {
+		return chain.getAbstractLink(index).getLinkConfiguration().getName().trim() + "_"
+				+ chain.getScriptingName().trim();
+	}
+
+	protected TransformNR getBasePose(MobileBase base, TransformNR offset, boolean root) {
+		return offset.times(base.getRobotToFiducialTransform());
+	}
+
+	protected void addEmptyFrameInertia(Body.Builder<?> body, double mass) {
+	}
+
+	protected double getBaseHeight(MobileBase base, TransformNR pose) {
+		return -computeLowestPoint(base) / 1000.0;
 	}
 
 	public String getXML() throws JAXBException {
@@ -418,7 +460,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 	}
 
 	public boolean checkLinkPhysics(MobileBaseCadManager cadMan, LinkConfiguration conf) {
-		ArrayList<CSG> parts = cadMan.getLinktoCadMap().get(conf);
+		ArrayList<CSG> parts = getLinkCad(cadMan, conf);
 		for (CSG c : parts) {
 			if (checkForPhysics(c))
 				return true;
@@ -447,12 +489,13 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		String bodyName = getMujocoName(cat);
 		MobileBaseCadManager cadMan = MobileBaseCadManager.get(db, cat);
 		loadCadForMobileBase(db, cadMan);
-		double lowestPoint = (-computeLowestPoint(cat)) / 1000.0;
+		double lowestPoint;
 
 		int bodyParts = 0;
 
 		Body.Builder<?> addBody;
-		offsetGlobal = offsetGlobal.times(cat.getRobotToFiducialTransform());
+		offsetGlobal = getBasePose(cat, offsetGlobal, linkBody2 == null);
+		lowestPoint = getBaseHeight(cat, offsetGlobal);
 		if (linkBody2 == null) {
 			addBody = globalFrameBody.addBody();
 			String centerString = offsetGlobal.getX() / 1000.0 + " " + offsetGlobal.getY() / 1000.0 + " " + lowestPoint;
@@ -485,7 +528,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		}
 		addBody.withName(bodyName);
 
-		ArrayList<CSG> arrayList = cadMan.getAllCad();
+		ArrayList<CSG> arrayList = getBaseCad(cadMan, cat);
 		HashMap<CSG, TransformNR> baseParts = new HashMap<>();
 		HashMap<CSG, TransformNR> limbBase = new HashMap<>();
 
@@ -558,6 +601,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 			Geom.Builder<?> geom = addBody.addGeom();
 			ArrayList<CSG> parts = getMapNameToCSGParts(bodyName);
 			parts.add(transformed);
+			registerAnimation(part, bodyName, offset);
 			setCSGMeshToGeom(nameOfCSG, geom);
 			String centerString = center.getX() / 1000.0 + " " + center.getY() / 1000.0 + " " + center.getZ() / 1000.0
 					+ " ";
@@ -579,8 +623,10 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 			}
 		}
 
+		if (baseParts.isEmpty())
+			addEmptyFrameInertia(addBody, cat.getMassKg());
 		for (DHParameterKinematics l : cat.getAllDHChains()) {
-			if (l.getScriptingName().contains("Dummy"))
+			if (!includeChain(l))
 				continue;
 			String lastName = bodyName;
 			for (int i = 0; i < l.getNumberOfLinks(); i++) {
@@ -589,7 +635,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 				LinkConfiguration conf = link.getLinkConfiguration();
 				if (!checkLinkPhysics(cadMan, conf))
 					continue;
-				String name = conf.getName().trim() + "_" + l.getScriptingName().trim();
+				String name = getLinkName(cat, l, i);
 				if (!(name.length() > 0)) {
 					name = "" + conf.getXml().hashCode();
 				}
@@ -604,7 +650,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 			}
 		}
 		for (DHParameterKinematics k : cat.getAllDHChains()) {
-			if (k.getScriptingName().contains("Dummy"))
+			if (!includeChain(k))
 				continue;
 			Body.Builder<?> linkBody = addBody;
 			HashMap<AbstractLink, Body.Builder<?>> linkToBulder = new HashMap<>();
@@ -613,7 +659,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 				AbstractLink link = k.getAbstractLink(i);
 
 				LinkConfiguration conf = link.getLinkConfiguration();
-				ArrayList<CSG> parts = cadMan.getLinktoCadMap().get(conf);
+				ArrayList<CSG> parts = getLinkCad(cadMan, conf);
 				if (checkLinkPhysics(cadMan, conf))
 					linkBody = loadLink(cat, k, i, parts, linkBody, linkToBulder);
 				MobileBase follower = k.getFollowerMobileBase(link);
@@ -794,6 +840,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 								}
 								geomToCSGMap.get(affineNameMapGet).add(geom);
 								parts.add(transformed);
+								registerAnimation(part, affineNameMapGet, myStep);
 								if (cat.isWheel(myLink)) {
 									setWheelMeshToGeom(geomname, geom, part);
 									// default is 1 0.005 0.0001
@@ -824,6 +871,8 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 					e.printStackTrace();
 				}
 		}
+		if (cad.isEmpty())
+			addEmptyFrameInertia(linkBody, conf.getMassKg());
 		return linkBody;
 	}
 
@@ -872,6 +921,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 			Geom.Builder<?> geom;
 			geom = addBody.addGeom().withMass(part.getMassKG(0.001));
 			parts.add(hull);
+			registerAnimation(part, nameOfBODY, new TransformNR(-centerGroup.x, -centerGroup.y, -centerGroup.z));
 			setCSGMeshToGeom(nameOfCSG, geom);
 			// }catch(Throwable t) {
 			// t.printStackTrace(System.out);
