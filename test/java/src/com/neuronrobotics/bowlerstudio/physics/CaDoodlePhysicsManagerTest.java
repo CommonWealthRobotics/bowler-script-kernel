@@ -54,7 +54,7 @@ public class CaDoodlePhysicsManagerTest {
 		final CountDownLatch entered = new CountDownLatch(1);
 		final CountDownLatch initializeGate = new CountDownLatch(1);
 		final CountDownLatch closed = new CountDownLatch(1);
-		final CountDownLatch stepped = new CountDownLatch(1);
+		final CountDownLatch stepped;
 		final AtomicInteger ticks = new AtomicInteger();
 		final AtomicInteger closeCount = new AtomicInteger();
 		final AtomicInteger restores = new AtomicInteger();
@@ -62,6 +62,11 @@ public class CaDoodlePhysicsManagerTest {
 		volatile boolean failStep;
 		volatile boolean failInitialize;
 		FakeEngine(boolean blocked) {
+			this(blocked, new CountDownLatch(1));
+		}
+
+		FakeEngine(boolean blocked, CountDownLatch stepped) {
+			this.stepped = stepped;
 			if (!blocked)
 				initializeGate.countDown();
 		}
@@ -83,9 +88,10 @@ public class CaDoodlePhysicsManagerTest {
 			if (forceDisplay)
 				forcedFrames.incrementAndGet();
 			ticks.incrementAndGet();
-			stepped.countDown();
 			if (failStep)
 				throw new IllegalStateException("step failed");
+			// Publish success after the failure check; a waiting test may arm the next step.
+			stepped.countDown();
 		}
 
 		public long timestepMillis() {
@@ -166,33 +172,52 @@ public class CaDoodlePhysicsManagerTest {
 
 	@Test
 	public void pausedStepRunsOnceAndFailureRestoresAndNotifies() throws Exception {
-		FakeEngine engine = new FakeEngine(false);
+		CountDownLatch finishFirstStep = new CountDownLatch(1);
+		CountDownLatch firstStepSignal = new CountDownLatch(1) {
+			@Override
+			public void countDown() {
+				super.countDown();
+				// Hold this notification until the next-step failure has been armed;
+				try {
+					assertTrue("Test must release the first step", finishFirstStep.await(5, TimeUnit.SECONDS));
+				} catch (InterruptedException interrupted) {
+					Thread.currentThread().interrupt();
+					throw new AssertionError(interrupted);
+				}
+			}
+		};
+		FakeEngine engine = new FakeEngine(false, firstStepSignal);
 		try (Manager manager = new Manager(engine)) {
-			CountDownLatch paused = observe(manager, CaDoodlePhysicsManager.State.PAUSED, true);
-			CountDownLatch failed = observe(manager, CaDoodlePhysicsManager.State.ERROR, false);
-			CountDownLatch error = new CountDownLatch(1);
-			manager.addListener(new CaDoodlePhysicsManager.Listener() {
-				public void onStateChanged(CaDoodlePhysicsManager.State state) {
-				}
+			try {
+				CountDownLatch paused = observe(manager, CaDoodlePhysicsManager.State.PAUSED, true);
+				CountDownLatch failed = observe(manager, CaDoodlePhysicsManager.State.ERROR, false);
+				CountDownLatch error = new CountDownLatch(1);
+				manager.addListener(new CaDoodlePhysicsManager.Listener() {
+					public void onStateChanged(CaDoodlePhysicsManager.State state) {
+					}
 
-				public void onError(Throwable failure) {
-					error.countDown();
-				}
-			});
-			manager.start();
-			assertTrue(paused.await(5, TimeUnit.SECONDS));
-			assertEquals(0, engine.ticks.get());
-			manager.step();
-			assertTrue(engine.stepped.await(5, TimeUnit.SECONDS));
-			assertEquals(1, engine.ticks.get());
-			engine.failStep = true;
-			manager.step();
-			assertTrue(failed.await(5, TimeUnit.SECONDS));
-			assertTrue(error.await(5, TimeUnit.SECONDS));
-			assertEquals(2, engine.ticks.get());
-			assertEquals(2, engine.forcedFrames.get());
-			assertEquals(1, engine.closeCount.get());
-			assertEquals(1, engine.restores.get());
+					public void onError(Throwable failure) {
+						error.countDown();
+					}
+				});
+				manager.start();
+				assertTrue(paused.await(5, TimeUnit.SECONDS));
+				assertEquals(0, engine.ticks.get());
+				manager.step();
+				assertTrue(engine.stepped.await(5, TimeUnit.SECONDS));
+				assertEquals(1, engine.ticks.get());
+				engine.failStep = true;
+				manager.step();
+				finishFirstStep.countDown();
+				assertTrue(failed.await(5, TimeUnit.SECONDS));
+				assertTrue(error.await(5, TimeUnit.SECONDS));
+				assertEquals(2, engine.ticks.get());
+				assertEquals(2, engine.forcedFrames.get());
+				assertEquals(1, engine.closeCount.get());
+				assertEquals(1, engine.restores.get());
+			} finally {
+				finishFirstStep.countDown();
+			}
 		}
 	}
 
