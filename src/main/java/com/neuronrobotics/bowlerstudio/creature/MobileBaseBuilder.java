@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class MobileBaseBuilder {
 	private static final Object CONTROLLER_SCRIPT_LOCK = new Object();
@@ -467,6 +468,10 @@ public class MobileBaseBuilder {
 		return ScriptingEngine.fileFromGit(gitURL, mobileBase.getScriptingName() + ".xml");
 	}
 
+	protected boolean requiresActuatorAllocation() {
+		return true;
+	}
+
 	public MobileBase build(CSGDatabaseInstance db) throws Exception {
 		if (!mobileBase.isAvailable())
 			mobileBase.connect();
@@ -478,7 +483,9 @@ public class MobileBaseBuilder {
 		// timeline order: the limb must exist before its modifications run
 		ArrayList<CaDoodleOperation> ordered = new ArrayList<CaDoodleOperation>(operations);
 		ordered.sort((a, b) -> Integer.compare(getOperationIndex(a), getOperationIndex(b)));
-		ActuatorIndexAllocator allocator = new ActuatorIndexAllocator(ordered);
+		Optional<ActuatorIndexAllocator> allocator = requiresActuatorAllocation()
+				? Optional.of(new ActuatorIndexAllocator(ordered))
+				: Optional.empty();
 
 		for (int i = 0; i < ordered.size(); i++) {
 			CaDoodleOperation op = ordered.get(i);
@@ -501,9 +508,10 @@ public class MobileBaseBuilder {
 						TransformNR location = limbOperation.getLocation();
 						LimbOption limbOption = limbOperation.getLimbOption();
 						DHParameterKinematics kin = limbOption.getDefaultDHPKinematics(db, limbOperation.getName());
-						int linkCount = kin.getNumberOfLinks();
-						allocator.allocate(limbOperation, linkCount);
-						applyActuatorAssignments(limbOperation, kin);
+						if (allocator.isPresent()) {
+							allocator.get().allocate(limbOperation, kin.getNumberOfLinks());
+							applyActuatorAssignments(limbOperation, kin);
+						}
 						TransformNR existing = kin.getRobotToFiducialTransform();
 						kin.setRobotToFiducialTransform(location.copy().times(existing));
 						kin.setGlobalToFiducialTransform(mobileBase.forwardOffset(new TransformNR()));
@@ -538,8 +546,10 @@ public class MobileBaseBuilder {
 						}
 					} else {
 						DHParameterKinematics kin = mobileBase.getLimbByName(limbOperation.getName());
-						allocator.allocate(limbOperation, kin.getNumberOfLinks());
-						applyActuatorAssignments(limbOperation, kin);
+						if (allocator.isPresent()) {
+							allocator.get().allocate(limbOperation, kin.getNumberOfLinks());
+							applyActuatorAssignments(limbOperation, kin);
+						}
 					}
 				}
 			} catch (RobotResourceUnavailible ex) {

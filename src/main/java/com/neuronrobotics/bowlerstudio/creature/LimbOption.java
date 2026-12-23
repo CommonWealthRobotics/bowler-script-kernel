@@ -138,8 +138,7 @@ public class LimbOption {
 		}
 		AddRobotLimb add = new AddRobotLimb().setLimb(this).setLocation(new TransformNR());
 		add.setCaDoodleFile(f);
-		add.forceLoad = true;
-		MobileBaseBuilder value = new MobileBaseBuilder(f.getCsgDBinstance(),
+		MobileBaseBuilder value = new LimbPreviewBuilder(f.getCsgDBinstance(),
 				Files.createTempDirectory(name + "-").toFile().getAbsolutePath(), "testfile");
 		add.setBuilderName("tmp");
 		Map<String, MobileBaseBuilder> robots = add.getRobots();
