@@ -76,7 +76,6 @@ public class ControllerOption {
 	public void build(CaDoodleFile f) {
 		if (built)
 			return;
-		built = true;
 		image = new Image(getImageFile().toURI().toString());
 		String absolutePath = ScriptingEngine.getWorkspace().getAbsolutePath() + delim() + "uicache";
 		File dir = new File(absolutePath);
@@ -87,6 +86,7 @@ public class ControllerOption {
 			try {
 				indicator = Vitamins.get(f.getCsgDBinstance(), false, stlFile);
 				getIndicator().setColor(Color.WHITE);
+				built = true;
 				return;
 			} catch (Throwable e) {
 				Log.error(e);
@@ -109,6 +109,7 @@ public class ControllerOption {
 			}
 		}
 		getIndicator().setColor(Color.WHITE);
+		built = true;
 
 	}
 
@@ -170,19 +171,16 @@ public class ControllerOption {
 
 	public static ArrayList<ControllerOption> getOptions()
 			throws InvalidRemoteException, TransportException, GitAPIException, IOException {
-		try {
-			Type TT_CaDoodleFile = new TypeToken<ArrayList<ControllerOption>>() {
-			}.getType();
-			Gson gson = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting()
-					.excludeFieldsWithoutExposeAnnotation().create();
-
-			File f = ScriptingEngine.fileFromGit(URL_OF_OPTIONS, "controllerOptions.json");
-			String content = FileUtils.readFileToString(f, StandardCharsets.UTF_8);
-			return gson.fromJson(content, TT_CaDoodleFile);
-		} catch (Exception ex) {
-			com.neuronrobotics.sdk.common.Log.error(ex);;
-			return new ArrayList<ControllerOption>();
-		}
+		Type catalogType = new TypeToken<ArrayList<ControllerOption>>() {
+		}.getType();
+		Gson gson = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().excludeFieldsWithoutExposeAnnotation()
+				.create();
+		File f = ScriptingEngine.fileFromGit(URL_OF_OPTIONS, "controllerOptions.json");
+		String content = FileUtils.readFileToString(f, StandardCharsets.UTF_8);
+		ArrayList<ControllerOption> options = gson.fromJson(content, catalogType);
+		if (options == null)
+			throw new IOException("controllerOptions.json must contain a JSON array");
+		return options;
 	}
 
 	public String getLinkDeviceName() {

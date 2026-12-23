@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import javax.imageio.ImageIO;
 
@@ -81,18 +82,16 @@ public class LimbOption {
 
 	public static ArrayList<LimbOption> getOptions()
 			throws InvalidRemoteException, TransportException, GitAPIException, IOException {
-		try {
-			Type TT_CaDoodleFile = new TypeToken<ArrayList<LimbOption>>() {
-			}.getType();
-			Gson gson = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting()
-					.excludeFieldsWithoutExposeAnnotation().create();
-			File f = ScriptingEngine.fileFromGit(ControllerOption.URL_OF_OPTIONS, "limbOptions.json");
-			String content = FileUtils.readFileToString(f, StandardCharsets.UTF_8);
-			return gson.fromJson(content, TT_CaDoodleFile);
-		} catch (Exception ex) {
-			com.neuronrobotics.sdk.common.Log.error(ex);;
-			return new ArrayList<LimbOption>();
-		}
+		Type catalogType = new TypeToken<ArrayList<LimbOption>>() {
+		}.getType();
+		Gson gson = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().excludeFieldsWithoutExposeAnnotation()
+				.create();
+		File f = ScriptingEngine.fileFromGit(ControllerOption.URL_OF_OPTIONS, "limbOptions.json");
+		String content = FileUtils.readFileToString(f, StandardCharsets.UTF_8);
+		ArrayList<LimbOption> options = gson.fromJson(content, catalogType);
+		if (options == null)
+			throw new IOException("limbOptions.json must contain a JSON array");
+		return options;
 	}
 
 	@Override
@@ -143,11 +142,20 @@ public class LimbOption {
 		MobileBaseBuilder value = new MobileBaseBuilder(f.getCsgDBinstance(),
 				Files.createTempDirectory(name + "-").toFile().getAbsolutePath(), "testfile");
 		add.setBuilderName("tmp");
-		add.getRobots().put("tmp", value);
-		List<CSG> so = add.process(new ArrayList<>());
+		Map<String, MobileBaseBuilder> robots = add.getRobots();
+		boolean hadTemporaryBuilder = robots.containsKey("tmp");
+		MobileBaseBuilder previousBuilder = robots.put("tmp", value);
+		List<CSG> so;
+		try {
+			so = add.process(new ArrayList<>());
+		} finally {
+			if (hadTemporaryBuilder)
+				robots.put("tmp", previousBuilder);
+			else
+				robots.remove("tmp");
+		}
 		if (so.size() == 0)
 			throw new RuntimeException("Add limb produced no parts!");
-		add.getRobots().remove("tmp");
 		for (CSG c : so) {
 			for (String s : c.getParameters(f.getCsgDBinstance())) {
 				f.getCsgDBinstance().delete(s);
