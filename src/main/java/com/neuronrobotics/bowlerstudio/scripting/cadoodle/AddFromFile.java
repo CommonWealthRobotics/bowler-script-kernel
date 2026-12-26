@@ -84,6 +84,7 @@ public class AddFromFile extends AbstractAddFrom {
 			configs.put("name", name);
 			configs.put("PreventBomAdd", preventBoM);
 			configs.put("doodlefile", getCaDoodleFile().getSelf());
+			configs.put("cadoodleFile", getCaDoodleFile());
 			args.add(configs);
 			boolean isDoodle = file.getName().toLowerCase().endsWith(".doodle");
 			// if(isDoodle) {
@@ -108,7 +109,7 @@ public class AddFromFile extends AbstractAddFrom {
 				}
 				try {
 					CSG processedCSG = processGiven(csg, i, getOrderedName(), file, name, getLocation(),
-							getCaDoodleFile().getCsgDBinstance(), getOutputDisplayName(collect.size() + 1));
+							getCaDoodleFile().getCsgDBinstance(), getOutputDisplayName(collect.size() + 1), args);
 					collect.add(processedCSG);
 				} catch (Exception ex) {
 					com.neuronrobotics.sdk.common.Log.error(ex);;
@@ -350,7 +351,7 @@ public class AddFromFile extends AbstractAddFrom {
 	// }
 
 	private static CSG processGiven(CSG csg, int i, String name, File f, String task, TransformNR location,
-			CSGDatabaseInstance instance, String filenamePart) {
+			CSGDatabaseInstance instance, String filenamePart, ArrayList<Object> args) {
 		Transform nrToCSG = TransformFactory.nrToCSG(location);
 		boolean isDoodle = f.getName().toLowerCase().endsWith(".doodle");
 		if (isDoodle) {
@@ -383,7 +384,8 @@ public class AddFromFile extends AbstractAddFrom {
 				}
 				String fileLocation = file.getAbsolutePath();
 				com.neuronrobotics.sdk.common.Log.error("Regenerating " + fileLocation);
-				List<CSG> flattenedCSGs = ScriptingEngine.flaten(instancetmp, file, CSG.class, null);
+				List<CSG> flattenedCSGs = ScriptingEngine.flaten(instancetmp == null ? instance : instancetmp, file,
+						CSG.class, args);
 
 				CSG csg1 = flattenedCSGs.get(i);
 				if (isDoodle) {
@@ -391,7 +393,7 @@ public class AddFromFile extends AbstractAddFrom {
 				}
 				// CSGDatabase.setInstance(instance);
 				csg1.setParameter(instance, getFileLocationparam(instance, f, task));
-				return processGiven(csg1, i, name, f, task, location, instance, filenamePart);
+				return processGiven(csg1, i, name, f, task, location, instance, filenamePart, args);
 			} catch (Exception e) {
 				com.neuronrobotics.sdk.common.Log.error(e);
 			}
