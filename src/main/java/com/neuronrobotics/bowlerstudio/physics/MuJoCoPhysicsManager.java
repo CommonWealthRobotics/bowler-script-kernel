@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -21,6 +22,7 @@ import org.mujoco.xml.Actuator;
 import org.mujoco.xml.Body;
 import org.mujoco.xml.Contact;
 import org.mujoco.xml.Geom;
+import org.mujoco.xml.Inertial;
 import org.mujoco.xml.Joint;
 import org.mujoco.xml.KwBool;
 import org.mujoco.xml.KwBuiltin;
@@ -92,6 +94,8 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 	private KwIntegrator integratorType = KwIntegrator.RK_4;
 	public HashMap<AbstractLink, Double> gearRatios = new HashMap<>();
 	private CSGDatabaseInstance db;
+	private final Map<Body.Builder<?>, MeshMassProperties> bodyMassProperties = new HashMap<>();
+	private final Map<Body.Builder<?>, Inertial.Builder<?>> bodyInertials = new HashMap<>();
 
 	public long currentTimeMillis() {
 		return (long) (getmRuntime().getCurrentSimulationTimeSeconds() * 1000.0);
@@ -205,6 +209,8 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		gearRatios.clear();
 		geomToCSGMap.clear();
 		geomToSourceCSG.clear();
+		bodyMassProperties.clear();
+		bodyInertials.clear();
 	}
 
 	public int getLinkIndex(AbstractLink l, DHParameterKinematics k) {
@@ -396,6 +402,24 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 	protected void addEmptyFrameInertia(Body.Builder<?> body, double mass) {
 	}
 
+	protected Inertial.Builder<?> inertiaFor(Body.Builder<?> body) {
+		return bodyInertials.computeIfAbsent(body, key -> key.addInertial());
+	}
+
+	private void registerMass(Body.Builder<?> body, Geom.Builder<?> geom, CSG bodyGeometry) {
+		// Collision hulls are not material; integrate the original body-local mesh
+		MeshMassProperties part = MeshMassProperties.of(bodyGeometry, Density_OF_PLA);
+		geom.withMass(part.getMassKg());
+		MeshMassProperties combined = bodyMassProperties.containsKey(body)
+				? MeshMassProperties.combine(Arrays.asList(bodyMassProperties.get(body), part))
+				: part;
+		bodyMassProperties.put(body, combined);
+		Vector3d center = combined.getCenterMillimeters();
+		double[] inertia = combined.getInertiaKgMetersSquared();
+		inertiaFor(body).withPos(center.x / 1000.0, center.y / 1000.0, center.z / 1000.0).withMass(combined.getMassKg())
+				.withFullinertia(inertia[0], inertia[1], inertia[2], inertia[3], inertia[4], inertia[5]);
+	}
+
 	protected double getBaseHeight(MobileBase base, TransformNR pose) {
 		return -computeLowestPoint(base) / 1000.0;
 	}
@@ -421,6 +445,8 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 	}
 
 	public void initializeModel(String name) {
+		bodyMassProperties.clear();
+		bodyInertials.clear();
 		builder = Mujoco.builder().withModel(name);
 
 		builder.addOption().withTimestep(getTimestep()).withIterations(getIterations())
@@ -483,7 +509,6 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		if (contacts == null)
 			contacts = builder.addContact();
 		boolean freeBase = cat.getSteerable().size() > 0 || cat.getDrivable().size() > 0 || cat.getLegs().size() > 0;
-		double KgtoMujocoMass = 1.0;
 
 		// println "\n\nLowest point "+lowestPoint+" \n\n";
 		String bodyName = getMujocoName(cat);
@@ -573,18 +598,9 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		// baseParts.put(CoM, cat.getCenterOfMassFromCentroid().copy());
 		// limbBase.put(CoM, new TransformNR());
 		// }
-		int numPartsWithoutMass = 0;
-		for (CSG part : baseParts.keySet()) {
-			if (!part.getStorage().getValue("massKg").isPresent()) {
-				numPartsWithoutMass++;
-			}
-		}
-		if (numPartsWithoutMass == 0)
-			numPartsWithoutMass = 1;
 		for (CSG part : baseParts.keySet()) {
 			TransformNR center = baseParts.get(part);
 			TransformNR offset = limbBase.get(part);
-			double mass = cat.getMassKg() / numPartsWithoutMass;
 			bodyParts++;
 			String nameOfCSG = bodyName + "_CSG_" + bodyParts + "_" + part.getName();
 
@@ -615,12 +631,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 					center.getRotation().getRotationMatrix2QuaturnionX(),
 					center.getRotation().getRotationMatrix2QuaturnionY(),
 					center.getRotation().getRotationMatrix2QuaturnionZ());
-			if (part.hasMassSet()) {
-				double val = part.getMassKG(mass) * KgtoMujocoMass;
-				geom.withMass(val);
-			} else {
-				com.neuronrobotics.sdk.common.Log.error("\nUsing density for " + part.getName());
-			}
+			registerMass(addBody, geom, transformed);
 		}
 
 		if (baseParts.isEmpty())
@@ -667,33 +678,6 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 					loadBase(db, follower, linkBody, k.getDHStep(i));
 				}
 			}
-			for (String affineNameMapGet : geomToCSGMap.keySet()) {
-				AbstractLink myLink = mapNameToLink.get(affineNameMapGet);
-				ArrayList<CSG> parts = getMapNameToCSGParts(affineNameMapGet);
-				ArrayList<Geom.Builder<?>> geoms = geomToCSGMap.get(affineNameMapGet);
-				double linkMass = myLink.getLinkConfiguration().getMassKg();
-				double numPartsWithoutMassLink = 0;
-				for (Geom.Builder<?> geom : geoms) {
-					// println "Mass of "+affineNameMapGet+" is "+mass
-					CSG csg = geomToSourceCSG.get(geom);
-					if (!csg.getStorage().getValue("massKg").isPresent()) {
-						numPartsWithoutMassLink++;
-					}
-				}
-				if (numPartsWithoutMassLink == 0)
-					numPartsWithoutMassLink = 1;
-				for (Geom.Builder<?> geom : geoms) {
-					// println "Mass of "+affineNameMapGet+" is "+mass
-					CSG csg = geomToSourceCSG.get(geom);
-					if (csg.hasMassSet()) {
-						double val = csg.getMassKG(linkMass / numPartsWithoutMassLink) * KgtoMujocoMass;
-						geom.withMass(val);
-					} else {
-						com.neuronrobotics.sdk.common.Log.error("\nUsing density for " + csg.getName());
-					}
-				}
-			}
-
 		}
 	}
 
@@ -840,6 +824,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 								}
 								geomToCSGMap.get(affineNameMapGet).add(geom);
 								parts.add(transformed);
+								registerMass(linkToBulderMap.get(myLink), geom, transformed);
 								registerAnimation(part, affineNameMapGet, myStep);
 								if (cat.isWheel(myLink)) {
 									setWheelMeshToGeom(geomname, geom, part);
@@ -919,7 +904,8 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 			ArrayList<CSG> parts = getMapNameToCSGParts(nameOfBODY);
 			putCSGInAssets(nameOfCSG, hull, true);
 			Geom.Builder<?> geom;
-			geom = addBody.addGeom().withMass(part.getMassKG(0.001));
+			geom = addBody.addGeom();
+			registerMass(addBody, geom, hull);
 			parts.add(hull);
 			registerAnimation(part, nameOfBODY, new TransformNR(-centerGroup.x, -centerGroup.y, -centerGroup.z));
 			setCSGMeshToGeom(nameOfCSG, geom);
@@ -951,7 +937,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 
 			geom = globalFrameBody.addGeom();
 			geom.withPos(center.x / 1000.0, center.y / 1000.0, center.z / 1000.0);
-			geom.withMass(part.getMassKG(0.001));
+			geom.withMass(MeshMassProperties.of(part, Density_OF_PLA).getMassKg());
 
 			setCSGMeshToGeom(nameOfCSG, geom);
 
@@ -965,13 +951,13 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 
 	public void setCSGMeshToGeom(String nameOfCSG, Geom.Builder<?> geom) {
 		geom.withName(nameOfCSG).withType(KwGeomtype.MESH).withMesh(nameOfCSG).withCondim(getCondim())
-				.withDensity(Density_OF_PLA / 2.0).withMaterial(nameOfCSG);
+				.withDensity((double) Density_OF_PLA).withMaterial(nameOfCSG);
 	}
 
 	public void setWheelMeshToGeom(String nameOfCSG, Geom.Builder<?> geom, CSG part) {
 		String fromto = "0 0 " + part.getMinZ() / 1000.0 + " 0 0 " + part.getMaxZ() / 1000.0;
 		geom.withName(nameOfCSG).withType(KwGeomtype.MESH).withMesh(nameOfCSG).withCondim(getCondim())
-				.withDensity(Density_OF_PLA / 2.0).withMaterial(nameOfCSG)
+				.withDensity((double) Density_OF_PLA).withMaterial(nameOfCSG)
 		// .withType(KwGeomtype.CYLINDER).withSize(part.getTotalX() / 2000.0)
 		// .withFromto(fromto)
 		// .withCondim(getCondim())

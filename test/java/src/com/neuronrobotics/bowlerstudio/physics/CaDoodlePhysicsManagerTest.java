@@ -393,14 +393,16 @@ public class CaDoodlePhysicsManagerTest {
 			assertEquals(1, document.getElementsByTagName("inertial").getLength());
 			Element inertial = (Element) document.getElementsByTagName("inertial").item(0);
 			assertEquals(mass, Double.parseDouble(inertial.getAttribute("mass")), 0);
-			String[] components = inertial.getAttribute("diaginertia").trim().split("\\s+");
-			assertEquals(3, components.length);
-			for (String component : components) {
-				double value = Double.parseDouble(component);
+			String[] components = inertial.getAttribute("fullinertia").trim().split("\\s+");
+			assertEquals(6, components.length);
+			for (int i = 0; i < 3; i++) {
+				double value = Double.parseDouble(components[i]);
 				assertTrue(value > 0);
 				assertFalse(Double.isNaN(value));
 				assertFalse(Double.isInfinite(value));
 			}
+			for (int i = 3; i < 6; i++)
+				assertEquals(0, Double.parseDouble(components[i]), 0);
 			scene.close();
 		}
 	}

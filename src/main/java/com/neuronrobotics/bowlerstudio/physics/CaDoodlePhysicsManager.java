@@ -446,7 +446,7 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 			project = file;
 			this.display = Objects.requireNonNull(display, "display");
 			for (CSG part : file.getCurrentState()) {
-				if (part.isHide() || part.isInGroup())
+				if (part.isHide() || part.isInGroup() || part.getStorage().getValue("no-physics").isPresent())
 					continue;
 				visible.add(part);
 				if (part.hasManipulator()) {
@@ -555,7 +555,7 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 			double inertia = mass * 0.001 * 0.001 / 6;
 			if (!(inertia > 0))
 				throw new IllegalArgumentException("Empty-frame mass is too small to represent its inertia");
-			body.addInertial().withPos(0d, 0d, 0d).withMass(mass).withDiaginertia(inertia, inertia, inertia);
+			inertiaFor(body).withPos(0d, 0d, 0d).withMass(mass).withFullinertia(inertia, inertia, inertia, 0d, 0d, 0d);
 		}
 
 		@Override

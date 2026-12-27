@@ -508,8 +508,12 @@ public class ScriptingEngine {// this subclasses boarder pane for the widgets
 
 		IScriptingLanguage iScriptingLanguage = langauges.get(shellTypeStorage);
 		if (iScriptingLanguage != null) {
-			Object inlineScriptRun = iScriptingLanguage.inlineScriptRun(instance, code, args);
-			return inlineScriptRun;
+			try {
+				return iScriptingLanguage.inlineScriptRun(instance, code, args);
+			} catch (Exception | Error failure) {
+				ScriptErrorReporter.report(java.util.Optional.of(instance), java.util.Optional.of(code), failure);
+				throw failure;
+			}
 		}
 		return null;
 	}
@@ -525,7 +529,12 @@ public class ScriptingEngine {// this subclasses boarder pane for the widgets
 			String shellTypeStorage) throws Exception {
 
 		if (langauges.get(shellTypeStorage) != null) {
-			return langauges.get(shellTypeStorage).inlineScriptRun(instance, line, args);
+			try {
+				return langauges.get(shellTypeStorage).inlineScriptRun(instance, line, args);
+			} catch (Exception | Error failure) {
+				ScriptErrorReporter.report(java.util.Optional.of(instance), java.util.Optional.empty(), failure);
+				throw failure;
+			}
 		}
 		return null;
 	}

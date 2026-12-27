@@ -1377,7 +1377,7 @@ public class MobileBaseCadManager implements Runnable {
 						} else
 							Log.error("Failed on script " + dh.getGitCadEngine()[0] + ":" + dh.getGitCadEngine()[1]);
 						Log.error(t);
-						getUi().highlightException(null, t);
+						getUi().highlightException(getCadScriptFromLimnb(dh), t);
 					}
 					if (newcad == null) {
 						newcad = new ArrayList<CSG>();
@@ -1578,8 +1578,8 @@ public class MobileBaseCadManager implements Runnable {
 
 		}
 		MobileBaseCadManager mobileBaseCadManager = cadmap.get(device);
-		if (!IMobileBaseUIlocal.class.isInstance(ui)
-				&& IMobileBaseUIlocal.class.isInstance(mobileBaseCadManager.getUi()))
+		if (!IMobileBaseUIlocal.class.isInstance(ui) && IMobileBaseUIlocal.class
+				.isInstance(((ReportingMobileBaseUI) mobileBaseCadManager.getUi()).delegate()))
 			mobileBaseCadManager.setUi(ui);
 
 		return mobileBaseCadManager;
@@ -1682,7 +1682,8 @@ public class MobileBaseCadManager implements Runnable {
 	}
 
 	public void setUi(IMobileBaseUI ui) {
-		this.ui = ui;
+		this.ui = new ReportingMobileBaseUI(
+				ui instanceof ReportingMobileBaseUI ? ((ReportingMobileBaseUI) ui).delegate() : ui, () -> db);
 	}
 
 	public void setConfigurationViewerMode(boolean b) {
