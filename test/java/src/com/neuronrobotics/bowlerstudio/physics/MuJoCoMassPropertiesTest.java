@@ -225,7 +225,7 @@ public class MuJoCoMassPropertiesTest {
 	}
 
 	@Test
-	public void articulatedLinkUsesPreHullGeometryInItsDhFrame() throws Exception {
+	public void articulatedLinkUsesPreHullGeometryInItsRotatedDhFrame() throws Exception {
 		MobileBase base = mock(MobileBase.class);
 		DHParameterKinematics chain = mock(DHParameterKinematics.class);
 		AbstractLink link = mock(AbstractLink.class);
@@ -239,7 +239,7 @@ public class MuJoCoMassPropertiesTest {
 		when(configuration.getMassKg()).thenReturn(99.0);
 		when(chain.getAbstractLink(0)).thenReturn(link);
 		when(chain.getRobotToFiducialTransform()).thenReturn(new TransformNR(100, 0, 0));
-		DHLink dh = new DHLink(15, 0, 0, 0);
+		DHLink dh = new DHLink(15, Math.PI / 2, 0, 0);
 		when(chain.getDhLink(0)).thenReturn(dh);
 		when(chain.getDhLink(link)).thenReturn(dh);
 		manager.mapNameToLink.put("joint", link);
@@ -264,7 +264,12 @@ public class MuJoCoMassPropertiesTest {
 			assertVector(body, "pos", 0.1, 0, 0);
 			assertMass(first(body, "geom"), 0.01125);
 			assertMass(first(body, "inertial"), 0.01125);
-			assertVector(first(body, "inertial"), "pos", 80.0 / 3000, 160.0 / 9000, 0.045);
+			assertVector(first(body, "inertial"), "pos", -160.0 / 9000, 80.0 / 3000, 0.045);
+			double intrinsic = 0.00125 * 0.01 * 0.01 / 6 + 0.01 * 0.02 * 0.02 / 6;
+			double reducedMass = 0.00125 * 0.01 / 0.01125;
+			assertVector(first(body, "inertial"), "fullinertia", intrinsic + reducedMass * 0.03 * 0.03,
+					intrinsic + reducedMass * 0.02 * 0.02, intrinsic + reducedMass * (0.03 * 0.03 + 0.02 * 0.02),
+					reducedMass * 0.03 * 0.02, 0, 0);
 		} finally {
 			databases.remove(type);
 		}
