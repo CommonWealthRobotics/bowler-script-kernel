@@ -37,7 +37,7 @@ import java.util.Optional;
 public class MobileBaseBuilder {
 	private static final Object CONTROLLER_SCRIPT_LOCK = new Object();
 
-	/** Returns the project-local controller; copies missing defaults and upgrades recognized legacy copies. */
+	/** Returns the project-local controller; copies missing mapping defaults. */
 	public File getControllerScript(CaDoodleFile project) throws Exception {
 		if (project == null) {
 			throw new IllegalArgumentException("A project is required for the controller script");
@@ -65,7 +65,7 @@ public class MobileBaseBuilder {
 		if (directory == null || !Files.isDirectory(directory) || self.isDirectory()) {
 			throw new IOException("The project must have an existing parent directory: " + self);
 		}
-		Path destination = directory.resolve(builderName + "-launch.groovy");
+		Path destination = directory.resolve(builderName + "-mappingControl.groovy");
 		// Serialize publication across builder instances; readers must not see an unfinished copy.
 		synchronized (CONTROLLER_SCRIPT_LOCK) {
 			if (!Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) {
@@ -82,13 +82,13 @@ public class MobileBaseBuilder {
 			if (!Files.isRegularFile(destination, LinkOption.NOFOLLOW_LINKS)) {
 				throw new IOException("The project controller script is not a regular file: " + destination);
 			}
-			DefaultControllerScriptMigration.upgrade(destination, this::controllerScriptSource);
 			return destination.toFile();
 		}
 	}
 
 	protected File controllerScriptSource() throws Exception {
-		return ScriptingEngine.fileFromGit("https://github.com/OperationSmallKat/Katapult.git", "launch.groovy");
+		return ScriptingEngine.fileFromGit("https://github.com/OperationSmallKat/Katapult.git",
+				"mappingControl.groovy");
 	}
 
 	// ArrayList<AddRobotController> controllers = new

@@ -80,11 +80,23 @@ public class MobileBaseBuilderControllerScriptTest {
 		File firstScript = first.getControllerScript(project);
 		File secondScript = second.getControllerScript(project);
 
-		assertEquals(new File(folder, "Robot One-launch.groovy"), firstScript);
-		assertEquals(new File(folder, "Robot-mobilbase.xml-launch.groovy"), secondScript);
+		assertEquals(new File(folder, "Robot One-mappingControl.groovy"), firstScript);
+		assertEquals(new File(folder, "Robot-mobilbase.xml-mappingControl.groovy"), secondScript);
 		assertEquals("first default", read(firstScript));
 		assertEquals("second default", read(secondScript));
-		assertFalse(new File(folder, "constructor-launch.groovy").exists());
+		assertFalse(new File(folder, "constructor-mappingControl.groovy").exists());
+	}
+
+	@Test
+	public void leavesStandaloneLauncherUntouchedAndCopiesSeparateMapping() throws Exception {
+		File folder = temporary.newFolder();
+		File launcher = new File(folder, "robot-launch.groovy");
+		write(launcher, "custom standalone launcher");
+		FixtureBuilder builder = new FixtureBuilder(source("mapping default"));
+		File mapping = builder.getControllerScript(project(folder, "robot", builder));
+		assertEquals(new File(folder, "robot-mappingControl.groovy"), mapping);
+		assertEquals("mapping default", read(mapping));
+		assertEquals("custom standalone launcher", read(launcher));
 	}
 
 	@Test
@@ -107,7 +119,7 @@ public class MobileBaseBuilderControllerScriptTest {
 	public void preservesPreexistingEmptyScriptWithoutFetching() throws Exception {
 		FixtureBuilder builder = new FixtureBuilder(new File(temporary.getRoot(), "missing-upstream"));
 		File folder = temporary.newFolder();
-		File existing = new File(folder, "robot-launch.groovy");
+		File existing = new File(folder, "robot-mappingControl.groovy");
 		write(existing, "");
 		assertEquals(existing, builder.getControllerScript(project(folder, "robot", builder)));
 		assertEquals("", read(existing));
@@ -125,12 +137,12 @@ public class MobileBaseBuilderControllerScriptTest {
 		File relocatedFolder = temporary.newFolder();
 		project.setSelf(new File(relocatedFolder, "saved-as.doodle"));
 		File relocated = builder.getControllerScript(project);
-		assertEquals(new File(relocatedFolder, "robot-launch.groovy"), relocated);
+		assertEquals(new File(relocatedFolder, "robot-mappingControl.groovy"), relocated);
 		assertEquals("new default", read(relocated));
 		assertEquals("original project edits", read(original));
 		File newFolder = temporary.newFolder();
 		File newScript = builder.getControllerScript(project(newFolder, "new-robot", builder));
-		assertEquals(new File(newFolder, "new-robot-launch.groovy"), newScript);
+		assertEquals(new File(newFolder, "new-robot-mappingControl.groovy"), newScript);
 		assertEquals("new default", read(newScript));
 		assertEquals(3, builder.sourceLookups.get());
 	}
@@ -179,7 +191,7 @@ public class MobileBaseBuilderControllerScriptTest {
 	public void rejectsDirectoryAtDestinationWithoutSourceLookup() throws Exception {
 		FixtureBuilder builder = new FixtureBuilder(source("default"));
 		File folder = temporary.newFolder();
-		Files.createDirectory(new File(folder, "robot-launch.groovy").toPath());
+		Files.createDirectory(new File(folder, "robot-mappingControl.groovy").toPath());
 		expectFailure(IOException.class, () -> builder.getControllerScript(project(folder, "robot", builder)));
 		assertEquals(0, builder.sourceLookups.get());
 	}
@@ -191,7 +203,7 @@ public class MobileBaseBuilderControllerScriptTest {
 		File folder = temporary.newFolder();
 		CaDoodleFile project = project(folder, "robot", builder);
 		expectFailure(IOException.class, () -> builder.getControllerScript(project));
-		assertFalse(new File(folder, "robot-launch.groovy").exists());
+		assertFalse(new File(folder, "robot-mappingControl.groovy").exists());
 		write(upstream, "available now");
 		assertEquals("available now", read(builder.getControllerScript(project)));
 	}
@@ -199,7 +211,7 @@ public class MobileBaseBuilderControllerScriptTest {
 	@Test
 	public void preservesFileCreatedWhileSourceIsBeingFetched() throws Exception {
 		File folder = temporary.newFolder();
-		File destination = new File(folder, "robot-launch.groovy");
+		File destination = new File(folder, "robot-mappingControl.groovy");
 		FixtureBuilder builder = new FixtureBuilder(source("default")) {
 			@Override
 			protected File controllerScriptSource() throws Exception {
@@ -232,7 +244,7 @@ public class MobileBaseBuilderControllerScriptTest {
 				}));
 			}
 			start.countDown();
-			File destination = new File(folder, "robot-launch.groovy");
+			File destination = new File(folder, "robot-mappingControl.groovy");
 			for (Future<File> result : results) {
 				assertEquals(destination, result.get());
 			}
