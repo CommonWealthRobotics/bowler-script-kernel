@@ -110,9 +110,9 @@ public class TransformFactory {
 		double[][] poseRot = input.getRotationMatrixArray();
 		synchronized (rotations) {
 			// Bulk mutation also keeps reentrant property listeners from seeing partial poses
-			rotations.setToTransform(poseRot[0][0], poseRot[0][1], poseRot[0][2], input.getX(),
-					poseRot[1][0], poseRot[1][1], poseRot[1][2], input.getY(),
-					poseRot[2][0], poseRot[2][1], poseRot[2][2], input.getZ());
+			rotations.setToTransform(poseRot[0][0], poseRot[0][1], poseRot[0][2], input.getX(), poseRot[1][0],
+					poseRot[1][1], poseRot[1][2], input.getY(), poseRot[2][0], poseRot[2][1], poseRot[2][2],
+					input.getZ());
 		}
 		return rotations;
 	}
