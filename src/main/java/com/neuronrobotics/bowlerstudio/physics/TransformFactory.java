@@ -70,18 +70,23 @@ public class TransformFactory {
 	 */
 	public static TransformNR affineToNr(TransformNR outputValue, javafx.scene.transform.Transform rotations) {
 		double[][] poseRot = outputValue.getRotationMatrixArray();
-
-		poseRot[0][0] = rotations.getMxx();
-		poseRot[0][1] = rotations.getMxy();
-		poseRot[0][2] = rotations.getMxz();
-		poseRot[1][0] = rotations.getMyx();
-		poseRot[1][1] = rotations.getMyy();
-		poseRot[1][2] = rotations.getMyz();
-		poseRot[2][0] = rotations.getMzx();
-		poseRot[2][1] = rotations.getMzy();
-		poseRot[2][2] = rotations.getMzz();
-
-		outputValue.set(rotations.getTx(), rotations.getTy(), rotations.getTz(), poseRot);
+		double x, y, z;
+		// Share the writer's monitor; rotation and translation form one snapshot
+		synchronized (rotations) {
+			poseRot[0][0] = rotations.getMxx();
+			poseRot[0][1] = rotations.getMxy();
+			poseRot[0][2] = rotations.getMxz();
+			poseRot[1][0] = rotations.getMyx();
+			poseRot[1][1] = rotations.getMyy();
+			poseRot[1][2] = rotations.getMyz();
+			poseRot[2][0] = rotations.getMzx();
+			poseRot[2][1] = rotations.getMzy();
+			poseRot[2][2] = rotations.getMzz();
+			x = rotations.getTx();
+			y = rotations.getTy();
+			z = rotations.getTz();
+		}
+		outputValue.set(x, y, z, poseRot);
 		return outputValue;
 	}
 
@@ -103,21 +108,11 @@ public class TransformFactory {
 		if (rotations == null)
 			rotations = new Affine();
 		double[][] poseRot = input.getRotationMatrixArray();
-		try {
-			rotations.setMxx(poseRot[0][0]);
-			rotations.setMxy(poseRot[0][1]);
-			rotations.setMxz(poseRot[0][2]);
-			rotations.setMyx(poseRot[1][0]);
-			rotations.setMyy(poseRot[1][1]);
-			rotations.setMyz(poseRot[1][2]);
-			rotations.setMzx(poseRot[2][0]);
-			rotations.setMzy(poseRot[2][1]);
-			rotations.setMzz(poseRot[2][2]);
-			rotations.setTx(input.getX());
-			rotations.setTy(input.getY());
-			rotations.setTz(input.getZ());
-		} catch (Exception e) {
-			e.printStackTrace();
+		synchronized (rotations) {
+			// Bulk mutation also keeps reentrant property listeners from seeing partial poses
+			rotations.setToTransform(poseRot[0][0], poseRot[0][1], poseRot[0][2], input.getX(),
+					poseRot[1][0], poseRot[1][1], poseRot[1][2], input.getY(),
+					poseRot[2][0], poseRot[2][1], poseRot[2][2], input.getZ());
 		}
 		return rotations;
 	}
