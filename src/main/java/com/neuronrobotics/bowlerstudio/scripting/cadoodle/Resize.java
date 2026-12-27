@@ -7,6 +7,7 @@ import java.util.List;
 import com.google.gson.annotations.Expose;
 import com.neuronrobotics.bowlerstudio.creature.IMobileBaseUI;
 import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.RobotBodyTransforms;
 import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
 import com.neuronrobotics.sdk.common.Log;
 
@@ -50,7 +51,7 @@ public class Resize extends CaDoodleOperation {
 		Vector3d min = null;
 		Vector3d max = null;
 		for (CSG i : incoming) {
-			CSG c = i.transformed(TransformFactory.nrToCSG(getWorkplane().inverse()));
+			CSG c = i.transformed(TransformFactory.nrToCSG(workplaneFromLocal(i)));
 			Vector3d min2 = c.getBounds().getMin().clone();
 			Vector3d max2 = c.getBounds().getMax().clone();
 			if (min == null)
@@ -76,6 +77,14 @@ public class Resize extends CaDoodleOperation {
 			throw new RuntimeException("Min and max can not be null");
 		}
 		return new Bounds(min, max);
+	}
+
+	private TransformNR workplaneFromLocal(CSG csg) {
+		CaDoodleFile file = getCaDoodleFile();
+		TransformNR worldFromLocal = file == null
+				? RobotBodyTransforms.worldFromLocal(csg)
+				: RobotBodyTransforms.worldFromLocal(file, csg);
+		return getWorkplane().inverse().times(worldFromLocal);
 	}
 
 	@Override
@@ -115,7 +124,8 @@ public class Resize extends CaDoodleOperation {
 				double scalez = zScale / (bounds.getMax().z - bounds.getMin().z);
 
 				Transform scaleZ = new Transform().scaleZ(scalez);
-				Transform applied = TransformFactory.nrToCSG(getWorkplane().inverse());
+				TransformNR planeFromLocal = workplaneFromLocal(starting);
+				Transform applied = TransformFactory.nrToCSG(planeFromLocal);
 				CSG transformed = starting.transformed(applied);
 				if (debug != null) {
 					debug.setCsg(transformed, null);
@@ -172,8 +182,8 @@ public class Resize extends CaDoodleOperation {
 				} catch (Exception e) {
 					Log.error(e);
 				}
-				resizeUp = resizeUp.transformed(TransformFactory.nrToCSG(getWorkplane()));
-				applied = TransformFactory.nrToCSG(getWorkplane()).apply(applied);
+				resizeUp = resizeUp.transformed(TransformFactory.nrToCSG(planeFromLocal.inverse()));
+				applied = TransformFactory.nrToCSG(planeFromLocal.inverse()).apply(applied);
 				if (debug != null) {
 					debug.setCsg(resizeUp, null);
 				}
@@ -202,18 +212,19 @@ public class Resize extends CaDoodleOperation {
 			if (c.isInGroup() && c.checkGroupMembership(name)) {
 
 				ResizeEvent ev = groupsProcessed.get(name);
-				CSG transformed = c.transformed(TransformFactory.nrToCSG(getWorkplane().inverse()));
+				TransformNR planeFromLocal = workplaneFromLocal(c);
+				CSG transformed = c.transformed(TransformFactory.nrToCSG(planeFromLocal));
 				if (debug != null) {
 					debug.setCsg(transformed, null);
 				}
 				CSG gc = transformed.transformed(ev.scaleZ);
 				gc = gc.movez(ev.movez);
 				gc = gc.transformed(ev.scale);
-				gc = gc.movex(ev.movex).movey(ev.movey).transformed(TransformFactory.nrToCSG(getWorkplane()));
+				gc = gc.movex(ev.movex).movey(ev.movey).transformed(TransformFactory.nrToCSG(planeFromLocal.inverse()));
 				gc.syncProperties(getCaDoodleFile().getCsgDBinstance(), c).setName(c.getName()).setID(c);
-				Transform applied = TransformFactory.nrToCSG(getWorkplane()).translate(ev.movex, ev.movey, 0)
+				Transform applied = TransformFactory.nrToCSG(planeFromLocal.inverse()).translate(ev.movex, ev.movey, 0)
 						.apply(ev.scale).translateZ(ev.movez).apply(ev.scaleZ)
-						.apply(TransformFactory.nrToCSG(getWorkplane().inverse()));
+						.apply(TransformFactory.nrToCSG(planeFromLocal));
 				BezierLoftTransform.accumulate(c, gc, applied);
 				back.set(i, gc);
 				if (c.isGroupResult()) {

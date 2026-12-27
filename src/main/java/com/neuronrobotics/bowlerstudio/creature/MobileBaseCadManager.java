@@ -778,13 +778,16 @@ public class MobileBaseCadManager implements Runnable {
 			File f = ScriptingEngine.fileFromGit(args[0], args[1]);
 			if (cadScriptCache.get(key) == null) {
 				build(db, key, f);
+				// Timeline-managed CAD invalidates and reloads scripts during its own replay
+				if (!getAutoRegen())
+					return cadScriptCache.get(key);
 				FileChangeWatcher watcher = FileChangeWatcher.watch(f);
 				Exception ex = new Exception("CAD script declared here and regenerated");
 				IFileChangeListener l = new IFileChangeListener() {
 
 					@Override
 					public void onFileChange(File fileThatChanged, WatchEvent event) {
-						if (cadGenerating)
+						if (cadGenerating || !getAutoRegen())
 							return;
 						try {
 							com.neuronrobotics.sdk.common.Log.error("Clearing the compiled CAD script for " + key);
