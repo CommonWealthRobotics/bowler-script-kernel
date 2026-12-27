@@ -56,6 +56,13 @@ public class ConvertToBowlerScriptTest {
 		return new String(Files.readAllBytes(operation.getFile().toPath()), StandardCharsets.UTF_8);
 	}
 
+	private String translatedScript(ConvertToBowlerScript operation, int offset) throws Exception {
+		String original = script(operation);
+		String edited = original.replace("return back", "return back.collect { it.movex(" + offset + ") }");
+		assertFalse("Translation edit must change the generated script", original.equals(edited));
+		return edited;
+	}
+
 	private void assertShape(CSG shape, double size, Color color) {
 		assertEquals(size, shape.getTotalX(), 0.001);
 		assertEquals(size, shape.getTotalY(), 0.001);
@@ -97,7 +104,7 @@ public class ConvertToBowlerScriptTest {
 		CaDoodleFile project = project();
 		ConvertToBowlerScript operation = operation(project, "selected");
 		operation.process(Collections.singletonList(cube("selected", 13, Color.RED)));
-		String edited = script(operation).replace("return shapes", "return shapes.collect { it.movex(31) }");
+		String edited = translatedScript(operation, 31);
 		Files.write(operation.getFile().toPath(), edited.getBytes(StandardCharsets.UTF_8));
 
 		List<CSG> result = operation.process(Collections.singletonList(cube("selected", 19, Color.BLUE)));
@@ -112,6 +119,7 @@ public class ConvertToBowlerScriptTest {
 
 		// Per-object regeneration must retain both the document arguments and database
 		String editedAgain = edited.replace("movex(31)", "movex(47)");
+		assertFalse("Regeneration edit must change the script", edited.equals(editedAgain));
 		Files.write(operation.getFile().toPath(), editedAgain.getBytes(StandardCharsets.UTF_8));
 		CSG regenerated = result.get(0).regenerate();
 		assertShape(regenerated, 19, Color.BLUE);
@@ -124,7 +132,7 @@ public class ConvertToBowlerScriptTest {
 		CaDoodleFile original = project();
 		ConvertToBowlerScript operation = operation(original, "selected");
 		operation.process(Collections.singletonList(cube("selected", 13, Color.RED)));
-		String edited = script(operation).replace("return shapes", "return shapes.collect { it.movex(23) }");
+		String edited = translatedScript(operation, 23);
 		Files.write(operation.getFile().toPath(), edited.getBytes(StandardCharsets.UTF_8));
 		Gson gson = new GsonBuilder().excludeFieldsWithoutExposeAnnotation()
 				.registerTypeAdapterFactory(new CaDoodleJsonOperationAdapterFactory()).create();
