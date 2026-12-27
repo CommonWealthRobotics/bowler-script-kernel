@@ -175,12 +175,14 @@ public class Vitamins {
 				newVitamin.setName(type + "-" + id);
 				newVitamin.setManufacturing(incoming -> null);
 				newVitamin.setNoScale(true);
+				Object mass = configuration.get("massKg");
+				if (mass != null)
+					newVitamin.setMassKG(Double.parseDouble(mass.toString()));
 				try {
 					Transform com = new Transform()
 							.movex(Double.parseDouble(configuration.get("massCentroidX").toString()))
 							.movey(Double.parseDouble(configuration.get("massCentroidY").toString()))
 							.movez(Double.parseDouble(configuration.get("massCentroidZ").toString()));
-					newVitamin.getStorage().set("massKg", configuration.get("massKg"));
 					newVitamin.getStorage().set("massCentroid", com);
 					return newVitamin;
 				} catch (Exception ex) {

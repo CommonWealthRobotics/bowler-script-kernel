@@ -81,7 +81,7 @@ public class MobileBaseCadManager implements Runnable {
 	private IMobileBaseUI ui = null;
 	private static ICadGenerator cadEngineConfiguration = null;
 	private boolean configMode = false;
-	private boolean autoRegen = true;
+	private volatile boolean autoRegen = true;
 	private DoubleProperty pi = new SimpleDoubleProperty(0);
 	private MobileBaseCadManager master;
 	// private boolean rendering = false;
