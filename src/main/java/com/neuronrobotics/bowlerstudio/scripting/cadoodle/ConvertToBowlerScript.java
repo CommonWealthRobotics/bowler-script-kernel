@@ -57,11 +57,15 @@ public class ConvertToBowlerScript extends ConvertToFileOperation {
 
 	@Override
 	protected void writeFile(File target, List<CSG> selected) throws IOException {
-		String script = "import eu.mihosoft.vrl.v3d.CSG\n" + "\n" + "def project = args[1].cadoodleFile\n"
-				+ "def projectDirectory = project.getSelf().getAbsoluteFile().getParentFile()\n"
-				+ "def source = new File(projectDirectory, args[0] + '.3mf')\n"
-				+ "def shapes = CSG.fromThreeMF(source.toPath())\n" + "\n"
-				+ "// Edit these shapes; the companion 3MF refreshes from the timeline\n" + "return shapes\n";
+		String script = "import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleFile\n"
+				+ "import eu.mihosoft.vrl.v3d.CSG\n" + "import javafx.scene.paint.Color\n" + "\n"
+				+ "CaDoodleFile project = args[1].cadoodleFile\n"
+				+ "File projectDirectory = project.getSelf().getAbsoluteFile().getParentFile()\n"
+				+ "File source = new File(projectDirectory, args[0] + '.3mf')\n"
+				+ "List<CSG> shapes = CSG.fromThreeMF(source.toPath())\n" + "ArrayList<CSG> back = []\n"
+				+ "for(int i=0;i<shapes.size();i++) {\n" + "	CSG part=shapes.get(i)\n"
+				+ "	// Do Something with the part and set it back\n" + "	back.add(part)\n" + "}\n" + "\n"
+				+ "return back";
 		Files.write(target.toPath(), script.getBytes(StandardCharsets.UTF_8));
 	}
 
