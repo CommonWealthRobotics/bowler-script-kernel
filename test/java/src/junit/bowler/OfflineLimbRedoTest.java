@@ -72,10 +72,37 @@ public class OfflineLimbRedoTest {
 		exercise(5);
 	}
 
+	@Test
+	public void initializeAfterCadOutputCountShrinksSupportsLimbRedo() throws Exception {
+		exercise(16, 1);
+	}
+
+	@Test
+	public void initializeAfterFailedReplayErasedTargetIdsSupportsLimbRedo() throws Exception {
+		exercise(16, 1, true);
+	}
+
 	private void exercise(int startingCursor) throws Exception {
+		exercise(startingCursor, 8);
+	}
+
+	private void exercise(int startingCursor, int partCount) throws Exception {
+		exercise(startingCursor, partCount, false);
+	}
+
+	private void exercise(int startingCursor, int partCount, boolean erasedTargetIds) throws Exception {
 		String json = new String(Files.readAllBytes(new File(FIXTURE, "history.doodle").toPath()),
 				StandardCharsets.UTF_8);
 		JsonArray entries = new JsonParser().parse(json).getAsJsonObject().getAsJsonArray("opperations");
+		if (erasedTargetIds) {
+			JsonObject damaged = new JsonParser().parse(json).getAsJsonObject();
+			for (com.google.gson.JsonElement entry : damaged.getAsJsonArray("opperations")) {
+				JsonObject operation = entry.getAsJsonObject();
+				if ("ModifyLimb".equals(operation.get("type").getAsString()))
+					operation.getAsJsonObject("data").remove("limbName");
+			}
+			json = damaged.toString();
+		}
 		// Deserialize before replacing the remote-only setup operations; never execute those scripts.
 		CaDoodleFile file = CaDoodleFile.fromJsonString(json, null, null, false);
 		Files.createDirectories(new File("build").toPath());
@@ -88,8 +115,8 @@ public class OfflineLimbRedoTest {
 				(org.mockito.stubbing.Answer<Object>) invocation -> {
 					if (invocation.getMethod().getName().equals("generateCad")) {
 						ArrayList<CSG> shapes = new ArrayList<>();
-						// Fixture selections reference limb mesh suffixes through _7.
-						for (int i = 0; i < 8; i++)
+						// Saved selections reference suffixes through _7; CAD may now return fewer parts
+						for (int i = 0; i < partCount; i++)
 							shapes.add(new Cube(1).toCSG());
 						return shapes;
 					}
