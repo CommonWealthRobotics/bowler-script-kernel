@@ -502,7 +502,7 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 
 		private void addVitamins(List<CSG> parts, Affine frame) {
 			if (!parts.isEmpty())
-				original.put(frame, new Affine(frame));
+				original.putIfAbsent(frame, new Affine(frame));
 			for (CSG part : parts) {
 				part.setManipulator(frame);
 				visible.add(part);
