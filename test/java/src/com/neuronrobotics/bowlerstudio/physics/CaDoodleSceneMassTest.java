@@ -204,12 +204,13 @@ public class CaDoodleSceneMassTest {
 	public void vitaminOnlyBaseIsIncludedAfterBackgroundPreparation() throws Exception {
 		MobileBase base = mock(MobileBase.class);
 		when(base.getRootListener()).thenReturn(new Affine());
-		when(base.getVitamins()).thenReturn(new ArrayList<>(Collections.singletonList(
-				vitamin("bodyVitamin", VitaminFrame.DefaultFrame, new TransformNR(15, 0, 0)))));
+		when(base.getVitamins()).thenReturn(new ArrayList<>(Collections
+				.singletonList(vitamin("bodyVitamin", VitaminFrame.DefaultFrame, new TransformNR(15, 0, 0)))));
 		CaDoodleFile file = mock(CaDoodleFile.class);
 		when(file.getCurrentState()).thenReturn(Collections.emptyList());
 		when(file.getMobileBases()).thenReturn(new ArrayList<>(Collections.singletonList(base)));
-		KinematicVitaminPlacement vitamins = new KinematicVitaminPlacement(vitamin -> new Cube(10).toCSG().setMassKG(0.2));
+		KinematicVitaminPlacement vitamins = new KinematicVitaminPlacement(
+				vitamin -> new Cube(10).toCSG().setMassKG(0.2));
 		CaDoodlePhysicsManager.Scene scene = new CaDoodlePhysicsManager.Scene(file, temporary.getRoot(),
 				CaDoodlePhysicsDisplay.cachedMeshes(), vitamins);
 		assertTrue(scene.bases.isEmpty());
