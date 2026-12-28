@@ -406,9 +406,21 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		return bodyInertials.computeIfAbsent(body, key -> key.addInertial());
 	}
 
-	private void registerMass(Body.Builder<?> body, Geom.Builder<?> geom, CSG bodyGeometry) {
+	protected MeshMassProperties massProperties(CSG source, CSG bodyGeometry, TransformNR sourceToBody) {
+		return MeshMassProperties.of(bodyGeometry, Density_OF_PLA);
+	}
+
+	protected void updateBaseMass(MobileBase base, MeshMassProperties properties) {
+	}
+
+	protected void updateLinkMass(LinkConfiguration configuration, TransformNR tipToBody,
+			MeshMassProperties properties) {
+	}
+
+	private void registerMass(Body.Builder<?> body, Geom.Builder<?> geom, CSG source, CSG bodyGeometry,
+			TransformNR sourceToBody) {
 		// Collision hulls are not material; integrate the original body-local mesh
-		MeshMassProperties part = MeshMassProperties.of(bodyGeometry, Density_OF_PLA);
+		MeshMassProperties part = massProperties(source, bodyGeometry, sourceToBody);
 		geom.withMass(part.getMassKg());
 		MeshMassProperties combined = bodyMassProperties.containsKey(body)
 				? MeshMassProperties.combine(Arrays.asList(bodyMassProperties.get(body), part))
@@ -631,7 +643,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 					center.getRotation().getRotationMatrix2QuaturnionX(),
 					center.getRotation().getRotationMatrix2QuaturnionY(),
 					center.getRotation().getRotationMatrix2QuaturnionZ());
-			registerMass(addBody, geom, transformed);
+			registerMass(addBody, geom, part, transformed, offset);
 		}
 
 		if (baseParts.isEmpty())
@@ -678,7 +690,16 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 					loadBase(db, follower, linkBody, k.getDHStep(i));
 				}
 			}
+			for (int i = 0; i < k.getNumberOfLinks(); i++) {
+				AbstractLink link = k.getAbstractLink(i);
+				MeshMassProperties properties = bodyMassProperties.get(linkToBulder.get(link));
+				if (properties != null)
+					updateLinkMass(link.getLinkConfiguration(), new TransformNR(k.getDhLink(i).DhStep(0)), properties);
+			}
 		}
+		MeshMassProperties properties = bodyMassProperties.get(addBody);
+		if (properties != null)
+			updateBaseMass(cat, properties);
 	}
 
 	public Body.Builder<?> loadLink(MobileBase cat, DHParameterKinematics l, int index, ArrayList<CSG> cad,
@@ -824,7 +845,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 								}
 								geomToCSGMap.get(affineNameMapGet).add(geom);
 								parts.add(transformed);
-								registerMass(linkToBulderMap.get(myLink), geom, transformed);
+								registerMass(linkToBulderMap.get(myLink), geom, part, transformed, myStep);
 								registerAnimation(part, affineNameMapGet, myStep);
 								if (cat.isWheel(myLink)) {
 									setWheelMeshToGeom(geomname, geom, part);
@@ -905,7 +926,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 			putCSGInAssets(nameOfCSG, hull, true);
 			Geom.Builder<?> geom;
 			geom = addBody.addGeom();
-			registerMass(addBody, geom, hull);
+			registerMass(addBody, geom, part, hull, new TransformNR(-centerGroup.x, -centerGroup.y, -centerGroup.z));
 			parts.add(hull);
 			registerAnimation(part, nameOfBODY, new TransformNR(-centerGroup.x, -centerGroup.y, -centerGroup.z));
 			setCSGMeshToGeom(nameOfCSG, geom);
@@ -937,7 +958,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 
 			geom = globalFrameBody.addGeom();
 			geom.withPos(center.x / 1000.0, center.y / 1000.0, center.z / 1000.0);
-			geom.withMass(MeshMassProperties.of(part, Density_OF_PLA).getMassKg());
+			geom.withMass(massProperties(part, part, new TransformNR()).getMassKg());
 
 			setCSGMeshToGeom(nameOfCSG, geom);
 

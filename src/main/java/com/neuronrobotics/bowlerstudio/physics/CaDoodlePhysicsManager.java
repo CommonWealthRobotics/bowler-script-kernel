@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -18,6 +19,7 @@ import com.neuronrobotics.bowlerstudio.BowlerKernel;
 import com.neuronrobotics.bowlerstudio.creature.MobileBaseCadManager;
 import com.neuronrobotics.bowlerstudio.creature.IRenderSynchronizationEvent;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleFile;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.MaterialMassCalculator;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleOperation;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.ICaDoodleStateUpdate;
 import com.neuronrobotics.sdk.addons.kinematics.DHParameterKinematics;
@@ -25,6 +27,8 @@ import com.neuronrobotics.sdk.addons.kinematics.LinkConfiguration;
 import com.neuronrobotics.sdk.addons.kinematics.MobileBase;
 import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
 import eu.mihosoft.vrl.v3d.CSG;
+import eu.mihosoft.vrl.v3d.Vector3d;
+import com.neuronrobotics.sdk.addons.kinematics.VitaminFrame;
 import eu.mihosoft.vrl.v3d.MissingManipulatorException;
 import javafx.application.Platform;
 import javafx.scene.image.WritableImage;
@@ -410,6 +414,10 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 
 	static final class Scene extends MuJoCoPhysicsManager implements Engine {
 		private final CaDoodleFile project;
+		private Optional<MaterialMassCalculator> materials = Optional.empty();
+		private final KinematicVitaminPlacement vitamins;
+		private final List<MobileBase> projectBases;
+		private boolean vitaminsPrepared;
 		private final CaDoodlePhysicsDisplay display;
 		private final List<CSG> visible = new ArrayList<CSG>();
 		private final Map<LinkConfiguration, ArrayList<CSG>> linkParts = new IdentityHashMap<LinkConfiguration, ArrayList<CSG>>();
@@ -441,9 +449,16 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 		}
 
 		Scene(CaDoodleFile file, File directory, CaDoodlePhysicsDisplay display) throws IOException, JAXBException {
+			this(file, directory, display, KinematicVitaminPlacement.usingDatabase(file.getCsgDBinstance()));
+		}
+
+		Scene(CaDoodleFile file, File directory, CaDoodlePhysicsDisplay display, KinematicVitaminPlacement vitamins)
+				throws IOException, JAXBException {
 			super(file.getCsgDBinstance(), "cadoodle-physics", new ArrayList<MobileBase>(file.getMobileBases()),
 					new ArrayList<CSG>(), new ArrayList<CSG>(), directory);
 			project = file;
+			this.vitamins = vitamins;
+			projectBases = new ArrayList<MobileBase>(file.getMobileBases());
 			this.display = Objects.requireNonNull(display, "display");
 			for (CSG part : file.getCurrentState()) {
 				if (part.isHide() || part.isInGroup() || part.getStorage().getValue("no-physics").isPresent())
@@ -485,10 +500,69 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 			return false;
 		}
 
+		private void addVitamins(List<CSG> parts, Affine frame) {
+			if (!parts.isEmpty())
+				original.put(frame, new Affine(frame));
+			for (CSG part : parts) {
+				part.setManipulator(frame);
+				visible.add(part);
+			}
+		}
+
+		void prepareVitamins() {
+			if (vitaminsPrepared)
+				return;
+			Set<MobileBase> visited = Collections.newSetFromMap(new IdentityHashMap<MobileBase, Boolean>());
+			for (MobileBase base : projectBases)
+				loadVitamins(base, visited);
+			bases.clear();
+			bases.addAll(projectBases);
+			baseNames.clear();
+			visibleBases.clear();
+			linkParts.clear();
+			requiredLinks.clear();
+			followers.clear();
+			visited.clear();
+			for (MobileBase base : projectBases)
+				index(base, visited);
+			bases.removeIf(base -> !Boolean.TRUE.equals(visibleBases.get(base)) || followers.contains(base));
+			vitaminsPrepared = true;
+		}
+
+		private void loadVitamins(MobileBase base, Set<MobileBase> visited) {
+			if (!visited.add(base))
+				return;
+			addVitamins(vitamins.placeBase(base), (Affine) base.getRootListener());
+			for (DHParameterKinematics chain : base.getAllDHChains()) {
+				for (int i = 0; i < chain.getNumberOfLinks(); i++) {
+					LinkConfiguration configuration = chain.getAbstractLink(i).getLinkConfiguration();
+					if (configuration.getVitamins().isEmpty())
+						continue;
+					Map<VitaminFrame, List<CSG>> placed = vitamins.placeLink(configuration,
+							chain.getDHStep(i).inverse());
+					Affine tip = (Affine) chain.getAbstractLink(i).getGlobalPositionListener();
+					Affine previous = (Affine) (i == 0
+							? chain.getRootListener()
+							: chain.getAbstractLink(i - 1).getGlobalPositionListener());
+					addVitamins(placed.get(VitaminFrame.DefaultFrame), tip);
+					addVitamins(placed.get(VitaminFrame.LinkOrigin), tip);
+					addVitamins(placed.get(VitaminFrame.previousLinkTip), previous);
+				}
+			}
+			for (DHParameterKinematics chain : base.getAllDHChains()) {
+				for (int i = 0; i < chain.getNumberOfLinks(); i++) {
+					MobileBase follower = chain.getFollowerMobileBase(chain.getAbstractLink(i));
+					if (follower != null)
+						loadVitamins(follower, visited);
+				}
+			}
+		}
+
 		private boolean index(MobileBase base, Set<MobileBase> visited) {
 			if (!visited.add(base))
 				return Boolean.TRUE.equals(visibleBases.get(base));
 			baseNames.put(base, "robot-" + baseNames.size());
+
 			robotFrames.add((Affine) base.getRootListener());
 			boolean present = hasVisibleFrame((Affine) base.getRootListener());
 			for (DHParameterKinematics chain : base.getAllDHChains()) {
@@ -520,6 +594,40 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 			}
 			visibleBases.put(base, present);
 			return present;
+		}
+
+		void useMaterials(MaterialMassCalculator calculator) {
+			materials = Optional.of(calculator);
+		}
+
+		@Override
+		protected MeshMassProperties massProperties(CSG source, CSG bodyGeometry, TransformNR sourceToBody) {
+			if (!materials.isPresent()) {
+				try {
+					materials = Optional.of(MaterialMassCalculator.load());
+				} catch (Exception failure) {
+					throw new IllegalStateException("Cannot load material densities for physics", failure);
+				}
+			}
+			source = sourceParts.getOrDefault(source, source);
+			return KinematicVitaminPlacement.massProperties(source, bodyGeometry, sourceToBody,
+					materials.get().densityKgPerCubicMeter(source));
+		}
+
+		@Override
+		protected void updateBaseMass(MobileBase base, MeshMassProperties properties) {
+			Vector3d center = properties.getCenterMillimeters();
+			base.setMassKg(properties.getMassKg());
+			base.setCenterOfMassFromCentroid(new TransformNR(center.x, center.y, center.z));
+		}
+
+		@Override
+		protected void updateLinkMass(LinkConfiguration configuration, TransformNR tipToBody,
+				MeshMassProperties properties) {
+			Vector3d center = properties.getCenterMillimeters();
+			TransformNR local = tipToBody.inverse().times(new TransformNR(center.x, center.y, center.z));
+			configuration.setMassKg(properties.getMassKg());
+			configuration.setCenterOfMassFromCentroid(new TransformNR(local.getX(), local.getY(), local.getZ()));
 		}
 
 		@Override
@@ -560,6 +668,7 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 
 		@Override
 		public void initialize() throws Exception {
+			prepareVitamins();
 			generateNewModel(project.getCsgDBinstance());
 			verifyBindings();
 		}

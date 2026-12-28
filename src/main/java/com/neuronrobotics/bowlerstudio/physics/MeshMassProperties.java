@@ -129,6 +129,11 @@ public final class MeshMassProperties {
 		return new MeshMassProperties(mass, center, inertia);
 	}
 
+	/** Use a measured centroid; retain the uniform-mesh approximation of central inertia. */
+	public MeshMassProperties withCenterMillimeters(Vector3d measuredCenter) {
+		return new MeshMassProperties(massKg, measuredCenter, inertia);
+	}
+
 	public double getMassKg() {
 		return massKg;
 	}

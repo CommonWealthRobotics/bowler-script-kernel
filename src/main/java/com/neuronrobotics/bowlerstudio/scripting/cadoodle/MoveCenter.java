@@ -257,6 +257,12 @@ public class MoveCenter extends CaDoodleOperation implements ICadoodleOperationU
 		return this;
 	}
 
+	/** Move only selected geometry; call after setNames to override body promotion. */
+	public MoveCenter setGeometryOnly() {
+		movesRobotBase = false;
+		return this;
+	}
+
 	public MoveCenter setDropMode(TransformNR workplane) {
 		this.workplane = workplane;
 		dropMode = true;
