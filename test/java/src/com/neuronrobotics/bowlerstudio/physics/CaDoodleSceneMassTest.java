@@ -99,7 +99,7 @@ public class CaDoodleSceneMassTest {
 		configuration.setVitamins(new ArrayList<VitaminLocation>(
 				Arrays.asList(vitamin("tipVitamin", VitaminFrame.DefaultFrame, new TransformNR(40, 0, 0)),
 						vitamin("originVitamin", VitaminFrame.LinkOrigin, new TransformNR(5, 0, 0)),
-						vitamin("motor", VitaminFrame.previousLinkTip, new TransformNR(7, 0, 0)))));
+						vitamin("electroMechanical", VitaminFrame.previousLinkTip, new TransformNR(7, 0, 0)))));
 		when(base.getRootListener()).thenReturn(root);
 		when(base.getCenterOfMassFromCentroid()).thenReturn(new TransformNR(500, 0, 0));
 		when(base.getAllDHChains()).thenReturn(new ArrayList<>(Collections.singletonList(chain)));

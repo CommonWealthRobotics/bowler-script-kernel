@@ -53,6 +53,7 @@ public final class KinematicVitaminPlacement {
 			CSG source = loader.load(vitamin);
 			Transform transform = TransformFactory.nrToCSG(offset.times(vitamin.getLocation()));
 			CSG placed = source.transformed(transform).setName(vitamin.getName());
+			source.getMateriaDensity().ifPresent(placed::setMaterialDensity);
 			if (source.getStorage().getValue("massCentroid").isPresent()) {
 				Transform center = (Transform) source.getStorage().getValue("massCentroid").get();
 				placed.getStorage().set(CENTER, new Vector3d(0, 0, 0).transformed(center).transformed(transform));
