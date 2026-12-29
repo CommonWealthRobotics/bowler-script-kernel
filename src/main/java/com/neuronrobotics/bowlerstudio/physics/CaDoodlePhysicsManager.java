@@ -679,7 +679,7 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 
 		@Override
 		public long timestepMillis() {
-			return Math.max(1L, (long) (getTimestep() * 1000));
+			return getTimestepMilliSeconds();
 		}
 
 		@Override

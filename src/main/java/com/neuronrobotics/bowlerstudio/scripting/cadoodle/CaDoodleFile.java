@@ -528,14 +528,7 @@ public class CaDoodleFile {
 
 		setPercentInitialized(1);
 		try {
-			// Replay fills every cache; restore live robot state to the saved cursor
-			while (getCurrentIndex() > indexStarting) {
-				CaDoodleOperation op = getCurrentOperation();
-				setCurrentIndex(getCurrentIndex() - 1);
-				if (op instanceof ICadoodleOperationUndo)
-					((ICadoodleOperationUndo) op).undo();
-			}
-			setCurrentIndex(indexStarting);
+			restoreReplayCursor(indexStarting);
 			boundsCache.clear();
 			fireOnUpdate(getCurrentOperation());
 			loadImageFromFile();
@@ -544,6 +537,17 @@ public class CaDoodleFile {
 			reportFailure(t);
 		}
 
+	}
+
+	private void restoreReplayCursor(int targetIndex) {
+		// Replay fills every cache; undo future live effects before publishing the saved cursor
+		while (getCurrentIndex() > targetIndex) {
+			CaDoodleOperation op = getCurrentOperation();
+			setCurrentIndex(getCurrentIndex() - 1);
+			if (op instanceof ICadoodleOperationUndo)
+				((ICadoodleOperationUndo) op).undo();
+		}
+		setCurrentIndex(targetIndex);
 	}
 
 	private void fireInitializationDone() {
@@ -691,7 +695,7 @@ public class CaDoodleFile {
 							}
 						}
 						if (getCurrentIndex() != endIndex) {
-							setCurrentIndex(endIndex);
+							restoreReplayCursor(endIndex);
 							fireOnUpdate(getCurrentOperation());
 						}
 					} catch (Exception ex) {

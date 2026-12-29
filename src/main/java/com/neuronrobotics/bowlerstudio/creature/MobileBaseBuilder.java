@@ -35,6 +35,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 public class MobileBaseBuilder {
 	private static final Object CONTROLLER_SCRIPT_LOCK = new Object();
@@ -734,9 +735,15 @@ public class MobileBaseBuilder {
 	}
 
 	public ControllerFeatures getCapibilities() {
+		return capabilities(operation -> true);
+	}
+
+	private ControllerFeatures capabilities(Predicate<CaDoodleOperation> include) {
 		ControllerFeatures test = new ControllerFeatures();
 		for (int i = 0; i < operations.size(); i++) {
 			CaDoodleOperation op = operations.get(i);
+			if (!include.test(op))
+				continue;
 			if (AddRobotController.class.isInstance(op)) {
 				AddRobotController c = (AddRobotController) op;
 
@@ -759,7 +766,8 @@ public class MobileBaseBuilder {
 
 	public void addLimb(AddRobotLimb controller, boolean forceLoad) {
 		LimbOption consumes = controller.getLimbOption();
-		ControllerFeatures available = getCapibilities();
+		boolean registered = operations.contains(controller);
+		ControllerFeatures available = capabilities(operation -> operation != controller);
 		ControllerFeatures required = consumes.getConsumes();
 		if (!available.checkHardware(required) && !forceLoad) {
 			throw new RuntimeException("Robot doesnt have enough resources to support " + controller.getLimbOption());
@@ -771,7 +779,7 @@ public class MobileBaseBuilder {
 					controller.getName(), required.getBatteryPeakWatts(), available.getBatteryPeakWatts(),
 					required.getBatteryWattHours(), available.getBatteryWattHours()));
 		}
-		if (operations.contains(controller)) {
+		if (registered) {
 			DHParameterKinematics kin = mobileBase.getLimbByName(controller.getName());
 			if (kin != null)
 				kin.removeJointSpaceUpdateListener(mobileBase);
@@ -795,7 +803,8 @@ public class MobileBaseBuilder {
 					throw new RuntimeException("Unknown limb type in builder! " + controller.getLimbOption().getType());
 			}
 		}
-		operations.add(controller);
+		if (!registered)
+			operations.add(controller);
 	}
 
 	public boolean checkOptionSupported(LimbOption consumes) {
