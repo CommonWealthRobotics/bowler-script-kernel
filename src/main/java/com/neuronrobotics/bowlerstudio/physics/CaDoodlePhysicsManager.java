@@ -460,7 +460,8 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 			projectBases = new ArrayList<MobileBase>(file.getMobileBases());
 			this.display = Objects.requireNonNull(display, "display");
 			for (CSG part : file.getCurrentState()) {
-				if (part.isHide() || part.isInGroup() || part.getStorage().getValue("no-physics").isPresent())
+				if (part.isHide() || part.isInGroup() || part.isHole()
+						|| part.getStorage().getValue("no-physics").isPresent())
 					continue;
 				visible.add(part);
 				if (part.hasManipulator()) {

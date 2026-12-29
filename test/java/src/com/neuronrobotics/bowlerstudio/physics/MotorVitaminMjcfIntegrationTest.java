@@ -94,12 +94,32 @@ public class MotorVitaminMjcfIntegrationTest {
 			assertEquals(0, ((Element) actuators.item(i)).getElementsByTagName("*").getLength());
 	}
 
+	@Test
+	public void explicitVitaminGainsReachTheMotorWithoutBeingRecalculated() throws Exception {
+		Map<String, Object> gains = new HashMap<>();
+		gains.put("Kp", "0.000012");
+		gains.put("Kv", "0.002");
+		Document document = serialize(false, 25.0, 2.5, 4.0, gains);
+		assertJointRange(document);
+		Element motor = (Element) document.getElementsByTagName("position").item(0);
+		assertVector(motor, "kp", 0.000012);
+		assertVector(motor, "kv", 0.002);
+		assertVector(motor, "gear", 25);
+		assertVector(motor, "forcerange", -2.5 / 25, 2.5 / 25);
+	}
+
 	private Document serialize(boolean passive, Object gear, Object torque, Object speed) throws Exception {
+		return serialize(passive, gear, torque, speed, Collections.emptyMap());
+	}
+
+	private Document serialize(boolean passive, Object gear, Object torque, Object speed, Map<String, Object> gains)
+			throws Exception {
 		String type = "motor-mjcf-" + UUID.randomUUID();
 		ConcurrentHashMap<String, Object> ratings = new ConcurrentHashMap<>();
 		ratings.put("GearRatio", gear);
 		ratings.put("MaxTorqueNewtonmeters", torque);
 		ratings.put("MaxFreeSpeedRadPerSec", speed);
+		ratings.putAll(gains);
 		ConcurrentHashMap<String, ConcurrentHashMap<String, Object>> catalog = new ConcurrentHashMap<>();
 		catalog.put("fixture", ratings);
 		Map<String, ConcurrentHashMap<String, ConcurrentHashMap<String, Object>>> catalogs = catalogs();
@@ -179,11 +199,14 @@ public class MotorVitaminMjcfIntegrationTest {
 		assertVector(motor, "gear", gear);
 		assertVector(motor, "forcerange", -torque / gear, torque / gear);
 		assertEquals("true", motor.getAttribute("forcelimited"));
+		assertVector(motor, "kp", 0.000006);
 		assertVector(motor, "kv", torque / speed / gear / gear);
 		assertVector(motor, "ctrlrange", Math.toRadians(-35) * gear, Math.toRadians(110) * gear);
 	}
 
 	private static Element assertJointRange(Document document) {
+		Element option = (Element) document.getElementsByTagName("option").item(0);
+		assertEquals("implicit", option.getAttribute("integrator"));
 		Element compiler = (Element) document.getElementsByTagName("compiler").item(0);
 		assertEquals("radian", compiler.getAttribute("angle"));
 		NodeList joints = document.getElementsByTagName("joint");

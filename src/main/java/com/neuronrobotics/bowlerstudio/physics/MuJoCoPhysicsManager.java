@@ -11,6 +11,8 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 
 import javax.xml.bind.JAXBException;
 
@@ -60,6 +62,9 @@ import javafx.scene.transform.Affine;
 @SuppressWarnings("restriction")
 public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 	public static final int Density_OF_PLA = 1250;
+	public static final double MAXIMUM_INTEGRATION_TIMESTEP_SECONDS = 0.0005;
+	private Optional<PhysicsStepSchedule> builtStepSchedule = Optional.empty();
+	private Optional<PhysicsStepSchedule> activeStepSchedule = Optional.empty();
 	public Mujoco.Builder<Void> builder = null;
 	public Worldbody.Builder<?> globalFrameBody;
 	public Asset.Builder<?> asset;
@@ -91,7 +96,8 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 	public long timeSinceUIUpdate = 0;
 	public Contact.Builder<?> contacts;
 	public Actuator.Builder<?> actuators;
-	private KwIntegrator integratorType = KwIntegrator.RK_4;
+	// Split stepping needs implicit velocity feedback for low-inertia motor shafts.
+	private KwIntegrator integratorType = KwIntegrator.IMPLICIT;
 	public HashMap<AbstractLink, Double> gearRatios = new HashMap<>();
 	private final Map<AbstractLink, VitaminMotorConfiguration> motorConfigurations = new HashMap<>();
 	private CSGDatabaseInstance db;
@@ -114,7 +120,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		while (getmRuntime().getCurrentSimulationTimeSeconds() < future) {
 			if (getmRuntime().getCurrentSimulationTimeSeconds() < now)
 				throw new InterruptedException("Simulation reset!");
-			Thread.sleep(getmRuntime().getTimestepMilliSeconds());
+			Thread.sleep(getTimestepMilliSeconds());
 		}
 	}
 
@@ -208,6 +214,8 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		if (mRuntime != null)
 			mRuntime.close();
 		mRuntime = null;
+		builtStepSchedule = Optional.empty();
+		activeStepSchedule = Optional.empty();
 		mapNameToCSG.clear();
 		gearRatios.clear();
 		motorConfigurations.clear();
@@ -309,7 +317,17 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 	}
 
 	public long getTimestepMilliSeconds() {
-		return getmRuntime().getTimestepMilliSeconds();
+		return getActiveStepSchedule().getFrameTimestepMilliSeconds();
+	}
+
+	private PhysicsStepSchedule getActiveStepSchedule() {
+		getmRuntime();
+		return activeStepSchedule.orElseThrow(() -> new IllegalStateException("No active physics step schedule"));
+	}
+
+	/** Native timestep of the installed runtime; public frames may contain multiple steps. */
+	public double getIntegrationTimestepSeconds() {
+		return getActiveStepSchedule().getIntegrationTimestepSeconds();
 	}
 
 	public long stepAndWait() {
@@ -338,7 +356,11 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 
 	public void step() {
 		long start = System.currentTimeMillis();
-		getmRuntime().step();
+		MuJoCoModelManager runtime = getmRuntime();
+		PhysicsStepSchedule schedule = getActiveStepSchedule();
+		for (int substep = 0; substep < schedule.getSubstepCount(); substep++) {
+			runtime.step();
+		}
 		if (start - timeSinceUIUpdate > 16) {
 			timeSinceUIUpdate = start;
 			// mj_step2 integrates qpos; refresh its cached body poses before displaying
@@ -485,13 +507,14 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 	}
 
 	public void initializeModel(String name) {
+		PhysicsStepSchedule schedule = new PhysicsStepSchedule(getTimestep(), MAXIMUM_INTEGRATION_TIMESTEP_SECONDS);
 		bodyMassProperties.clear();
 		bodyInertials.clear();
 		meshFiles.clear();
 		builder = Mujoco.builder().withModel(name);
 		builder.addCompiler().withAngle(KwAngle.RADIAN);
 
-		builder.addOption().withTimestep(getTimestep()).withIterations(getIterations())
+		builder.addOption().withTimestep(schedule.getIntegrationTimestepSeconds()).withIterations(getIterations())
 				.withIntegrator(getIntegratorType()).withViscosity(0.00002).withDensity(1.204).addFlag()
 				.withMulticcd(KwEnable.ENABLE);
 		builder.addSize().withMemory("300M");
@@ -515,6 +538,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		}
 		if (!hasFloor)
 			fixedObjects.add(floor);
+		builtStepSchedule = Optional.of(schedule);
 
 	}
 
@@ -792,7 +816,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		if (!conf.isPassive()) {
 
 			actuators.addPosition()// A position controller to model a servo
-					.withKp(VitaminMotorConfiguration.POSITION_GAIN).withForcelimited(KwFalseTrueAuto.TRUE)
+					.withKp(motor.positionGain()).withForcelimited(KwFalseTrueAuto.TRUE)
 					// .withForcerange(range)
 					.withCtrlrange(lower * gear, upper * gear).withForcerange(-newtonMeterLimit, newtonMeterLimit)
 					.withName(name)// name the motor
@@ -1101,6 +1125,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 	 * @param timestep the timestep to set
 	 */
 	public void setTimestep(double timestep) {
+		new PhysicsStepSchedule(timestep, MAXIMUM_INTEGRATION_TIMESTEP_SECONDS);
 		this.timestep = timestep;
 	}
 
@@ -1162,8 +1187,15 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 	 * @param mRuntime the mRuntime to set
 	 */
 	public void setmRuntime(MuJoCoModelManager mRuntime) {
-		this.mRuntime = mRuntime;
+		Objects.requireNonNull(mRuntime, "Runtime");
+		PhysicsStepSchedule schedule = builtStepSchedule
+				.orElseThrow(() -> new IllegalStateException("Initialize a model before installing its runtime"));
+		if (Double.compare(mRuntime.getTimestepSeconds(), schedule.getIntegrationTimestepSeconds()) != 0) {
+			throw new IllegalArgumentException("Runtime native timestep does not match the built physics schedule");
+		}
 		mRuntime.setController(this);
+		this.mRuntime = mRuntime;
+		activeStepSchedule = Optional.of(schedule);
 	}
 
 	public TransformNR mujocoToTransformNR(double[] bodyPose) {
