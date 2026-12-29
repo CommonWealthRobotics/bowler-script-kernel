@@ -147,4 +147,9 @@ public class AddRobotController extends AbstractAddFrom {
 		return ControllerFeatures.getNextIndex(unallocated, provides, controller.getProvides());
 	}
 
+	void rebaseRootDefinition(TransformNR compensation) {
+		if (localLocation != null)
+			localLocation = compensation.times(localLocation);
+	}
+
 }

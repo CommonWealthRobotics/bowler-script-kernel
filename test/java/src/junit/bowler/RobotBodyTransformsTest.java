@@ -50,6 +50,12 @@ public class RobotBodyTransformsTest {
 			public MobileBaseBuilder getBuilder() {
 				return f.builder;
 			}
+
+			@Override
+			protected CSG createFiducial(String name, MobileBase base) {
+				return new Cube(2).toCSG().setName(name).setIsHole(true).setManipulator(RobotBodyTransforms.root(base))
+						.setNoScale(true).setIsMotionLock(true);
+			}
 		};
 		make.setCaDoodleFile(f.file);
 		make.setNames(Collections.singletonList("original"));

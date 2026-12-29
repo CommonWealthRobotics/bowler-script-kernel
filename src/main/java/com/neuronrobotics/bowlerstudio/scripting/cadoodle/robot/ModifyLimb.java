@@ -240,6 +240,17 @@ public class ModifyLimb extends AbstractAddFrom implements ICadoodleOperationUnd
 		return isUndo() ? jointHomeValuesPrevious : jointHomeValues;
 	}
 
+	double[] getTipForReplay(double[] previousJoints) throws Exception {
+		if (isUndo())
+			return jointHomeValuesPrevious;
+		if (tip != null && jointHomeValues == null) {
+			TransformNR localTip = newLimb.inverseOffset(tip);
+			jointHomeValues = newLimb.getDhChain().inverseKinematics(localTip, previousJoints.clone());
+			tip = null;
+		}
+		return jointHomeValues;
+	}
+
 	public TransformNR getTipTF() {
 		double[] vector = getTip();
 		TransformNR fwd = newLimb.forwardKinematics(vector);
@@ -295,6 +306,12 @@ public class ModifyLimb extends AbstractAddFrom implements ICadoodleOperationUnd
 		if (jointHomeValuesPrevious == null)
 			jointHomeValuesPrevious = newLimb.getCurrentJointSpaceTarget();
 		return this;
+	}
+
+	ModifyLimb setLimb(DHParameterKinematics newLimb, double[] previousJoints) {
+		if (jointHomeValuesPrevious == null)
+			jointHomeValuesPrevious = previousJoints.clone();
+		return setLimb(newLimb);
 	}
 
 	@Override
@@ -357,6 +374,13 @@ public class ModifyLimb extends AbstractAddFrom implements ICadoodleOperationUnd
 
 	public List<String> getNames() {
 		return names;
+	}
+
+	void rebaseRootDefinition(TransformNR compensation) {
+		if (base != null)
+			base = compensation.times(base);
+		if (basePrevious != null)
+			basePrevious = compensation.times(basePrevious);
 	}
 
 }

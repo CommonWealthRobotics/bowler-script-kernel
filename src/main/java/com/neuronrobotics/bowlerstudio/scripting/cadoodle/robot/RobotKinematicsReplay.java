@@ -2,7 +2,9 @@ package com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleOperation;
@@ -16,7 +18,7 @@ public final class RobotKinematicsReplay {
 	private RobotKinematicsReplay() {
 	}
 
-	/** Copies creation descriptors; never mutates ControllerOption's cached vitamin poses. */
+	/** Copies creation descriptors into the effective root frame. */
 	public static List<VitaminLocation> controllerVitamins(AddRobotController controller, String prefix,
 			List<CaDoodleOperation> ordered) {
 		TransformNR compensation = new TransformNR();
@@ -28,7 +30,8 @@ public final class RobotKinematicsReplay {
 			}
 			if (afterCreation && operation instanceof SetRobotFiducial) {
 				SetRobotFiducial fiducial = (SetRobotFiducial) operation;
-				if (!isCommitted(fiducial) || !fiducial.rootBeforeSnapshot().isPresent())
+				if (RobotFiducialEdit.creatorIsAuthoritative(fiducial) || !isCommitted(fiducial)
+						|| !fiducial.rootBeforeSnapshot().isPresent())
 					continue;
 				compensation = fiducial.getLocation().inverse().times(fiducial.rootBeforeSnapshot().get())
 						.times(compensation);
@@ -52,21 +55,27 @@ public final class RobotKinematicsReplay {
 
 	public static boolean hasRootRedefinition(List<CaDoodleOperation> ordered) {
 		for (CaDoodleOperation operation : ordered)
-			if (operation instanceof SetRobotFiducial)
+			if (operation instanceof SetRobotFiducial
+					&& !RobotFiducialEdit.creatorIsAuthoritative((SetRobotFiducial) operation))
 				return true;
 		return false;
 	}
 
 	public static void replay(MobileBase base, List<CaDoodleOperation> ordered) {
 		for (CaDoodleOperation operation : ordered) {
-			if (operation instanceof SetRobotFiducial) {
+			if (operation instanceof SetRobotFiducial
+					&& !RobotFiducialEdit.creatorIsAuthoritative((SetRobotFiducial) operation)) {
 				((SetRobotFiducial) operation).applySnapshot(base, true);
 				break;
 			}
 		}
 		Set<String> restored = new HashSet<>();
+		Map<DHParameterKinematics, double[]> effectiveJoints = new LinkedHashMap<>();
 		for (CaDoodleOperation operation : ordered) {
 			if (!(operation instanceof ModifyLimb) && !(operation instanceof SetRobotFiducial))
+				continue;
+			if (operation instanceof SetRobotFiducial
+					&& RobotFiducialEdit.creatorIsAuthoritative((SetRobotFiducial) operation))
 				continue;
 			int index = operation.getCaDoodleFile().opToIndex(operation);
 			int cursor = operation.getCaDoodleFile().getCurrentIndex();
@@ -85,16 +94,29 @@ public final class RobotKinematicsReplay {
 			DHParameterKinematics limb = base.getLimbByName(name);
 			if (limb == null || (!committed && !restored.add(name)))
 				continue;
-			modification.setLimb(limb);
+			double[] previousJoints = effectiveJoints.containsKey(limb)
+					? effectiveJoints.get(limb)
+					: limb.getCurrentJointSpaceTarget();
+			modification.setLimb(limb, previousJoints);
 			if (modification.getBase() != null)
 				limb.setRobotToFiducialTransform(modification.getBase().copy());
-			double[] joints = modification.getTip();
-			if (joints != null) {
-				try {
-					limb.setDesiredJointSpaceVector(joints, limb.getBestTime(joints));
-				} catch (Exception failure) {
-					throw new IllegalStateException("Cannot replay limb " + name, failure);
-				}
+			// Convert legacy task-space tips in their timeline frame; defer physical joint commands.
+			double[] joints;
+			try {
+				joints = modification.getTipForReplay(previousJoints);
+			} catch (Exception failure) {
+				throw new IllegalStateException("Cannot resolve replay target for limb " + name, failure);
+			}
+			if (joints != null)
+				effectiveJoints.put(limb, joints);
+		}
+		for (Map.Entry<DHParameterKinematics, double[]> entry : effectiveJoints.entrySet()) {
+			DHParameterKinematics limb = entry.getKey();
+			double[] joints = entry.getValue();
+			try {
+				limb.setDesiredJointSpaceVector(joints, limb.getBestTime(joints));
+			} catch (Exception failure) {
+				throw new IllegalStateException("Cannot replay limb " + limb.getScriptingName(), failure);
 			}
 		}
 		RobotBodyTransforms.setRootFrame(base, base.getRobotToFiducialTransform());

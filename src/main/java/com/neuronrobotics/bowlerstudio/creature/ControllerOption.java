@@ -70,8 +70,6 @@ public class ControllerOption {
 	javafx.scene.image.Image image = null;
 	CSG indicator = null;
 	File stlFile = null;
-	private ArrayList<VitaminLocation> back;
-	private String baseName;
 
 	public void build(CaDoodleFile f) {
 		if (built)
@@ -238,14 +236,10 @@ public class ControllerOption {
 	}
 
 	public ArrayList<VitaminLocation> getVitamins(TransformNR location, String baseName) {
-		if (back == null) {
-			this.baseName = baseName;
-			back = new ArrayList<VitaminLocation>();
-			for (int i = 0; i < getVitaminNumber(); i++) {
-				TransformNR offset = location.times(getVitaminPose(i));
-				back.add(
-						new VitaminLocation(false, baseName + "_" + i, vitaminType.get(i), vitaminSize.get(i), offset));
-			}
+		ArrayList<VitaminLocation> back = new ArrayList<VitaminLocation>();
+		for (int i = 0; i < getVitaminNumber(); i++) {
+			TransformNR offset = location.times(getVitaminPose(i));
+			back.add(new VitaminLocation(false, baseName + "_" + i, vitaminType.get(i), vitaminSize.get(i), offset));
 		}
 		return back;
 	}

@@ -13,6 +13,7 @@ import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
 import com.neuronrobotics.sdk.common.Log;
 import com.neuronrobotics.sdk.addons.kinematics.MobileBase;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.RobotBodyTransforms;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.RobotFiducialGeometry;
 
 import eu.mihosoft.vrl.v3d.CSG;
 import eu.mihosoft.vrl.v3d.MissingManipulatorException;
@@ -75,10 +76,6 @@ public class Group extends AbstractAddFrom {
 						Log.error(new Exception("Groups can not be made with objects that are within groups"));
 						continue;
 					}
-					if (csg.isNoScale())
-						noscale = true;
-					if (csg.isMotionLock())
-						nomove = true;
 					Optional<String> mobileBaseName = csg.getMobileBaseName();
 					if (mobileBaseName.isPresent()) {
 						if (mobileBase == null)
@@ -86,9 +83,6 @@ public class Group extends AbstractAddFrom {
 						if (!mobileBase.contentEquals(mobileBaseName.get())) {
 							continue;// skip grouping any item that is of a different mobile base;
 						}
-					}
-					if (csg.hasManufacturing()) {
-						mfg = csg.getManufacturing();
 					}
 					if (csg.hasManipulator())
 						try {
@@ -121,6 +115,15 @@ public class Group extends AbstractAddFrom {
 		}
 		for (CSG c : replace) {
 			back.remove(c);
+		}
+		// Preserve fixed-size features; cutters cannot immobilize or suppress manufacturing of a solid;
+		for (CSG member : replace) {
+			noscale |= member.isNoScale();
+			if (!solids.isEmpty() && member.isHole())
+				continue;
+			nomove |= member.isMotionLock();
+			if (member.hasManufacturing())
+				mfg = member.getManufacturing();
 		}
 		CSG result = null;
 		if (holes.size() > 0 && solids.size() == 0) {
@@ -174,6 +177,7 @@ public class Group extends AbstractAddFrom {
 				.getMapOfparametrics(getCaDoodleFile().getCsgDBinstance());
 		if (mapOfparametrics != null)
 			mapOfparametrics.clear();
+		result.getStorage().delete(RobotFiducialGeometry.OWNER_KEY);
 		result.addIsGroupResult(getGroupID());
 		result.setName(getGroupID());
 		result.setUserDefinedName("Group of " + names.size());

@@ -616,10 +616,12 @@ public class MobileBaseBuilder {
 	// object and one object can sit at two timeline indices; the stored
 	// snapshot carries the as-added state when nothing was committed before
 	private void applyModification(ModifyLimb first, ArrayList<CaDoodleOperation> ordered) {
-		String limbName = first.getLimb() == null ? null : first.getLimb().getScriptingName();
+		String limbName = first.getLimbName();
 		if (limbName == null)
 			return;
-		DHParameterKinematics kin = null;
+		DHParameterKinematics kin = mobileBase.getLimbByName(limbName);
+		if (kin == null)
+			return;
 		boolean undoneRestored = false;
 		int cursor = -1;
 		if (first.getCaDoodleFile() != null)
@@ -629,10 +631,9 @@ public class MobileBaseBuilder {
 			if (!ModifyLimb.class.isInstance(op))
 				continue;
 			ModifyLimb mod = (ModifyLimb) op;
-			if (mod.getLimb() == null || !mod.getLimb().getScriptingName().contentEquals(limbName))
+			if (!limbName.equals(mod.getLimbName()))
 				continue;
-			if (kin == null)
-				kin = mod.getLimb();
+			mod.setLimb(kin);
 			int opIndex = getOperationIndex(op);
 			// undone means past the cursor, or sitting exactly on it with the
 			// undo flag raised (back() steps the cursor down before undo()
@@ -844,7 +845,6 @@ public class MobileBaseBuilder {
 
 	public MobileBaseCadManager getCadManager() {
 		MobileBaseCadManager mobileBaseCadManager = loadCadManager(db, mobileBase);
-		mobileBaseCadManager.getFiducials(db, mobileBase);
 		mobileBaseCadManager.setAutoRegen(false);
 		mobileBaseCadManager.setConfigurationViewerMode(false);
 		return mobileBaseCadManager;

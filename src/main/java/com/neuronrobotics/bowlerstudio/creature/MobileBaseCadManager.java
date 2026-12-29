@@ -8,7 +8,6 @@ import java.nio.file.WatchEvent;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -70,7 +69,6 @@ public class MobileBaseCadManager implements Runnable {
 	private HashMap<DHParameterKinematics, ArrayList<CSG>> DHtoCadMap = new HashMap<>();
 	private HashMap<LinkConfiguration, ArrayList<CSG>> LinktoCadMap = new HashMap<>();
 	private HashMap<MobileBase, ArrayList<CSG>> BasetoCadMap = new HashMap<>();
-	private final IdentityHashMap<MobileBase, CSG> fiducials = new IdentityHashMap<>();
 	private HashMap<VitaminLocation, CSG> vitaminCad = new HashMap<>();
 	private HashMap<VitaminLocation, CSG> vitaminDisplay = new HashMap<>();
 	private HashMap<VitaminLocation, Affine> vitaminLocation = new HashMap<>();
@@ -95,62 +93,6 @@ public class MobileBaseCadManager implements Runnable {
 	private CSGDatabaseInstance db;
 	private String[] configDisplayData = new String[]{
 			"https://github.com/CommonWealthRobotics/DHParametersCadDisplay.git", "dhcad.groovy"};;
-
-	/** Returns the manager-owned, root-local marker and registers it as a body part. */
-	public CSG getFiducial(CSGDatabaseInstance db) {
-		return getFiducial(db, getMobileBase());
-	}
-
-	protected CSG createFiducialPin(CSGDatabaseInstance db) throws Exception {
-		return Vitamins.get(db, "ElecFreakPin", "RoundRound");
-	}
-
-	public synchronized CSG getFiducial(CSGDatabaseInstance db, MobileBase body) {
-		Affine root;
-		synchronized (body) {
-			if (body.getRootListener() == null) {
-				Affine created = new Affine();
-				TransformFactory.nrToAffine(body.forwardOffset(new TransformNR()), created);
-				body.setRootListener(created);
-			}
-			root = (Affine) body.getRootListener();
-		}
-		CSG marker = fiducials.get(body);
-		if (marker == null) {
-			try {
-				marker = RobotFiducialVisualizer.create(createFiducialPin(db), body, root);
-			} catch (Exception error) {
-				throw new IllegalStateException("Unable to create robot fiducial for " + body.getScriptingName(),
-						error);
-			}
-			fiducials.put(body, marker);
-		}
-		marker.setManipulator(root);
-		markDisplayOnly(marker);
-		addUnique(BasetoCadMap.computeIfAbsent(body, key -> new ArrayList<>()), marker);
-		addUnique(allCad, marker);
-		return marker;
-	}
-
-	/** Ensures one manager-owned marker per body identity in the requested subtree. */
-	public List<CSG> getFiducials(CSGDatabaseInstance db, MobileBase root) {
-		ArrayList<CSG> result = new ArrayList<>();
-		collectFiducials(db, root, new IdentityHashMap<>(), result);
-		return result;
-	}
-
-	private void collectFiducials(CSGDatabaseInstance db, MobileBase body, IdentityHashMap<MobileBase, Boolean> visited,
-			List<CSG> result) {
-		if (visited.put(body, Boolean.TRUE) != null)
-			return;
-		result.add(getFiducial(db, body));
-		for (DHParameterKinematics limb : body.getAllDHChains())
-			for (int i = 0; i < limb.getNumberOfLinks(); i++) {
-				MobileBase follower = limb.getDhLink(i).getSlaveMobileBase();
-				if (follower != null)
-					collectFiducials(db, follower, visited, result);
-			}
-	}
 
 	private static void addUnique(ArrayList<CSG> parts, CSG part) {
 		if (!parts.contains(part))
@@ -1077,7 +1019,6 @@ public class MobileBaseCadManager implements Runnable {
 				getUi().highlightException(getCadScriptFromMobileBase(base), error);
 			}
 		}
-		getFiducial(csgDatabaseInstance, base);
 		for (CSG part : bodyParts)
 			addUnique(allCad, part);
 		setProgress(0.35);
@@ -1104,7 +1045,7 @@ public class MobileBaseCadManager implements Runnable {
 				}
 		}
 		ArrayList<CSG> result = new ArrayList<>();
-		collectBodyTree(base, result, true);
+		collectBodyTree(base, result);
 		for (MobileBaseCadManager follower : slaves)
 			for (CSG part : follower.generateBody(csgDatabaseInstance, follower.base, true)) {
 				addUnique(allCad, part);
@@ -1115,10 +1056,8 @@ public class MobileBaseCadManager implements Runnable {
 		return result;
 	}
 
-	private void collectBodyTree(MobileBase body, ArrayList<CSG> result, boolean includeFiducials) {
+	private void collectBodyTree(MobileBase body, ArrayList<CSG> result) {
 		for (CSG part : BasetoCadMap.getOrDefault(body, new ArrayList<>())) {
-			if (!includeFiducials && part == fiducials.get(body))
-				continue;
 			addUnique(result, part);
 			addUnique(allCad, part);
 		}
@@ -1130,7 +1069,7 @@ public class MobileBaseCadManager implements Runnable {
 			for (int i = 0; i < limb.getNumberOfLinks(); i++) {
 				MobileBase follower = limb.getDhLink(i).getSlaveMobileBase();
 				if (follower != null)
-					collectBodyTree(follower, result, includeFiducials);
+					collectBodyTree(follower, result);
 			}
 		}
 	}
@@ -1417,7 +1356,7 @@ public class MobileBaseCadManager implements Runnable {
 		for (int i = 0; i < dh.getNumberOfLinks(); i++) {
 			MobileBase follower = dh.getDhLink(i).getSlaveMobileBase();
 			if (follower != null)
-				collectBodyTree(follower, result, false);
+				collectBodyTree(follower, result);
 		}
 		return result;
 	}

@@ -69,7 +69,7 @@ public final class RobotBodyTransforms {
 	public static Map<String, MobileBase> selectedBases(CaDoodleFile file, List<String> names, List<CSG> state) {
 		Map<String, MobileBase> selected = new LinkedHashMap<String, MobileBase>();
 		for (CSG csg : state) {
-			if (!names.contains(csg.getName()) || csg.isLock())
+			if (!names.contains(csg.getName()) || csg.isLock() || csg.isMotionLock())
 				continue;
 			for (Map.Entry<String, MobileBaseBuilder> entry : file.getRobots().entrySet()) {
 				MobileBase base = entry.getValue().getMobileBase();

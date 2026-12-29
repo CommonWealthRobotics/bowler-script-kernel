@@ -85,6 +85,8 @@ public class SetRobotFiducial extends CaDoodleOperation implements ICadoodleOper
 
 	@Override
 	public List<CSG> process(List<CSG> incoming) {
+		if (RobotFiducialEdit.creatorIsAuthoritative(this))
+			return incoming;
 		MobileBaseBuilder builder = builder();
 		MobileBase base = builder.getMobileBase();
 		if (!initialized) {
@@ -112,8 +114,11 @@ public class SetRobotFiducial extends CaDoodleOperation implements ICadoodleOper
 		TransformNR compensation = location.inverse().times(rootBefore);
 		List<CSG> result = new ArrayList<>(incoming.size());
 		for (CSG source : incoming) {
-			if (RobotFiducialGeometry.belongsTo(source, robotName))
+			if (RobotFiducialGeometry.belongsTo(source, robotName)) {
+				source.setManipulator(RobotBodyTransforms.root(base));
+				result.add(source);
 				continue;
+			}
 			if (!RobotBodyTransforms.owns(base, source)) {
 				result.add(source);
 				continue;
@@ -139,6 +144,8 @@ public class SetRobotFiducial extends CaDoodleOperation implements ICadoodleOper
 
 	/** Absolute snapshots make rebuilds independent of current limb identities and prior replay. */
 	public void applySnapshot(MobileBase base, boolean before) {
+		if (RobotFiducialEdit.creatorIsAuthoritative(this))
+			return;
 		if (!initialized)
 			throw new IllegalStateException("The center has not been committed");
 		Map<String, TransformNR> limbs = before ? limbsBefore : limbsAfter;
@@ -159,12 +166,16 @@ public class SetRobotFiducial extends CaDoodleOperation implements ICadoodleOper
 	@Override
 	public void undo() {
 		undo = true;
+		if (RobotFiducialEdit.creatorIsAuthoritative(this))
+			return;
 		applySnapshot(builder().getMobileBase(), true);
 	}
 
 	@Override
 	public void redo() {
 		undo = false;
+		if (RobotFiducialEdit.creatorIsAuthoritative(this))
+			return;
 		applySnapshot(builder().getMobileBase(), false);
 	}
 

@@ -214,4 +214,12 @@ public class AddRobotLimb extends AbstractAddFrom implements ICadoodleOperationU
 			unallocatedProvides = new ControllerFeatures();
 		return unallocatedProvides;
 	}
+
+	void rebaseRootDefinition(TransformNR compensation) {
+		if (localLocation != null)
+			localLocation = compensation.times(localLocation);
+		if (asAddedBase != null)
+			asAddedBase = compensation.times(asAddedBase);
+	}
+
 }
