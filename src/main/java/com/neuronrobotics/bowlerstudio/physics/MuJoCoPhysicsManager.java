@@ -25,6 +25,7 @@ import org.mujoco.xml.Contact;
 import org.mujoco.xml.Geom;
 import org.mujoco.xml.Inertial;
 import org.mujoco.xml.Joint;
+import org.mujoco.xml.KwAngle;
 import org.mujoco.xml.KwBool;
 import org.mujoco.xml.KwBuiltin;
 import org.mujoco.xml.KwEnable;
@@ -92,6 +93,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 	public Actuator.Builder<?> actuators;
 	private KwIntegrator integratorType = KwIntegrator.RK_4;
 	public HashMap<AbstractLink, Double> gearRatios = new HashMap<>();
+	private final Map<AbstractLink, VitaminMotorConfiguration> motorConfigurations = new HashMap<>();
 	private CSGDatabaseInstance db;
 	private final Map<Body.Builder<?>, MeshMassProperties> bodyMassProperties = new HashMap<>();
 	private final Map<Body.Builder<?>, Inertial.Builder<?>> bodyInertials = new HashMap<>();
@@ -148,7 +150,8 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 				continue;
 			if (link.getLinkConfiguration().isPassive())
 				continue;
-			double target = Math.toRadians(link.getCurrentEngineeringUnits()) * gearRatios.get(link);
+			double target = motorConfigurations.get(link)
+					.controlTarget(Math.toRadians(link.getCurrentEngineeringUnits()), positions.get(s));
 			// double error = target-positions.get(s);
 			// double effort = error * kp;
 			// com.neuronrobotics.sdk.common.Log.error("Actuator "+s+" position
@@ -207,6 +210,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		mRuntime = null;
 		mapNameToCSG.clear();
 		gearRatios.clear();
+		motorConfigurations.clear();
 		geomToCSGMap.clear();
 		geomToSourceCSG.clear();
 		bodyMassProperties.clear();
@@ -485,6 +489,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		bodyInertials.clear();
 		meshFiles.clear();
 		builder = Mujoco.builder().withModel(name);
+		builder.addCompiler().withAngle(KwAngle.RADIAN);
 
 		builder.addOption().withTimestep(getTimestep()).withIterations(getIterations())
 				.withIntegrator(getIntegratorType()).withViscosity(0.00002).withDensity(1.204).addFlag()
@@ -759,7 +764,10 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 				location.getRotation().getRotationMatrix2QuaturnionZ());
 		linkToBulderMap.put(link, linkBody);
 
-		double gear = 660;
+		VitaminMotorConfiguration motor = new VitaminMotorConfiguration(
+				Vitamins.getConfiguration(conf.getElectroMechanicalType(), conf.getElectroMechanicalSize()));
+		motorConfigurations.put(link, motor);
+		double gear = motor.gearRatio();
 		gearRatios.put(link, 1.0d * gear);
 		double upper = Math.toRadians(link.getMaxEngineeringUnits());
 		double lower = Math.toRadians(link.getMinEngineeringUnits());
@@ -771,7 +779,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		/// position=0;
 		jointBuilder.withPos(0d, 0d, 0d)// the kinematic center
 				.withAxis(0d, 0d, 1d) // rotate about the z axis per dh convention
-				.withRange(lower * gear, upper * gear) // engineering units range
+				.withRange(lower, upper) // joint coordinates are output-shaft radians
 				.withRef(0d) // set the reference position on loading as the links 0 degrees value
 				.withType(KwJointtype.HINGE) // hinge type
 				.withLimited(KwFalseTrueAuto.TRUE).withFrictionloss(conf.isPassive() ? 0.0001 : 0.01)// experementally
@@ -780,27 +788,17 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 				// .withDamping(BigDecimal.valueOf(0.000001))
 				// .withStiffness(BigDecimal.valueOf(1))
 				.withSolreflimit(4e-3, 1d).withSolimplimit(0.95, 0.99, 1e-3).withName(name);
-		double forceKgCm = 3.5;// mg92b default
-		Map<String, Object> configELectroMech = Vitamins.getConfiguration(conf.getElectroMechanicalType(),
-				conf.getElectroMechanicalSize());
-		Object torque = configELectroMech.get("MaxTorqueNewtonmeters");
-		double newtonMeterLimit;
-		if (torque != null) {
-			newtonMeterLimit = Double.parseDouble(torque.toString()) / gear;
-		} else {
-			newtonMeterLimit = 0.0980665 * forceKgCm / gear;
-		}
+		double newtonMeterLimit = motor.actuatorForceLimit();
 		if (!conf.isPassive()) {
 
 			actuators.addPosition()// A position controller to model a servo
-					.withKp(0.000006) // experementally determined value
-					// .withForcelimited(true)
+					.withKp(VitaminMotorConfiguration.POSITION_GAIN).withForcelimited(KwFalseTrueAuto.TRUE)
 					// .withForcerange(range)
 					.withCtrlrange(lower * gear, upper * gear).withForcerange(-newtonMeterLimit, newtonMeterLimit)
 					.withName(name)// name the motor
 					.withJoint(name)// which joint this motor powers
 					.withGear(gear) // gear ratio between virtual motor and output
-					.withKv(0.00000001); // damping term experementally determenied
+					.withKv(motor.damping());
 			// .withInheritrange(BigDecimal.valueOf(rangeVal));// sets the range of the
 			// control signal to match the limits
 		}
