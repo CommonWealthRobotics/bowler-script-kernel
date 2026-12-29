@@ -7,6 +7,8 @@ import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleOperation;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotController;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.ModifyLimb;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.SetRobotFiducial;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.RobotKinematicsReplay;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.RobotResourceUnavailible;
 import com.neuronrobotics.sdk.addons.kinematics.DHParameterKinematics;
 import com.neuronrobotics.sdk.addons.kinematics.AbstractLink;
@@ -177,8 +179,6 @@ public class MobileBaseBuilder {
 
 	public MobileBase cloneMobileBase(MobileBase source) {
 		try {
-			// Create a deep copy by serializing and deserializing XML
-			String xml = source.getXml();
 			MobileBase clone = new MobileBase();
 			clone.setScriptingName(source.getScriptingName());
 
@@ -491,10 +491,15 @@ public class MobileBaseBuilder {
 			CaDoodleOperation op = ordered.get(i);
 			if (AddRobotController.class.isInstance(op)) {
 				AddRobotController con = (AddRobotController) op;
-				for (VitaminLocation l : con.getVitamins(con.getName() + "_" + i)) {
+				for (VitaminLocation l : RobotKinematicsReplay.controllerVitamins(con, con.getName() + "_" + i,
+						ordered)) {
 					try {
 						if (!mobileBase.hasVitamin(l))
 							mobileBase.addVitamin(l);
+						else
+							for (VitaminLocation existing : mobileBase.getVitamins())
+								if (existing.getName().equals(l.getName()))
+									existing.setLocation(l.getLocation().copy());
 					} catch (Exception ex) {
 						com.neuronrobotics.sdk.common.Log.error(ex);
 
@@ -555,9 +560,11 @@ public class MobileBaseBuilder {
 			} catch (RobotResourceUnavailible ex) {
 				Log.error(ex);
 			}
-			if (ModifyLimb.class.isInstance(op))
+			if (ModifyLimb.class.isInstance(op) && !RobotKinematicsReplay.hasRootRedefinition(ordered))
 				applyModification((ModifyLimb) op, ordered);
 		}
+		if (RobotKinematicsReplay.hasRootRedefinition(ordered))
+			RobotKinematicsReplay.replay(mobileBase, ordered);
 		operations.removeAll(toRemove);
 		getCadManager().render();
 
@@ -674,6 +681,21 @@ public class MobileBaseBuilder {
 		}
 	}
 
+	/** Includes controller vitamins whose CAD has not yet been built. */
+	public List<VitaminLocation> getRootControllerVitamins() {
+		ArrayList<CaDoodleOperation> ordered = new ArrayList<>(operations);
+		ordered.sort((a, b) -> Integer.compare(getOperationIndex(a), getOperationIndex(b)));
+		List<VitaminLocation> result = new ArrayList<>();
+		for (int i = 0; i < ordered.size(); i++) {
+			if (ordered.get(i) instanceof AddRobotController) {
+				AddRobotController controller = (AddRobotController) ordered.get(i);
+				result.addAll(
+						RobotKinematicsReplay.controllerVitamins(controller, controller.getName() + "_" + i, ordered));
+			}
+		}
+		return result;
+	}
+
 	public void addController(AddRobotController controller) {
 		if (!operations.contains(controller))
 			operations.add(controller);
@@ -779,6 +801,15 @@ public class MobileBaseBuilder {
 		return getCapibilities().checkHardware(consumes.getConsumes());
 	}
 
+	public void addFiducial(SetRobotFiducial operation) {
+		if (!operations.contains(operation))
+			operations.add(operation);
+	}
+
+	public void removeFiducial(SetRobotFiducial operation) {
+		operations.remove(operation);
+	}
+
 	public void addModification(ModifyLimb modifyLimb) {
 		if (!operations.contains(modifyLimb))
 			operations.add(modifyLimb);
@@ -812,10 +843,15 @@ public class MobileBaseBuilder {
 	}
 
 	public MobileBaseCadManager getCadManager() {
-		MobileBaseCadManager mobileBaseCadManager = MobileBaseCadManager.get(db, mobileBase);
+		MobileBaseCadManager mobileBaseCadManager = loadCadManager(db, mobileBase);
+		mobileBaseCadManager.getFiducials(db, mobileBase);
 		mobileBaseCadManager.setAutoRegen(false);
 		mobileBaseCadManager.setConfigurationViewerMode(false);
 		return mobileBaseCadManager;
+	}
+
+	protected MobileBaseCadManager loadCadManager(CSGDatabaseInstance db, MobileBase base) {
+		return MobileBaseCadManager.get(db, base);
 	}
 
 	public void clear(CaDoodleOperation from) {

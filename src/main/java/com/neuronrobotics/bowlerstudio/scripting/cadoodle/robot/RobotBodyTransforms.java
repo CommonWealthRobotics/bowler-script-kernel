@@ -98,6 +98,18 @@ public final class RobotBodyTransforms {
 		root(base);
 		base.stopDrive();
 		base.setGlobalToFiducialTransform(fiducialToGlobal.copy());
+		updateFrames(base);
+	}
+
+	/** Preserve F while redefining the kinematics center; callers compensate local geometry and limbs. */
+	public static void setRootFrame(MobileBase base, TransformNR robotToFiducial) {
+		root(base);
+		base.stopDrive();
+		base.setRobotToFiducialTransform(robotToFiducial.copy());
+		updateFrames(base);
+	}
+
+	private static void updateFrames(MobileBase base) {
 		TransformNR worldFromBody = worldFromRoot(base);
 		for (DHParameterKinematics limb : base.getAllDHChains()) {
 			limb.setGlobalToFiducialTransform(worldFromBody.copy());

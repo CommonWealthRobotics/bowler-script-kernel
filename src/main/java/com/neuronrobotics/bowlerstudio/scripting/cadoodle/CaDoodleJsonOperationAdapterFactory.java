@@ -8,6 +8,7 @@ import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotControll
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.MakeRobot;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.ModifyLimb;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.SetRobotFiducial;
 
 import eu.mihosoft.vrl.v3d.Vector3d;
 
@@ -28,6 +29,7 @@ public class CaDoodleJsonOperationAdapterFactory implements TypeAdapterFactory {
 		registerType("ConvertTogroovy", ConvertToBowlerScript.class);
 		registerType("AddRobotController", AddRobotController.class);
 		registerType("AddRobotLimb", AddRobotLimb.class);
+		registerType("SetRobotFiducial", SetRobotFiducial.class);
 		registerType("Align", Align.class);
 		registerType("Allign", Align.class);// Legacy spelling mistake
 		registerType("Delete", Delete.class);

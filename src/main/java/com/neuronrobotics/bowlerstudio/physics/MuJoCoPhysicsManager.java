@@ -2,6 +2,7 @@ package com.neuronrobotics.bowlerstudio.physics;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -47,10 +48,8 @@ import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
 import com.neuronrobotics.sdk.addons.kinematics.time.ITimeProvider;
 
 import eu.mihosoft.vrl.v3d.CSG;
-import eu.mihosoft.vrl.v3d.ColinearPointsException;
 import eu.mihosoft.vrl.v3d.Cube;
 import eu.mihosoft.vrl.v3d.MissingManipulatorException;
-import eu.mihosoft.vrl.v3d.Polygon;
 import eu.mihosoft.vrl.v3d.Transform;
 import eu.mihosoft.vrl.v3d.Vector3d;
 import eu.mihosoft.vrl.v3d.parametrics.CSGDatabaseInstance;
@@ -96,6 +95,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 	private CSGDatabaseInstance db;
 	private final Map<Body.Builder<?>, MeshMassProperties> bodyMassProperties = new HashMap<>();
 	private final Map<Body.Builder<?>, Inertial.Builder<?>> bodyInertials = new HashMap<>();
+	private final Map<String, File> meshFiles = new HashMap<>();
 
 	public long currentTimeMillis() {
 		return (long) (getmRuntime().getCurrentSimulationTimeSeconds() * 1000.0);
@@ -211,6 +211,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		geomToSourceCSG.clear();
 		bodyMassProperties.clear();
 		bodyInertials.clear();
+		meshFiles.clear();
 	}
 
 	public int getLinkIndex(AbstractLink l, DHParameterKinematics k) {
@@ -336,7 +337,8 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		getmRuntime().step();
 		if (start - timeSinceUIUpdate > 16) {
 			timeSinceUIUpdate = start;
-			// mj_step2 integrates qpos; refresh its cached body poses before displaying this tick.
+			// mj_step2 integrates qpos; refresh its cached body poses before displaying
+			// this tick.
 			MuJoCoLib.mj_kinematics(getmRuntime().getModel(), getmRuntime().getData());
 			HashMap<String, TransformNR> poss = new HashMap<>();
 			for (Iterator<String> iterator = getmRuntime().getBodyNames().iterator(); iterator.hasNext();) {
@@ -377,6 +379,35 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 	protected void registerAnimation(CSG source, String body, TransformNR offset) {
 	}
 
+	protected interface CadSource {
+		ArrayList<CSG> getBaseCad();
+
+		ArrayList<CSG> getLinkCad(LinkConfiguration configuration);
+
+		boolean checkLinkPhysics(LinkConfiguration configuration);
+	}
+
+	protected CadSource loadCadSource(CSGDatabaseInstance database, MobileBase base) {
+		MobileBaseCadManager manager = MobileBaseCadManager.get(database, base);
+		loadCadForMobileBase(database, manager);
+		return new CadSource() {
+			@Override
+			public ArrayList<CSG> getBaseCad() {
+				return MuJoCoPhysicsManager.this.getBaseCad(manager, base);
+			}
+
+			@Override
+			public ArrayList<CSG> getLinkCad(LinkConfiguration configuration) {
+				return MuJoCoPhysicsManager.this.getLinkCad(manager, configuration);
+			}
+
+			@Override
+			public boolean checkLinkPhysics(LinkConfiguration configuration) {
+				return MuJoCoPhysicsManager.this.checkLinkPhysics(manager, configuration);
+			}
+		};
+	}
+
 	protected ArrayList<CSG> getBaseCad(MobileBaseCadManager manager, MobileBase base) {
 		return manager.getAllCad();
 	}
@@ -408,13 +439,6 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 
 	protected MeshMassProperties massProperties(CSG source, CSG bodyGeometry, TransformNR sourceToBody) {
 		return MeshMassProperties.of(bodyGeometry, Density_OF_PLA);
-	}
-
-	protected void updateBaseMass(MobileBase base, MeshMassProperties properties) {
-	}
-
-	protected void updateLinkMass(LinkConfiguration configuration, TransformNR tipToBody,
-			MeshMassProperties properties) {
 	}
 
 	private void registerMass(Body.Builder<?> body, Geom.Builder<?> geom, CSG source, CSG bodyGeometry,
@@ -459,6 +483,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 	public void initializeModel(String name) {
 		bodyMassProperties.clear();
 		bodyInertials.clear();
+		meshFiles.clear();
 		builder = Mujoco.builder().withModel(name);
 
 		builder.addOption().withTimestep(getTimestep()).withIterations(getIterations())
@@ -524,8 +549,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 
 		// println "\n\nLowest point "+lowestPoint+" \n\n";
 		String bodyName = getMujocoName(cat);
-		MobileBaseCadManager cadMan = MobileBaseCadManager.get(db, cat);
-		loadCadForMobileBase(db, cadMan);
+		CadSource cad = loadCadSource(db, cat);
 		double lowestPoint;
 
 		int bodyParts = 0;
@@ -565,7 +589,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 		}
 		addBody.withName(bodyName);
 
-		ArrayList<CSG> arrayList = getBaseCad(cadMan, cat);
+		ArrayList<CSG> arrayList = cad.getBaseCad();
 		HashMap<CSG, TransformNR> baseParts = new HashMap<>();
 		HashMap<CSG, TransformNR> limbBase = new HashMap<>();
 
@@ -656,7 +680,7 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 
 				AbstractLink link = l.getAbstractLink(i);
 				LinkConfiguration conf = link.getLinkConfiguration();
-				if (!checkLinkPhysics(cadMan, conf))
+				if (!cad.checkLinkPhysics(conf))
 					continue;
 				String name = getLinkName(cat, l, i);
 				if (!(name.length() > 0)) {
@@ -682,24 +706,15 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 				AbstractLink link = k.getAbstractLink(i);
 
 				LinkConfiguration conf = link.getLinkConfiguration();
-				ArrayList<CSG> parts = getLinkCad(cadMan, conf);
-				if (checkLinkPhysics(cadMan, conf))
+				ArrayList<CSG> parts = cad.getLinkCad(conf);
+				if (cad.checkLinkPhysics(conf))
 					linkBody = loadLink(cat, k, i, parts, linkBody, linkToBulder);
 				MobileBase follower = k.getFollowerMobileBase(link);
 				if (follower != null) {
 					loadBase(db, follower, linkBody, k.getDHStep(i));
 				}
 			}
-			for (int i = 0; i < k.getNumberOfLinks(); i++) {
-				AbstractLink link = k.getAbstractLink(i);
-				MeshMassProperties properties = bodyMassProperties.get(linkToBulder.get(link));
-				if (properties != null)
-					updateLinkMass(link.getLinkConfiguration(), new TransformNR(k.getDhLink(i).DhStep(0)), properties);
-			}
 		}
-		MeshMassProperties properties = bodyMassProperties.get(addBody);
-		if (properties != null)
-			updateBaseMass(cat, properties);
 	}
 
 	public Body.Builder<?> loadLink(MobileBase cat, DHParameterKinematics l, int index, ArrayList<CSG> cad,
@@ -1002,53 +1017,16 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 	}
 
 	public void putCSGInAssets(String nameOfCSG, CSG hull, boolean isFree) throws IOException {
+		if (hull.getNumberOfTriangles() < 4)
+			throw new IOException("No Triangles!");
 		count++;
 
-		File tempFile;
-		boolean useCache = false;
-		if (workingDir == null) {
-			tempFile = File.createTempFile(nameOfCSG + "-", ".obj");
-			tempFile.deleteOnExit();
-		} else {
-			tempFile = new File(workingDir.getAbsolutePath() + "/" + nameOfCSG + ".obj");
-			if (tempFile.exists()) {
-				// this should be enabled using a hash of the configuration to determine if the
-				// files are stale
-				// useCache=true;
-			}
-		}
-		if (!useCache) {
-			long start = System.currentTimeMillis();
-			System.out.print("\nWriting " + tempFile.getName());
-			ArrayList<Vector3d> points = new ArrayList<>();
-			List<Polygon> polygons;
-			try {
-				polygons = hull.generatePolygonsFromMesh();
-				for (int j = 0; j < polygons.size(); j++) {
-					Polygon p = polygons.get(j);
-					List<Vector3d> points2 = p.getPoints();
-					for (int i = 0; i < points2.size(); i++) {
-						Vector3d v = points2.get(i);
-						points.add(v);
-					}
-				}
-				String obj = hull.toObjString();
+		File tempFile = meshFile(nameOfCSG);
+		long start = System.currentTimeMillis();
+		System.out.print("\nWriting " + tempFile.getName());
+		Files.write(tempFile.toPath(), hull.toObjString().getBytes(StandardCharsets.UTF_8));
+		System.out.print(" " + (System.currentTimeMillis() - start + "\n"));
 
-				// InputStream in=new
-				// ByteArrayInputStream(obj.getBytes(StandardCharsets.UTF_8));
-				//
-				// ObjImporter importer = new ObjImporter(in);
-
-				Files.write(Paths.get(tempFile.getAbsolutePath()), obj.getBytes());
-				System.out.print(" " + (System.currentTimeMillis() - start + "\n"));
-			} catch (ColinearPointsException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
-
-		} else {
-			com.neuronrobotics.sdk.common.Log.error("Loading cache " + tempFile.getName());
-		}
 		if (isFree) {
 			asset.addTexture()
 					.withRgb1((double) hull.getColor().getRed(), (double) hull.getColor().getGreen(),
@@ -1064,13 +1042,25 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 							(double) hull.getColor().getBlue())
 					.withName(nameOfCSG).withType("2d").withBuiltin(KwBuiltin.GRADIENT).withWidth(100).withHeight(100);
 		}
-		asset.addMaterial().withName(nameOfCSG).withTexture(nameOfCSG)
+		asset.addMaterial().withName(nameOfCSG).withTexture(nameOfCSG);
+		// Mesh coordinates are millimeters; MuJoCo uses meters.
+		asset.addMesh().withFile(workingDir == null ? tempFile.getAbsolutePath() : tempFile.getName())
+				.withName(nameOfCSG).withScale(0.001, 0.001, 0.001);
+	}
 
-		;
-
-		asset.addMesh().withFile(tempFile.getName()).withName(nameOfCSG).withScale(0.001, 0.001, 0.001)// convert from mm
-																										// to meters
-		;
+	private File meshFile(String assetName) throws IOException {
+		File file = meshFiles.get(assetName);
+		if (file == null) {
+			// Logical names may contain paths; only generated identifiers become filenames.
+			if (workingDir == null) {
+				file = File.createTempFile("cadoodle-mesh-", ".obj");
+				file.deleteOnExit();
+			} else {
+				file = new File(workingDir, "mesh-" + meshFiles.size() + ".obj");
+			}
+			meshFiles.put(assetName, file);
+		}
+		return file;
 	}
 
 	public String getMujocoName(MobileBase cat) {

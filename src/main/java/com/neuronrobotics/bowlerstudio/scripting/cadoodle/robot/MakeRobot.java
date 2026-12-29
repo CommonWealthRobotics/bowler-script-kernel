@@ -8,6 +8,7 @@ import java.util.List;
 import com.google.gson.annotations.Expose;
 import com.neuronrobotics.bowlerstudio.creature.MobileBaseBuilder;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.AbstractAddFrom;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleOperation;
 import eu.mihosoft.vrl.v3d.CSG;
 import com.neuronrobotics.sdk.addons.kinematics.MobileBase;
 import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
@@ -18,6 +19,8 @@ public class MakeRobot extends AbstractAddFrom {
 	private List<String> assignedAsBase = new ArrayList<String>();
 	@Expose(serialize = true, deserialize = true)
 	private TransformNR initialPose;
+	@Expose
+	private TransformNR initialRootFrame;
 	// Builder is runtime state;
 	MobileBaseBuilder builder;
 
@@ -33,6 +36,9 @@ public class MakeRobot extends AbstractAddFrom {
 			MobileBase base = getBuilder().build(getDb());
 			if (initialPose == null)
 				initialPose = base.getFiducialToGlobalTransform().copy();
+			if (initialRootFrame == null)
+				initialRootFrame = recoverInitialRootFrame(base);
+			RobotBodyTransforms.setRootFrame(base, initialRootFrame);
 			RobotBodyTransforms.setPose(base, initialPose);
 			CaDoodleFile.applyToAllConstituantElements(false, assignedAsBase, result, (c, depth) -> {
 				ArrayList<CSG> attached = new ArrayList<CSG>();
@@ -43,6 +49,19 @@ public class MakeRobot extends AbstractAddFrom {
 			com.neuronrobotics.sdk.common.Log.error(e);
 		}
 		return result;
+	}
+
+
+	private TransformNR recoverInitialRootFrame(MobileBase base) {
+		// Legacy projects may have already saved the relocated root to builder XML;
+		for (CaDoodleOperation operation : getCaDoodleFile().getOperations()) {
+			if (operation instanceof SetRobotFiducial) {
+				SetRobotFiducial fiducial = (SetRobotFiducial) operation;
+				if (getName().equals(fiducial.getRobotName()))
+					return fiducial.rootBeforeSnapshot().orElseGet(() -> base.getRobotToFiducialTransform().copy());
+			}
+		}
+		return base.getRobotToFiducialTransform().copy();
 	}
 
 	@Override

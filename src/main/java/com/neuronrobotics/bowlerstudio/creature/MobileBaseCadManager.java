@@ -8,8 +8,10 @@ import java.nio.file.WatchEvent;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import org.eclipse.jgit.api.errors.GitAPIException;
@@ -17,7 +19,6 @@ import org.eclipse.jgit.api.errors.InvalidRemoteException;
 import org.eclipse.jgit.api.errors.TransportException;
 
 import com.neuronrobotics.bowlerstudio.BowlerKernel;
-import com.neuronrobotics.bowlerstudio.IssueReportingExceptionHandler;
 import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
 import com.neuronrobotics.bowlerstudio.printbed.PrintBedManager;
 import com.neuronrobotics.bowlerstudio.scripting.DownloadManager;
@@ -69,6 +70,7 @@ public class MobileBaseCadManager implements Runnable {
 	private HashMap<DHParameterKinematics, ArrayList<CSG>> DHtoCadMap = new HashMap<>();
 	private HashMap<LinkConfiguration, ArrayList<CSG>> LinktoCadMap = new HashMap<>();
 	private HashMap<MobileBase, ArrayList<CSG>> BasetoCadMap = new HashMap<>();
+	private final IdentityHashMap<MobileBase, CSG> fiducials = new IdentityHashMap<>();
 	private HashMap<VitaminLocation, CSG> vitaminCad = new HashMap<>();
 	private HashMap<VitaminLocation, CSG> vitaminDisplay = new HashMap<>();
 	private HashMap<VitaminLocation, Affine> vitaminLocation = new HashMap<>();
@@ -93,6 +95,67 @@ public class MobileBaseCadManager implements Runnable {
 	private CSGDatabaseInstance db;
 	private String[] configDisplayData = new String[]{
 			"https://github.com/CommonWealthRobotics/DHParametersCadDisplay.git", "dhcad.groovy"};;
+
+	/** Returns the manager-owned, root-local marker and registers it as a body part. */
+	public CSG getFiducial(CSGDatabaseInstance db) {
+		return getFiducial(db, getMobileBase());
+	}
+
+	protected CSG createFiducialPin(CSGDatabaseInstance db) throws Exception {
+		return Vitamins.get(db, "ElecFreakPin", "RoundRound");
+	}
+
+	public synchronized CSG getFiducial(CSGDatabaseInstance db, MobileBase body) {
+		Affine root;
+		synchronized (body) {
+			if (body.getRootListener() == null) {
+				Affine created = new Affine();
+				TransformFactory.nrToAffine(body.forwardOffset(new TransformNR()), created);
+				body.setRootListener(created);
+			}
+			root = (Affine) body.getRootListener();
+		}
+		CSG marker = fiducials.get(body);
+		if (marker == null) {
+			try {
+				marker = RobotFiducialVisualizer.create(createFiducialPin(db), body, root);
+			} catch (Exception error) {
+				throw new IllegalStateException("Unable to create robot fiducial for " + body.getScriptingName(),
+						error);
+			}
+			fiducials.put(body, marker);
+		}
+		marker.setManipulator(root);
+		markDisplayOnly(marker);
+		addUnique(BasetoCadMap.computeIfAbsent(body, key -> new ArrayList<>()), marker);
+		addUnique(allCad, marker);
+		return marker;
+	}
+
+	/** Ensures one manager-owned marker per body identity in the requested subtree. */
+	public List<CSG> getFiducials(CSGDatabaseInstance db, MobileBase root) {
+		ArrayList<CSG> result = new ArrayList<>();
+		collectFiducials(db, root, new IdentityHashMap<>(), result);
+		return result;
+	}
+
+	private void collectFiducials(CSGDatabaseInstance db, MobileBase body, IdentityHashMap<MobileBase, Boolean> visited,
+			List<CSG> result) {
+		if (visited.put(body, Boolean.TRUE) != null)
+			return;
+		result.add(getFiducial(db, body));
+		for (DHParameterKinematics limb : body.getAllDHChains())
+			for (int i = 0; i < limb.getNumberOfLinks(); i++) {
+				MobileBase follower = limb.getDhLink(i).getSlaveMobileBase();
+				if (follower != null)
+					collectFiducials(db, follower, visited, result);
+			}
+	}
+
+	private static void addUnique(ArrayList<CSG> parts, CSG part) {
+		if (!parts.contains(part))
+			parts.add(part);
+	}
 
 	public CSG getVitamin(CSGDatabaseInstance db, VitaminLocation vitamin) throws Exception {
 		return getVitamin(db, vitamin, new Affine(), null);
@@ -152,24 +215,27 @@ public class MobileBaseCadManager implements Runnable {
 
 	public CSG getVitamin(CSGDatabaseInstance instance, VitaminLocation vitamin, Affine manipulator,
 			TransformNR offset) {
-		if (!vitaminCad.containsKey(vitamin)) {
-			CSG starting;
-			try {
-				CSG origin = vitaminMakeCSG(instance, vitamin);
-				starting = origin.transformed(TransformFactory.nrToCSG(vitamin.getLocation()));
-				if (offset != null)
-					starting = starting.transformed(TransformFactory.nrToCSG(offset));
-				starting.setIsWireFrame(true);
-				starting.syncProperties(instance, origin);
-			} catch (Exception e) {
-				// Auto-generated catch block
-				com.neuronrobotics.sdk.common.Log.error(e);
-				return null;
+		CSG origin;
+		synchronized (vitaminCad) {
+			origin = vitaminCad.get(vitamin);
+			if (origin == null) {
+				try {
+					origin = vitaminMakeCSG(instance, vitamin);
+				} catch (Exception e) {
+					com.neuronrobotics.sdk.common.Log.error(e);
+					return null;
+				}
+				vitaminCad.put(vitamin, origin);
 			}
-			vitaminCad.put(vitamin, starting);
-			starting.setManipulator(manipulator);
 		}
-		return vitaminCad.get(vitamin);
+		// Cache source geometry only; placement follows the current local pose on every request;
+		CSG placed = origin.transformed(TransformFactory.nrToCSG(vitamin.getLocation().copy()));
+		if (offset != null)
+			placed = placed.transformed(TransformFactory.nrToCSG(offset));
+		placed.setIsWireFrame(true);
+		placed.syncProperties(instance, origin);
+		placed.setManipulator(manipulator);
+		return placed;
 	}
 
 	public static CSG vitaminMakeCSG(CSGDatabaseInstance instance, VitaminLocation vitamin) throws Exception {
@@ -188,7 +254,13 @@ public class MobileBaseCadManager implements Runnable {
 			CSG starting;
 			Affine offsetDisplay = new Affine();
 			try {
-				starting = vitaminMakeCSG(instance, vitamin);
+				CSG source = vitaminMakeCSG(instance, vitamin);
+				if (source == null)
+					return null;
+				// Isolate geometry and storage before attaching display-only properties and transforms;
+				starting = source.clone().syncProperties(instance, source);
+				if (source.hasManufacturing())
+					starting.setManufacturing(source.getManufacturing());
 				if (offset != null) {
 					BowlerKernel.runLater(() -> {
 						TransformFactory.nrToAffine(offset, offsetDisplay);
@@ -211,9 +283,36 @@ public class MobileBaseCadManager implements Runnable {
 			starting.getMesh().getTransforms().add(offsetDisplay);
 			starting.getMesh().getTransforms().add(cameraFrame);
 			starting.getMesh().getTransforms().add(frameOffset);
-			vitaminDisplay.put(vitamin, starting);
+			vitaminDisplay.put(vitamin, markDisplayOnly(starting));
 		}
-		return vitaminDisplay.get(vitamin);
+		return markDisplayOnly(vitaminDisplay.get(vitamin));
+	}
+
+	private static CSG markDisplayOnly(CSG part) {
+		if (part != null)
+			part.getStorage().set("no-physics", true);
+		return part;
+	}
+
+	private static ArrayList<CSG> markDisplayOnly(ArrayList<CSG> parts) {
+		if (parts != null)
+			for (CSG part : parts)
+				markDisplayOnly(part);
+		return parts;
+	}
+
+	static ICadGenerator displayOnlyGenerator(ICadGenerator generator) {
+		return new ICadGenerator() {
+			@Override
+			public ArrayList<CSG> generateBody(MobileBase base) {
+				return markDisplayOnly(generator.generateBody(base));
+			}
+
+			@Override
+			public ArrayList<CSG> generateCad(DHParameterKinematics dh, int linkIndex) {
+				return markDisplayOnly(generator.generateCad(dh, linkIndex));
+			}
+		};
 	}
 
 	private void setFrames(VitaminLocation vitamin, Affine frameOffset, Affine cameraFrame) {
@@ -464,7 +563,9 @@ public class MobileBaseCadManager implements Runnable {
 		for (MobileBaseCadManager m : slaves) {
 			m.clear();
 		}
-		vitaminCad.clear();
+		synchronized (vitaminCad) {
+			vitaminCad.clear();
+		}
 		vitaminDisplay.clear();
 	}
 
@@ -765,7 +866,8 @@ public class MobileBaseCadManager implements Runnable {
 		return forwardOffset;
 	}
 
-	private MobileBaseCadManager(CSGDatabaseInstance csgDatabaseInstance, MobileBase base, IMobileBaseUI myUI) {
+	protected MobileBaseCadManager(CSGDatabaseInstance csgDatabaseInstance, MobileBase base, IMobileBaseUI myUI) {
+		this.base = base;
 		this.db = csgDatabaseInstance;
 		this.setUi(myUI);
 		setMobileBase(csgDatabaseInstance, base);
@@ -868,7 +970,7 @@ public class MobileBaseCadManager implements Runnable {
 
 	}
 
-	private IgenerateBody getIgenerateBody(CSGDatabaseInstance csgDatabaseInstance, MobileBase b) throws Throwable {
+	protected IgenerateBody getIgenerateBody(CSGDatabaseInstance csgDatabaseInstance, MobileBase b) throws Throwable {
 		if (isConfigMode())
 			return getConfigurationDisplay(csgDatabaseInstance);
 		Object cadForBodyEngine = scriptFromFileInfo(getDb(), b.getScriptingName(), b.getGitCadEngine(), () -> {
@@ -881,7 +983,7 @@ public class MobileBaseCadManager implements Runnable {
 		return null;
 	}
 
-	private IgenerateCad getIgenerateCad(CSGDatabaseInstance csgDatabaseInstance, DHParameterKinematics dh)
+	protected IgenerateCad getIgenerateCad(CSGDatabaseInstance csgDatabaseInstance, DHParameterKinematics dh)
 			throws Throwable {
 		if (isConfigMode())
 			return getConfigurationDisplay(csgDatabaseInstance);
@@ -905,7 +1007,7 @@ public class MobileBaseCadManager implements Runnable {
 		return null;
 	}
 
-	private ICadGenerator getConfigurationDisplay(CSGDatabaseInstance csgDatabaseInstance) throws Throwable {
+	protected ICadGenerator getConfigurationDisplay(CSGDatabaseInstance csgDatabaseInstance) throws Throwable {
 		if (cadEngineConfiguration == null) {
 
 			Object cadForBodyEngine = scriptFromFileInfo(getDb(), "ConfigDisplay", configDisplayData, () -> {
@@ -931,7 +1033,7 @@ public class MobileBaseCadManager implements Runnable {
 
 			});
 			if (ICadGenerator.class.isInstance(cadForBodyEngine))
-				cadEngineConfiguration = (ICadGenerator) cadForBodyEngine;
+				cadEngineConfiguration = displayOnlyGenerator((ICadGenerator) cadForBodyEngine);
 		}
 		return cadEngineConfiguration;
 	}
@@ -949,126 +1051,88 @@ public class MobileBaseCadManager implements Runnable {
 			throw new RuntimeException("Device " + base.getScriptingName() + " is not connected, can not generate cad");
 
 		setProgress(0);
-		if (clear) {
-			getAllCad().clear();
-			setAllCad(new ArrayList<>());
-		}
-		// System.gc();
-		MobileBase device = base;
-		if (getBasetoCadMap().get(device) == null) {
-			getBasetoCadMap().put(device, new ArrayList<CSG>());
-		}
-
-		setProgress(0.1);
-		try {
-
-			if (showingStl) {
-				// skip the regen
-				for (CSG c : getBasetoCadMap().get(device)) {
-					getAllCad().add(c);
-				}
-			} else {
+		if (clear)
+			allCad.clear();
+		ArrayList<CSG> bodyParts = BasetoCadMap.computeIfAbsent(base, key -> new ArrayList<>());
+		if (!showingStl) {
+			allCad.removeAll(bodyParts);
+			bodyParts.clear();
+			try {
 				if (!bail) {
-
-					ArrayList<CSG> newcad = null;
+					ArrayList<CSG> generated = null;
 					try {
-						newcad = getIgenerateBody(csgDatabaseInstance, device).generateBody(device);
-					} catch (Throwable t) {
-						getUi().highlightException(null, t);
+						IgenerateBody generator = getIgenerateBody(csgDatabaseInstance, base);
+						if (generator != null)
+							generated = generator.generateBody(base);
+					} catch (Throwable error) {
+						getUi().highlightException(null, error);
 					}
-					if (newcad == null) {
-						newcad = new ArrayList<CSG>();
-					}
-					if (newcad.size() == 0) {
-						newcad = getConfigurationDisplay(csgDatabaseInstance).generateBody(device);
-					}
-					if (device.isAvailable()) {
-						for (CSG c : newcad) {
-							getAllCad().add(c);
-						}
-						ui.addCSG(newcad, getCadScriptFromMobileBase(device));
-					}
-				} else
-					getUi().highlightException(null, new Exception());
-				ArrayList<CSG> arrayList = getBasetoCadMap().get(device);
-				if (arrayList == null) {
-					arrayList = new ArrayList<CSG>();
-					getBasetoCadMap().put(device, arrayList);
+					if (generated == null || generated.isEmpty())
+						generated = markDisplayOnly(getConfigurationDisplay(csgDatabaseInstance).generateBody(base));
+					if (generated != null && base.isAvailable())
+						for (CSG part : generated)
+							addUnique(bodyParts, part);
 				}
-
-				if (clear) {
-					arrayList.clear();
-					// System.gc();
-				}
-				for (CSG c : getAllCad()) {
-					arrayList.add(c);
-				}
-				new Thread(() -> {
-					Thread.currentThread().setUncaughtExceptionHandler(new IssueReportingExceptionHandler());
-
-					localGetBaseCad(device);// load the cad union in a thread to
-											// make it ready for physics
-				}).start();
+			} catch (Throwable error) {
+				getUi().highlightException(getCadScriptFromMobileBase(base), error);
 			}
-		} catch (Throwable e) {
-			getUi().highlightException(getCadScriptFromMobileBase(device), e);
 		}
-		com.neuronrobotics.sdk.common.Log.error("Displaying Body");
+		getFiducial(csgDatabaseInstance, base);
+		for (CSG part : bodyParts)
+			addUnique(allCad, part);
 		setProgress(0.35);
-		// clears old robot and places base
-		getUi().setAllCSG(getBasetoCadMap().get(device), getCadScriptFromMobileBase(device));
-		com.neuronrobotics.sdk.common.Log.error("Rendering limbs");
+		if (clear)
+			getUi().setAllCSG(bodyParts, getCadScriptFromMobileBase(base));
+		else
+			getUi().addCSG(bodyParts, getCadScriptFromMobileBase(base));
+
 		setProgress(0.4);
-		ArrayList<DHParameterKinematics> limbs = base.getAllDHChains();
-		double numLimbs = limbs.size();
-		int i = 0;
-		for (DHParameterKinematics l : limbs) {
-			if (getDHtoCadMap().get(l) == null) {
-				getDHtoCadMap().put(l, new ArrayList<CSG>());
+		for (DHParameterKinematics limb : base.getAllDHChains()) {
+			ArrayList<CSG> limbParts = DHtoCadMap.computeIfAbsent(limb, key -> new ArrayList<>());
+			if (!showingStl && base.isAvailable()) {
+				limbParts = generateLimbCad(csgDatabaseInstance, limb);
 			}
-			ArrayList<CSG> arrayList = getDHtoCadMap().get(l);
-			int j = 0;
-			boolean isAvailable = device.isAvailable();
-			if (showingStl || !isAvailable) {
-				for (CSG csg : arrayList) {
-					getAllCad().add(csg);
-					getUi().addCsg(csg, getCadScriptFromLimnb(l));
-					set(base, (int) i, (int) j);
-					j += 1;
-				}
-			} else {
-				if (clear) {
-					arrayList.clear();
-					// System.gc();
-				}
-				ArrayList<CSG> linksCad = generateCad(csgDatabaseInstance, l);
-
-				for (CSG csg : linksCad) {
-
-					getAllCad().add(csg);
-					arrayList.add(csg);
-					getUi().addCsg(csg, getCadScriptFromLimnb(l));
-					j += 1;
-
-				}
-
+			for (CSG part : limbParts) {
+				addUnique(allCad, part);
+				getUi().addCsg(part, getCadScriptFromLimnb(limb));
 			}
-
-			i += 1;
-
+			if (showingStl)
+				for (int i = 0; i < limb.getNumberOfLinks(); i++) {
+					MobileBase follower = limb.getDhLink(i).getSlaveMobileBase();
+					if (follower != null)
+						generateBody(csgDatabaseInstance, follower, false);
+				}
 		}
-		for (MobileBaseCadManager m : slaves) {
-			getAllCad().addAll(m.generateBody(csgDatabaseInstance, m.base, false));
-		}
-		showingStl = false;
-		// setProgress(1);
-		// PhysicsEngine.clear();
-		// MobileBasePhysicsManager m = new MobileBasePhysicsManager(base,
-		// baseCad, getSimplecad());
-		// PhysicsEngine.startPhysicsThread(50);
-		// return PhysicsEngine.getCsgFromEngine();
+		ArrayList<CSG> result = new ArrayList<>();
+		collectBodyTree(base, result, true);
+		for (MobileBaseCadManager follower : slaves)
+			for (CSG part : follower.generateBody(csgDatabaseInstance, follower.base, true)) {
+				addUnique(allCad, part);
+				addUnique(result, part);
+			}
+		if (clear)
+			showingStl = false;
+		return result;
+	}
 
-		return getAllCad();
+	private void collectBodyTree(MobileBase body, ArrayList<CSG> result, boolean includeFiducials) {
+		for (CSG part : BasetoCadMap.getOrDefault(body, new ArrayList<>())) {
+			if (!includeFiducials && part == fiducials.get(body))
+				continue;
+			addUnique(result, part);
+			addUnique(allCad, part);
+		}
+		for (DHParameterKinematics limb : body.getAllDHChains()) {
+			for (CSG part : DHtoCadMap.getOrDefault(limb, new ArrayList<>())) {
+				addUnique(result, part);
+				addUnique(allCad, part);
+			}
+			for (int i = 0; i < limb.getNumberOfLinks(); i++) {
+				MobileBase follower = limb.getDhLink(i).getSlaveMobileBase();
+				if (follower != null)
+					collectBodyTree(follower, result, includeFiducials);
+			}
+		}
 	}
 
 	public File getCadScriptFromLimnb(DHParameterKinematics l) {
@@ -1349,6 +1413,19 @@ public class MobileBaseCadManager implements Runnable {
 	 * @return
 	 */
 	public ArrayList<CSG> generateCad(CSGDatabaseInstance csgDatabaseInstance, DHParameterKinematics dh) {
+		ArrayList<CSG> result = new ArrayList<>(generateLimbCad(csgDatabaseInstance, dh));
+		for (int i = 0; i < dh.getNumberOfLinks(); i++) {
+			MobileBase follower = dh.getDhLink(i).getSlaveMobileBase();
+			if (follower != null)
+				collectBodyTree(follower, result, false);
+		}
+		return result;
+	}
+
+	private ArrayList<CSG> generateLimbCad(CSGDatabaseInstance csgDatabaseInstance, DHParameterKinematics dh) {
+		ArrayList<CSG> previous = DHtoCadMap.get(dh);
+		if (previous != null)
+			allCad.removeAll(previous);
 		ArrayList<CSG> dhLinks = new ArrayList<>();
 
 		try {
@@ -1383,7 +1460,7 @@ public class MobileBaseCadManager implements Runnable {
 						newcad = new ArrayList<CSG>();
 					}
 					if (newcad.size() == 0) {
-						newcad = getConfigurationDisplay(csgDatabaseInstance).generateCad(dh, i);
+						newcad = markDisplayOnly(getConfigurationDisplay(csgDatabaseInstance).generateCad(dh, i));
 					}
 					getUi().addCSG(newcad, getCadScriptFromLimnb(dh));
 					LinkConfiguration configuration = dh.getLinkConfiguration(i);
@@ -1416,8 +1493,7 @@ public class MobileBaseCadManager implements Runnable {
 					});
 					DHLink dhl = dh.getDhLink(i);
 					if (dhl.getSlaveMobileBase() != null) {
-						ArrayList<CSG> slParts = generateBody(csgDatabaseInstance, dhl.getSlaveMobileBase(), false);
-						dhLinks.addAll(slParts);
+						generateBody(csgDatabaseInstance, dhl.getSlaveMobileBase(), false);
 					}
 					// ArrayList<CSG> generateBody(MobileBase base)
 				}
@@ -1427,6 +1503,9 @@ public class MobileBaseCadManager implements Runnable {
 			com.neuronrobotics.sdk.common.Log.error(e);
 			getUi().highlightException(getCadScriptFromLimnb(dh), e);
 		}
+		DHtoCadMap.put(dh, dhLinks);
+		for (CSG part : dhLinks)
+			addUnique(allCad, part);
 		return dhLinks;
 	}
 
@@ -1569,6 +1648,22 @@ public class MobileBaseCadManager implements Runnable {
 		return cadmap.get(device) != null;
 	}
 
+	/** Returns an existing manager, including a follower's owning manager; never loads scripts or CAD. */
+	public static Optional<MobileBaseCadManager> getExisting(MobileBase device) {
+		MobileBaseCadManager manager = cadmap.get(device);
+		if (manager != null)
+			return Optional.of(manager);
+		for (MobileBase base : cadmap.keySet()) {
+			for (DHParameterKinematics chain : base.getAllDHChains()) {
+				for (int i = 0; i < chain.getNumberOfLinks(); i++) {
+					if (chain.getDhLink(i).getSlaveMobileBase() == device)
+						return Optional.of(cadmap.get(base));
+				}
+			}
+		}
+		return Optional.empty();
+	}
+
 	public static MobileBaseCadManager get(CSGDatabaseInstance csgDatabaseInstance, MobileBase device,
 			IMobileBaseUI ui) {
 		if (!exists(device)) {
@@ -1588,37 +1683,27 @@ public class MobileBaseCadManager implements Runnable {
 	public static MobileBaseCadManager get(CSGDatabaseInstance db, MobileBase device) {
 		if (db == null)
 			throw new RuntimeException("Db can not be null");
-		if (cadmap.get(device) == null) {
-			for (MobileBase mb : cadmap.keySet()) {
-				for (DHParameterKinematics kin : mb.getAllDHChains()) {
-					for (int i = 0; i < kin.getNumberOfLinks(); i++) {
-						MobileBase m = kin.getDhLink(i).getSlaveMobileBase();
-						if (m == device) {
-							return get(db, mb);
-						}
-					}
-				}
+		Optional<MobileBaseCadManager> existing = getExisting(device);
+		if (existing.isPresent())
+			return existing.get();
+		IMobileBaseUIlocal ui2 = new IMobileBaseUIlocal();
+		device.addConnectionEventListener(new IDeviceConnectionEventListener() {
+
+			@Override
+			public void onDisconnect(BowlerAbstractDevice source) {
+				// Auto-generated method stub
+				ui2.list.clear();
+
 			}
-			IMobileBaseUIlocal ui2 = new IMobileBaseUIlocal();
-			device.addConnectionEventListener(new IDeviceConnectionEventListener() {
 
-				@Override
-				public void onDisconnect(BowlerAbstractDevice source) {
-					// Auto-generated method stub
-					ui2.list.clear();
+			@Override
+			public void onConnect(BowlerAbstractDevice source) {
+				// Auto-generated method stub
 
-				}
+			}
+		});
 
-				@Override
-				public void onConnect(BowlerAbstractDevice source) {
-					// Auto-generated method stub
-
-				}
-			});
-
-			return get(db, device, ui2);
-		}
-		return cadmap.get(device);
+		return get(db, device, ui2);
 	}
 
 	public static HashMap<LinkConfiguration, ArrayList<CSG>> getSimplecad(CSGDatabaseInstance db, MobileBase device) {

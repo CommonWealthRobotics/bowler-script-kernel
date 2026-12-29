@@ -59,6 +59,10 @@ public class ModifyLimb extends AbstractAddFrom implements ICadoodleOperationUnd
 		}
 	}
 
+	public String getLimbName() {
+		return limbName;
+	}
+
 	public String getBuilderName() {
 		return builderName;
 	}

@@ -1,5 +1,8 @@
 package com.neuronrobotics.bowlerstudio.physics;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -27,7 +30,17 @@ public final class KinematicVitaminPlacement {
 	}
 
 	public static KinematicVitaminPlacement usingDatabase(CSGDatabaseInstance database) {
-		return new KinematicVitaminPlacement(vitamin -> MobileBaseCadManager.vitaminMakeCSG(database, vitamin));
+		return new KinematicVitaminPlacement(vitamin -> {
+			// Scripts may replace parameters and save their database; isolate values, listeners, and backing file.
+			Path snapshot = Files.createTempFile("cadoodle-physics-vitamin-", ".json");
+			try {
+				Files.write(snapshot, database.getDataBaseString().getBytes(StandardCharsets.UTF_8));
+				CSGDatabaseInstance isolated = new CSGDatabaseInstance(snapshot.toFile());
+				return MobileBaseCadManager.vitaminMakeCSG(isolated, vitamin);
+			} finally {
+				Files.deleteIfExists(snapshot);
+			}
+		});
 	}
 
 	public List<CSG> placeBase(IVitaminHolder holder) {

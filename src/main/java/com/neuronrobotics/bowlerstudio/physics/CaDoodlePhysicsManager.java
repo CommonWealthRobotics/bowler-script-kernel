@@ -27,7 +27,6 @@ import com.neuronrobotics.sdk.addons.kinematics.LinkConfiguration;
 import com.neuronrobotics.sdk.addons.kinematics.MobileBase;
 import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
 import eu.mihosoft.vrl.v3d.CSG;
-import eu.mihosoft.vrl.v3d.Vector3d;
 import com.neuronrobotics.sdk.addons.kinematics.VitaminFrame;
 import eu.mihosoft.vrl.v3d.MissingManipulatorException;
 import javafx.application.Platform;
@@ -615,22 +614,6 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 		}
 
 		@Override
-		protected void updateBaseMass(MobileBase base, MeshMassProperties properties) {
-			Vector3d center = properties.getCenterMillimeters();
-			base.setMassKg(properties.getMassKg());
-			base.setCenterOfMassFromCentroid(new TransformNR(center.x, center.y, center.z));
-		}
-
-		@Override
-		protected void updateLinkMass(LinkConfiguration configuration, TransformNR tipToBody,
-				MeshMassProperties properties) {
-			Vector3d center = properties.getCenterMillimeters();
-			TransformNR local = tipToBody.inverse().times(new TransformNR(center.x, center.y, center.z));
-			configuration.setMassKg(properties.getMassKg());
-			configuration.setCenterOfMassFromCentroid(new TransformNR(local.getX(), local.getY(), local.getZ()));
-		}
-
-		@Override
 		public String getMujocoName(MobileBase base) {
 			return baseNames.get(base);
 		}
@@ -706,6 +689,28 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 		}
 
 		@Override
+		protected CadSource loadCadSource(eu.mihosoft.vrl.v3d.parametrics.CSGDatabaseInstance database,
+				MobileBase base) {
+			MobileBaseCadManager.getExisting(base).ifPresent(renderManagers::add);
+			return new CadSource() {
+				@Override
+				public ArrayList<CSG> getBaseCad() {
+					return documentBaseCad(base);
+				}
+
+				@Override
+				public ArrayList<CSG> getLinkCad(LinkConfiguration configuration) {
+					return documentLinkCad(configuration);
+				}
+
+				@Override
+				public boolean checkLinkPhysics(LinkConfiguration configuration) {
+					return requiredLinks.contains(configuration);
+				}
+			};
+		}
+
+		@Override
 		public void loadCadForMobileBase(eu.mihosoft.vrl.v3d.parametrics.CSGDatabaseInstance db,
 				MobileBaseCadManager manager) {
 			renderManagers.add(manager);
@@ -713,6 +718,10 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 
 		@Override
 		protected ArrayList<CSG> getBaseCad(MobileBaseCadManager manager, MobileBase base) {
+			return documentBaseCad(base);
+		}
+
+		private ArrayList<CSG> documentBaseCad(MobileBase base) {
 			ArrayList<CSG> parts = new ArrayList<CSG>();
 			for (CSG part : visible) {
 				if (!part.hasManipulator())
@@ -729,6 +738,10 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 
 		@Override
 		protected ArrayList<CSG> getLinkCad(MobileBaseCadManager manager, LinkConfiguration configuration) {
+			return documentLinkCad(configuration);
+		}
+
+		private ArrayList<CSG> documentLinkCad(LinkConfiguration configuration) {
 			ArrayList<CSG> parts = linkParts.get(configuration);
 			return parts == null ? new ArrayList<CSG>() : parts;
 		}
