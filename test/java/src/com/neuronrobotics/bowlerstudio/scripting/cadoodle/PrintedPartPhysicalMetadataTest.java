@@ -36,10 +36,11 @@ public class PrintedPartPhysicalMetadataTest {
 
 	@Test
 	public void clearsOnlyInheritedOverridesAndLeavesHardwareAndCadPropertiesIntact() throws Exception {
-		CSGDatabaseInstance database = new CSGDatabaseInstance(temporary.getRoot().toPath().resolve("csg.json").toFile());
+		CSGDatabaseInstance database = new CSGDatabaseInstance(
+				temporary.getRoot().toPath().resolve("csg.json").toFile());
 		CSG hardware = hardware();
-		hardware.setParameter(database, new LengthParameter(database, "servo-clearance", 0.5,
-				new ArrayList<Double>(Arrays.asList(2.0, 0.0))));
+		hardware.setParameter(database,
+				new LengthParameter(database, "servo-clearance", 0.5, new ArrayList<Double>(Arrays.asList(2.0, 0.0))));
 		for (String flag : Arrays.asList("servo-lid", "servo-screw-support")) {
 			CSG printed = new Cube(10).toCSG();
 			printed.syncProperties(database, hardware);
@@ -74,9 +75,10 @@ public class PrintedPartPhysicalMetadataTest {
 
 	@Test
 	public void printedMassFollowsGeometryMaterialAndInfillRatherThanServoRating() {
-		CSGDatabaseInstance database = new CSGDatabaseInstance(temporary.getRoot().toPath().resolve("csg.json").toFile());
-		MaterialMassCalculator calculator = new MaterialMassCalculator(new JsonParser().parse(
-				"{\"FDM\":{\"PLA\":{\"density_g_cm3\":1.24},\"ABS\":{\"density_g_cm3\":1.04},"
+		CSGDatabaseInstance database = new CSGDatabaseInstance(
+				temporary.getRoot().toPath().resolve("csg.json").toFile());
+		MaterialMassCalculator calculator = new MaterialMassCalculator(new JsonParser()
+				.parse("{\"FDM\":{\"PLA\":{\"density_g_cm3\":1.24},\"ABS\":{\"density_g_cm3\":1.04},"
 						+ "\"20\":{\"effective_density_multiplier\":0.35},\"100\":{\"effective_density_multiplier\":1}}}")
 				.getAsJsonObject());
 		CSG hardware = hardware();

@@ -1,0 +1,61 @@
+{
+  "XH": {
+    "pitch": 22.225,
+    "toothHeight": 6.35,
+    "height": 11.2
+  },
+  "T5": {
+    "pitch": 5.0,
+    "toothHeight": 1.2,
+    "height": 2.2
+  },
+  "AT5": {
+    "pitch": 5.0,
+    "toothHeight": 1.2,
+    "height": 2.7
+  },
+  "T10": {
+    "pitch": 10.0,
+    "toothHeight": 2.5,
+    "height": 4.5
+  },
+  "T20": {
+    "pitch": 20.0,
+    "toothHeight": 5.0,
+    "height": 8.0
+  },
+  "GT2": {
+    "pitch": 2.0,
+    "toothHeight": 0.75,
+    "height": 1.38
+  },
+  "XL": {
+    "pitch": 5.08,
+    "toothHeight": 1.27,
+    "height": 2.3
+  },
+  "meta": {
+    "scriptGit": "https://gist.github.com/825433db965d3150de0e7a1fa8430a65.git",
+    "scriptFile": "TimingBelt.groovy"
+  },
+  "H": {
+    "pitch": 12.7,
+    "toothHeight": 2.3,
+    "height": 4.3
+  },
+  "AT10": {
+    "pitch": 10.0,
+    "toothHeight": 2.5,
+    "height": 4.5
+  },
+  "L": {
+    "pitch": 9.525,
+    "toothHeight": 1.9,
+    "height": 3.6
+  },
+  "AT20": {
+    "pitch": 20.0,
+    "toothHeight": 5.0,
+    "height": 8.0
+  }
+}

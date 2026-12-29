@@ -1,0 +1,62 @@
+{
+  "3mm": {
+    "shaftDSectionDiameter": 2.5,
+    "price": 0.01,
+    "length": 10.0,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "source": "https://www.pololu.com/product/3079",
+    "massCentroidZ": 5.0,
+    "massKg": 0.001,
+    "shaftDiameter": 3.0
+  },
+  "3_16th_inch": {
+    "shaftDSectionDiameter": 1.95,
+    "price": 0.01,
+    "length": 8.0,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "source": "https://www.amazon.com/RF-500TB-18280-Electric-1-5V-5V-2700RPM-Diameter/dp/B09N2PPWCW",
+    "massCentroidZ": 5.0,
+    "massKg": 0.001,
+    "shaftDiameter": 2.0
+  },
+  "5mm": {
+    "shaftDSectionDiameter": 4.34,
+    "price": 0.01,
+    "length": 24.1,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "source": "https://cdn-shop.adafruit.com/product-files/324/C140-A+datasheet.jpg",
+    "massCentroidZ": 0.0,
+    "massKg": 0.001,
+    "shaftDiameter": 5.0
+  },
+  "meta": {
+    "scriptGit": "https://github.com/madhephaestus/RoundMotorVitamin.git",
+    "scriptFile": "dShaft.groovy",
+    "shaft": "true"
+  },
+  "6mm": {
+    "shaftDSectionDiameter": 5.3,
+    "price": 0.01,
+    "length": 12.0,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "source": "http://image.dfrobot.com/image/data/FIT0185/FIT0185_Dimension.PNG",
+    "massCentroidZ": 0.0,
+    "massKg": 0.001,
+    "shaftDiameter": 6.0
+  },
+  "WPI-gb37y3530-50en": {
+    "shaftDSectionDiameter": 5.34,
+    "price": 0.01,
+    "length": 12.0,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "source": "http://image.dfrobot.com/image/data/FIT0185/FIT0185_Dimension.PNG",
+    "massCentroidZ": 0.0,
+    "massKg": 0.001,
+    "shaftDiameter": 6.0
+  }
+}

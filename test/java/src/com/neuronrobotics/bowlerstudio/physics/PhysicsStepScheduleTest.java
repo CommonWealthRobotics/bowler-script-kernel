@@ -47,8 +47,7 @@ public class PhysicsStepScheduleTest {
 
 	@Test
 	public void invalidSettingsAndUnrepresentableCountsAreRejected() {
-		for (double value : new double[]{0, -0.0, -1, Double.NaN, Double.POSITIVE_INFINITY,
-				Double.NEGATIVE_INFINITY}) {
+		for (double value : new double[]{0, -0.0, -1, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY}) {
 			reject(value, 0.0005);
 			reject(0.005, value);
 		}

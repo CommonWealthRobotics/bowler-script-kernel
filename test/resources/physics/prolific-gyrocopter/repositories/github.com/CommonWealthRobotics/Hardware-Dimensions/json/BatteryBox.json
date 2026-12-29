@@ -1,0 +1,28 @@
+{
+  "meta": {
+    "scriptGit": "https://github.com/madhephaestus/BatteryBoxCadGenerator.git",
+    "scriptFile": "BatteryBox.groovy"
+  },
+  "9vbattery": {
+    "price": 0.01,
+    "massCentroidY": 0.0,
+    "length": 51.0,
+    "width": "26.8",
+    "massCentroidX": 0.0,
+    "massCentroidZ": 0.0,
+    "source": "https://commonwealthrobotics.com",
+    "massKg": 0.001,
+    "height": 17.5
+  },
+  "AA_4Pack": {
+    "price": 0.01,
+    "length": 51.0,
+    "massCentroidY": 0.0,
+    "width": 100.0,
+    "massCentroidX": 0.0,
+    "massCentroidZ": 0.0,
+    "source": "https://commonwealthrobotics.com",
+    "massKg": 0.001,
+    "height": 17.5
+  }
+}

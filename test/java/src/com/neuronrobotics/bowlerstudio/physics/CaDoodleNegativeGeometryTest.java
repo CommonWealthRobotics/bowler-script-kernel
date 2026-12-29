@@ -74,8 +74,8 @@ public class CaDoodleNegativeGeometryTest {
 	public void robotCutterIsExcludedWhileActualHardwareIsAddedExactlyOnce() throws Exception {
 		MobileBase base = base();
 		CSG cutter = hole().setManipulator((Affine) base.getRootListener());
-		when(base.getVitamins()).thenReturn(new ArrayList<VitaminLocation>(Collections.singletonList(
-				new VitaminLocation(false, "real-servo", "fixture", "servo", new TransformNR()))));
+		when(base.getVitamins()).thenReturn(new ArrayList<VitaminLocation>(Collections
+				.singletonList(new VitaminLocation(false, "real-servo", "fixture", "servo", new TransformNR()))));
 		CaDoodleFile file = file(Collections.singletonList(cutter), base);
 		AtomicInteger loads = new AtomicInteger();
 		KinematicVitaminPlacement vitamins = new KinematicVitaminPlacement(vitamin -> {

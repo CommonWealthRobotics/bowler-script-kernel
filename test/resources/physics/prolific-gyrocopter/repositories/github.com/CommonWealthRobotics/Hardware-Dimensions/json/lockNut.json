@@ -1,0 +1,84 @@
+{
+  "M14": {
+    "wrenchingHeight": 9.5,
+    "diameter": 14.0,
+    "width": 21.0,
+    "height": 14.0
+  },
+  "M16": {
+    "wrenchingHeight": 10.5,
+    "diameter": 16.0,
+    "width": 24.0,
+    "height": 16.0
+  },
+  "M18": {
+    "wrenchingHeight": 13.0,
+    "diameter": 18.0,
+    "width": 27.0,
+    "height": 18.0
+  },
+  "meta": {
+    "scriptGit": "https://gist.github.com/8d15db45599814667f8be1f3910806eb.git",
+    "scriptFile": "lockNut.groovy"
+  },
+  "M3": {
+    "wrenchingHeight": 2.4,
+    "diameter": 3.0,
+    "width": 5.5,
+    "height": 4.0
+  },
+  "M4": {
+    "wrenchingHeight": 2.9,
+    "diameter": 4.0,
+    "width": 7.0,
+    "height": 5.0
+  },
+  "8#32": {
+    "wrenchingHeight": 3.2,
+    "diameter": 4.21,
+    "width": 8.6,
+    "height": 4.0
+  },
+  "M5": {
+    "wrenchingHeight": 3.2,
+    "diameter": 5.0,
+    "width": 8.0,
+    "height": 5.0
+  },
+  "M6": {
+    "wrenchingHeight": 4.0,
+    "diameter": 6.0,
+    "width": 10.0,
+    "height": 6.0
+  },
+  "M20": {
+    "wrenchingHeight": 14.0,
+    "diameter": 20.0,
+    "width": 30.0,
+    "height": 20.0
+  },
+  "M8": {
+    "wrenchingHeight": 5.5,
+    "diameter": 8.0,
+    "width": 13.0,
+    "height": 8.0
+  },
+  "M10": {
+    "wrenchingHeight": 6.5,
+    "diameter": 10.0,
+    "width": 16.0,
+    "height": 10.0
+  },
+  "M12": {
+    "wrenchingHeight": 8.0,
+    "diameter": 12.0,
+    "width": 18.0,
+    "height": 12.0
+  }, 
+  "Inch-1_4-20": {
+    "diameter": 6.3,
+    "width": 11.06,
+    "wrenchingHeight": 5.53,
+    "height": 8.5
+   }
+}

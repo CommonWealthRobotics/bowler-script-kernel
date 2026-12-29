@@ -1,0 +1,2069 @@
+<root>
+<mobilebase>
+	<cadEngine>
+		<git>https://github.com/madhephaestus/carl-the-hexapod.git</git>
+		<file>ThreeDPrintCad.groovy</file>
+	</cadEngine>
+	<driveEngine>
+		<git>https://github.com/madhephaestus/carl-the-hexapod.git</git>
+		<file>WalkingDriveEngine.groovy</file>
+	</driveEngine>
+
+<name>Fantastical_Moonwalker_cD5IeeuF52-mobilbase.xml</name>
+<leg>
+
+<name>Merry_Yeti_me7qoZQcOC</name>
+	<cadEngine>
+		<git>https://github.com/madhephaestus/carl-the-hexapod.git</git>
+		<file>ThreeDPrintCad.groovy</file>
+	</cadEngine>
+	<kinematics>
+		<git>https://github.com/madhephaestus/carl-the-hexapod.git</git>
+		<file>DefaultDhSolver.groovy</file>
+	</kinematics>
+<link>
+	<name>basePan</name>
+	<deviceName>Majestic_Leprechaun_0XBNRROkT6</deviceName>
+	<type>virtual</type>
+	<index>0</index>
+	<scale>1.0</scale>
+	<upperLimit>180.0</upperLimit>
+	<lowerLimit>0.0</lowerLimit>
+	<upperVelocity>1.0E8</upperVelocity>
+	<lowerVelocity>-1.0E8</lowerVelocity>
+	<staticOffset>90.0</staticOffset>
+	<deviceTheoreticalMax>180.0</deviceTheoreticalMax>
+	<deviceTheoreticalMin>0.0</deviceTheoreticalMin>
+	<isLatch>true</isLatch>
+	<indexLatch>90.0</indexLatch>
+	<isStopOnLatch>false</isStopOnLatch>
+	<homingTPS>10000000</homingTPS>
+
+	<vitamins>
+
+		<vitamin>
+			<name>shaft</name>
+			<type>hobbyServoHorn</type>
+			<id>standardMicro2</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>15.75</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>electroMechanical</name>
+			<type>hobbyServo</type>
+			<id>mg92b</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>8.85</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Merry_Yeti_me7qoZQcOC/link-0/electroMechanical/limb-0/minusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>9.0</x>
+	<y>-10.25</y>
+	<z>7.6</z>
+	<rotw>0.7071067811865476</rotw>
+	<rotx>0.0</rotx>
+	<roty>0.7071067811865475</roty>
+	<rotz>0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Merry_Yeti_me7qoZQcOC/link-0/electroMechanical/limb-0/plusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>9.0</x>
+	<y>10.25</y>
+	<z>7.6</z>
+	<rotw>0.7071067811865476</rotw>
+	<rotx>0.0</rotx>
+	<roty>0.7071067811865475</roty>
+	<rotz>0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Merry_Yeti_me7qoZQcOC/link-0/shaft/limb-0/minusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>-7.814622569785476</x>
+	<y>-18.410097069048806</y>
+	<z>20.25</z>
+	<rotw>0.39027838510181617</rotw>
+	<rotx>0.5896463195190134</rotx>
+	<roty>0.3902783851018161</roty>
+	<rotz>-0.5896463195190135</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Merry_Yeti_me7qoZQcOC/link-0/shaft/limb-0/plusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>7.814622569785474</x>
+	<y>-18.410097069048806</y>
+	<z>20.25</z>
+	<rotw>0.5896463195190134</rotw>
+	<rotx>0.3902783851018162</rotx>
+	<roty>0.5896463195190134</roty>
+	<rotz>-0.3902783851018163</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+	</vitamins>
+	<passive>false</passive>
+	<mass>0.01</mass>
+	<centerOfMassFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</centerOfMassFromCentroid>
+	<imuFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</imuFromCentroid>
+
+	<DHParameters>
+		<Delta>0.0</Delta>
+		<Theta>-90.0</Theta>
+		<Radius>32.0</Radius>
+		<Alpha>-90.0</Alpha>
+	</DHParameters>
+
+</link>
+<link>
+	<name>baseTilt</name>
+	<deviceName>Majestic_Leprechaun_0XBNRROkT6</deviceName>
+	<type>virtual</type>
+	<index>1</index>
+	<scale>1.0</scale>
+	<upperLimit>180.0</upperLimit>
+	<lowerLimit>0.0</lowerLimit>
+	<upperVelocity>1.0E8</upperVelocity>
+	<lowerVelocity>-1.0E8</lowerVelocity>
+	<staticOffset>90.0</staticOffset>
+	<deviceTheoreticalMax>180.0</deviceTheoreticalMax>
+	<deviceTheoreticalMin>0.0</deviceTheoreticalMin>
+	<isLatch>true</isLatch>
+	<indexLatch>90.0</indexLatch>
+	<isStopOnLatch>false</isStopOnLatch>
+	<homingTPS>10000000</homingTPS>
+
+	<vitamins>
+
+		<vitamin>
+			<name>shaft</name>
+			<type>hobbyServoHorn</type>
+			<id>standardMicro2</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>15.75</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>electroMechanical</name>
+			<type>hobbyServo</type>
+			<id>mg92b</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>8.85</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Merry_Yeti_me7qoZQcOC/link-1/electroMechanical/limb-0/minusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>-10.25</x>
+	<y>-9.0</y>
+	<z>7.6</z>
+	<rotw>0.5</rotw>
+	<rotx>0.5</rotx>
+	<roty>0.5</roty>
+	<rotz>-0.5</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Merry_Yeti_me7qoZQcOC/link-1/electroMechanical/limb-0/plusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>10.25</x>
+	<y>-9.0</y>
+	<z>7.6</z>
+	<rotw>0.5</rotw>
+	<rotx>0.5</rotx>
+	<roty>0.5</roty>
+	<rotz>-0.5</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Merry_Yeti_me7qoZQcOC/link-1/shaft/limb-0/minusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>10.598385284664094</x>
+	<y>-16.960961923128522</y>
+	<z>20.25</z>
+	<rotw>0.618449525877659</rotw>
+	<rotx>0.3428121700606599</rotx>
+	<roty>0.618449525877659</roty>
+	<rotz>-0.3428121700606599</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Merry_Yeti_me7qoZQcOC/link-1/shaft/limb-0/plusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>19.562952014676114</x>
+	<y>-4.158233816355185</y>
+	<z>20.25</z>
+	<rotw>0.7032331762534042</rotw>
+	<rotx>0.07391278520356669</rotx>
+	<roty>0.7032331762534042</roty>
+	<rotz>-0.07391278520356669</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+	</vitamins>
+	<passive>false</passive>
+	<mass>0.01</mass>
+	<centerOfMassFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</centerOfMassFromCentroid>
+	<imuFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</imuFromCentroid>
+
+	<DHParameters>
+		<Delta>0.0</Delta>
+		<Theta>-35.0</Theta>
+		<Radius>60.0</Radius>
+		<Alpha>0.0</Alpha>
+	</DHParameters>
+
+</link>
+<link>
+	<name>elbow</name>
+	<deviceName>Majestic_Leprechaun_0XBNRROkT6</deviceName>
+	<type>virtual</type>
+	<index>2</index>
+	<scale>1.0</scale>
+	<upperLimit>180.0</upperLimit>
+	<lowerLimit>0.0</lowerLimit>
+	<upperVelocity>1.0E8</upperVelocity>
+	<lowerVelocity>-1.0E8</lowerVelocity>
+	<staticOffset>90.0</staticOffset>
+	<deviceTheoreticalMax>180.0</deviceTheoreticalMax>
+	<deviceTheoreticalMin>0.0</deviceTheoreticalMin>
+	<isLatch>true</isLatch>
+	<indexLatch>90.0</indexLatch>
+	<isStopOnLatch>false</isStopOnLatch>
+	<homingTPS>10000000</homingTPS>
+
+	<vitamins>
+
+		<vitamin>
+			<name>shaft</name>
+			<type>hobbyServoHorn</type>
+			<id>standardMicro2</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>15.75</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>electroMechanical</name>
+			<type>hobbyServo</type>
+			<id>mg92b</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>8.85</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Merry_Yeti_me7qoZQcOC/link-2/electroMechanical/limb-0/minusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>9.0</x>
+	<y>-10.25</y>
+	<z>7.6</z>
+	<rotw>0.7071067811865476</rotw>
+	<rotx>0.0</rotx>
+	<roty>0.7071067811865475</roty>
+	<rotz>0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Merry_Yeti_me7qoZQcOC/link-2/electroMechanical/limb-0/plusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>9.0</x>
+	<y>10.25</y>
+	<z>7.6</z>
+	<rotw>0.7071067811865476</rotw>
+	<rotx>0.0</rotx>
+	<roty>0.7071067811865475</roty>
+	<rotz>0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Merry_Yeti_me7qoZQcOC/link-2/shaft/limb-0/minusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>18.54367709133575</x>
+	<y>7.49213186831824</y>
+	<z>20.25</z>
+	<rotw>0.6941152380128943</rotw>
+	<rotx>-0.13492233454214742</rotx>
+	<roty>0.6941152380128942</roty>
+	<rotz>0.13492233454214742</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Merry_Yeti_me7qoZQcOC/link-2/shaft/limb-0/plusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>7.492131868318239</x>
+	<y>18.54367709133575</y>
+	<z>20.25</z>
+	<rotw>0.5862180894121044</rotw>
+	<rotx>-0.3954090940355595</rotx>
+	<roty>0.5862180894121043</roty>
+	<rotz>0.39540909403555957</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+	</vitamins>
+	<passive>false</passive>
+	<mass>0.01</mass>
+	<centerOfMassFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</centerOfMassFromCentroid>
+	<imuFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</imuFromCentroid>
+
+	<DHParameters>
+		<Delta>0.0</Delta>
+		<Theta>80.0</Theta>
+		<Radius>60.0</Radius>
+		<Alpha>0.0</Alpha>
+	</DHParameters>
+
+</link>
+
+<ZframeToRAS
+>
+	<x>-46.0</x>
+	<y>-33.99999999999999</y>
+	<z>139.0</z>
+	<rotw>0.5</rotw>
+	<rotx>0.5</rotx>
+	<roty>0.5</roty>
+	<rotz>-0.5</rotz>
+
+</ZframeToRAS>
+
+<baseToZframe>
+
+	<x>14.07055967020409</x>
+	<y>64.0</y>
+	<z>-77.0</z>
+	<rotw>0.1379496896414713</rotw>
+	<rotx>-0.6935199226610738</rotx>
+	<roty>0.5879378012096794</roty>
+	<rotz>0.3928474791935509</rotz>
+
+</baseToZframe>
+
+</leg>
+<leg>
+
+<name>Effervescent_Aerotrain_So2zhCf6n7</name>
+	<cadEngine>
+		<git>https://github.com/madhephaestus/carl-the-hexapod.git</git>
+		<file>ThreeDPrintCad.groovy</file>
+	</cadEngine>
+	<kinematics>
+		<git>https://github.com/madhephaestus/carl-the-hexapod.git</git>
+		<file>DefaultDhSolver.groovy</file>
+	</kinematics>
+<link>
+	<name>basePan</name>
+	<deviceName>Majestic_Leprechaun_0XBNRROkT6</deviceName>
+	<type>virtual</type>
+	<index>3</index>
+	<scale>1.0</scale>
+	<upperLimit>180.0</upperLimit>
+	<lowerLimit>0.0</lowerLimit>
+	<upperVelocity>1.0E8</upperVelocity>
+	<lowerVelocity>-1.0E8</lowerVelocity>
+	<staticOffset>90.0</staticOffset>
+	<deviceTheoreticalMax>180.0</deviceTheoreticalMax>
+	<deviceTheoreticalMin>0.0</deviceTheoreticalMin>
+	<isLatch>true</isLatch>
+	<indexLatch>90.0</indexLatch>
+	<isStopOnLatch>false</isStopOnLatch>
+	<homingTPS>10000000</homingTPS>
+
+	<vitamins>
+
+		<vitamin>
+			<name>shaft</name>
+			<type>hobbyServoHorn</type>
+			<id>standardMicro2</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>15.75</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>electroMechanical</name>
+			<type>hobbyServo</type>
+			<id>mg92b</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>8.85</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Effervescent_Aerotrain_So2zhCf6n7/link-0/electroMechanical/limb-1/minusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>9.0</x>
+	<y>-10.25</y>
+	<z>7.6</z>
+	<rotw>0.7071067811865476</rotw>
+	<rotx>0.0</rotx>
+	<roty>0.7071067811865475</roty>
+	<rotz>0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Effervescent_Aerotrain_So2zhCf6n7/link-0/electroMechanical/limb-1/plusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>9.0</x>
+	<y>10.25</y>
+	<z>7.6</z>
+	<rotw>0.7071067811865476</rotw>
+	<rotx>0.0</rotx>
+	<roty>0.7071067811865475</roty>
+	<rotz>0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Effervescent_Aerotrain_So2zhCf6n7/link-0/shaft/limb-1/minusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>-7.814622569785476</x>
+	<y>-18.410097069048806</y>
+	<z>20.25</z>
+	<rotw>0.39027838510181617</rotw>
+	<rotx>0.5896463195190134</rotx>
+	<roty>0.3902783851018161</roty>
+	<rotz>-0.5896463195190135</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Effervescent_Aerotrain_So2zhCf6n7/link-0/shaft/limb-1/plusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>7.814622569785474</x>
+	<y>-18.410097069048806</y>
+	<z>20.25</z>
+	<rotw>0.5896463195190134</rotw>
+	<rotx>0.3902783851018162</rotx>
+	<roty>0.5896463195190134</roty>
+	<rotz>-0.3902783851018163</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+	</vitamins>
+	<passive>false</passive>
+	<mass>0.01</mass>
+	<centerOfMassFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</centerOfMassFromCentroid>
+	<imuFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</imuFromCentroid>
+
+	<DHParameters>
+		<Delta>0.0</Delta>
+		<Theta>-90.0</Theta>
+		<Radius>32.0</Radius>
+		<Alpha>-90.0</Alpha>
+	</DHParameters>
+
+</link>
+<link>
+	<name>baseTilt</name>
+	<deviceName>Majestic_Leprechaun_0XBNRROkT6</deviceName>
+	<type>virtual</type>
+	<index>4</index>
+	<scale>1.0</scale>
+	<upperLimit>180.0</upperLimit>
+	<lowerLimit>0.0</lowerLimit>
+	<upperVelocity>1.0E8</upperVelocity>
+	<lowerVelocity>-1.0E8</lowerVelocity>
+	<staticOffset>90.0</staticOffset>
+	<deviceTheoreticalMax>180.0</deviceTheoreticalMax>
+	<deviceTheoreticalMin>0.0</deviceTheoreticalMin>
+	<isLatch>true</isLatch>
+	<indexLatch>90.0</indexLatch>
+	<isStopOnLatch>false</isStopOnLatch>
+	<homingTPS>10000000</homingTPS>
+
+	<vitamins>
+
+		<vitamin>
+			<name>shaft</name>
+			<type>hobbyServoHorn</type>
+			<id>standardMicro2</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>15.75</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>electroMechanical</name>
+			<type>hobbyServo</type>
+			<id>mg92b</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>8.85</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Effervescent_Aerotrain_So2zhCf6n7/link-1/electroMechanical/limb-1/minusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>-10.25</x>
+	<y>-9.0</y>
+	<z>7.6</z>
+	<rotw>0.5</rotw>
+	<rotx>0.5</rotx>
+	<roty>0.5</roty>
+	<rotz>-0.5</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Effervescent_Aerotrain_So2zhCf6n7/link-1/electroMechanical/limb-1/plusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>10.25</x>
+	<y>-9.0</y>
+	<z>7.6</z>
+	<rotw>0.5</rotw>
+	<rotx>0.5</rotx>
+	<roty>0.5</roty>
+	<rotz>-0.5</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Effervescent_Aerotrain_So2zhCf6n7/link-1/shaft/limb-1/minusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>10.598385284664094</x>
+	<y>-16.960961923128522</y>
+	<z>20.25</z>
+	<rotw>0.618449525877659</rotw>
+	<rotx>0.3428121700606599</rotx>
+	<roty>0.618449525877659</roty>
+	<rotz>-0.3428121700606599</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Effervescent_Aerotrain_So2zhCf6n7/link-1/shaft/limb-1/plusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>19.562952014676114</x>
+	<y>-4.158233816355185</y>
+	<z>20.25</z>
+	<rotw>0.7032331762534042</rotw>
+	<rotx>0.07391278520356669</rotx>
+	<roty>0.7032331762534042</roty>
+	<rotz>-0.07391278520356669</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+	</vitamins>
+	<passive>false</passive>
+	<mass>0.01</mass>
+	<centerOfMassFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</centerOfMassFromCentroid>
+	<imuFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</imuFromCentroid>
+
+	<DHParameters>
+		<Delta>0.0</Delta>
+		<Theta>-35.0</Theta>
+		<Radius>60.0</Radius>
+		<Alpha>0.0</Alpha>
+	</DHParameters>
+
+</link>
+<link>
+	<name>elbow</name>
+	<deviceName>Majestic_Leprechaun_0XBNRROkT6</deviceName>
+	<type>virtual</type>
+	<index>5</index>
+	<scale>1.0</scale>
+	<upperLimit>180.0</upperLimit>
+	<lowerLimit>0.0</lowerLimit>
+	<upperVelocity>1.0E8</upperVelocity>
+	<lowerVelocity>-1.0E8</lowerVelocity>
+	<staticOffset>90.0</staticOffset>
+	<deviceTheoreticalMax>180.0</deviceTheoreticalMax>
+	<deviceTheoreticalMin>0.0</deviceTheoreticalMin>
+	<isLatch>true</isLatch>
+	<indexLatch>90.0</indexLatch>
+	<isStopOnLatch>false</isStopOnLatch>
+	<homingTPS>10000000</homingTPS>
+
+	<vitamins>
+
+		<vitamin>
+			<name>shaft</name>
+			<type>hobbyServoHorn</type>
+			<id>standardMicro2</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>15.75</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>electroMechanical</name>
+			<type>hobbyServo</type>
+			<id>mg92b</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>8.85</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Effervescent_Aerotrain_So2zhCf6n7/link-2/electroMechanical/limb-1/minusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>9.0</x>
+	<y>-10.25</y>
+	<z>7.6</z>
+	<rotw>0.7071067811865476</rotw>
+	<rotx>0.0</rotx>
+	<roty>0.7071067811865475</roty>
+	<rotz>0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Effervescent_Aerotrain_So2zhCf6n7/link-2/electroMechanical/limb-1/plusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>9.0</x>
+	<y>10.25</y>
+	<z>7.6</z>
+	<rotw>0.7071067811865476</rotw>
+	<rotx>0.0</rotx>
+	<roty>0.7071067811865475</roty>
+	<rotz>0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Effervescent_Aerotrain_So2zhCf6n7/link-2/shaft/limb-1/minusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>18.54367709133575</x>
+	<y>7.49213186831824</y>
+	<z>20.25</z>
+	<rotw>0.6941152380128943</rotw>
+	<rotx>-0.13492233454214742</rotx>
+	<roty>0.6941152380128942</roty>
+	<rotz>0.13492233454214742</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Effervescent_Aerotrain_So2zhCf6n7/link-2/shaft/limb-1/plusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>7.492131868318239</x>
+	<y>18.54367709133575</y>
+	<z>20.25</z>
+	<rotw>0.5862180894121044</rotw>
+	<rotx>-0.3954090940355595</rotx>
+	<roty>0.5862180894121043</roty>
+	<rotz>0.39540909403555957</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+	</vitamins>
+	<passive>false</passive>
+	<mass>0.01</mass>
+	<centerOfMassFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</centerOfMassFromCentroid>
+	<imuFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</imuFromCentroid>
+
+	<DHParameters>
+		<Delta>0.0</Delta>
+		<Theta>80.0</Theta>
+		<Radius>60.0</Radius>
+		<Alpha>0.0</Alpha>
+	</DHParameters>
+
+</link>
+
+<ZframeToRAS
+>
+	<x>-46.0</x>
+	<y>-33.99999999999999</y>
+	<z>139.0</z>
+	<rotw>0.5</rotw>
+	<rotx>0.5</rotx>
+	<roty>0.5</roty>
+	<rotz>-0.5</rotz>
+
+</ZframeToRAS>
+
+<baseToZframe>
+
+	<x>6.953092023674458</x>
+	<y>-47.0</y>
+	<z>16.000000000000007</z>
+	<rotw>0.6935199226610738</rotw>
+	<rotx>0.13794968964147145</rotx>
+	<roty>-0.39284747919355145</roty>
+	<rotz>0.5879378012096791</rotz>
+
+</baseToZframe>
+
+</leg>
+<leg>
+
+<name>Clever_Aerosled_Jj525G3Flk</name>
+	<cadEngine>
+		<git>https://github.com/madhephaestus/carl-the-hexapod.git</git>
+		<file>ThreeDPrintCad.groovy</file>
+	</cadEngine>
+	<kinematics>
+		<git>https://github.com/madhephaestus/carl-the-hexapod.git</git>
+		<file>DefaultDhSolver.groovy</file>
+	</kinematics>
+<link>
+	<name>basePan</name>
+	<deviceName>Majestic_Leprechaun_0XBNRROkT6</deviceName>
+	<type>virtual</type>
+	<index>6</index>
+	<scale>1.0</scale>
+	<upperLimit>180.0</upperLimit>
+	<lowerLimit>0.0</lowerLimit>
+	<upperVelocity>1.0E8</upperVelocity>
+	<lowerVelocity>-1.0E8</lowerVelocity>
+	<staticOffset>90.0</staticOffset>
+	<deviceTheoreticalMax>180.0</deviceTheoreticalMax>
+	<deviceTheoreticalMin>0.0</deviceTheoreticalMin>
+	<isLatch>true</isLatch>
+	<indexLatch>90.0</indexLatch>
+	<isStopOnLatch>false</isStopOnLatch>
+	<homingTPS>10000000</homingTPS>
+
+	<vitamins>
+
+		<vitamin>
+			<name>shaft</name>
+			<type>hobbyServoHorn</type>
+			<id>standardMicro2</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>15.75</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>electroMechanical</name>
+			<type>hobbyServo</type>
+			<id>mg92b</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>8.85</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Clever_Aerosled_Jj525G3Flk/link-0/electroMechanical/limb-2/minusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>9.0</x>
+	<y>-10.25</y>
+	<z>7.6</z>
+	<rotw>0.7071067811865476</rotw>
+	<rotx>0.0</rotx>
+	<roty>0.7071067811865475</roty>
+	<rotz>0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Clever_Aerosled_Jj525G3Flk/link-0/electroMechanical/limb-2/plusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>9.0</x>
+	<y>10.25</y>
+	<z>7.6</z>
+	<rotw>0.7071067811865476</rotw>
+	<rotx>0.0</rotx>
+	<roty>0.7071067811865475</roty>
+	<rotz>0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Clever_Aerosled_Jj525G3Flk/link-0/shaft/limb-2/minusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>7.814622569785474</x>
+	<y>18.410097069048806</y>
+	<z>20.25</z>
+	<rotw>0.5896463195190134</rotw>
+	<rotx>-0.3902783851018162</rotx>
+	<roty>0.5896463195190134</roty>
+	<rotz>0.3902783851018163</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Clever_Aerosled_Jj525G3Flk/link-0/shaft/limb-2/plusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>-7.814622569785476</x>
+	<y>18.410097069048806</y>
+	<z>20.25</z>
+	<rotw>-0.39027838510181617</rotw>
+	<rotx>0.5896463195190134</rotx>
+	<roty>-0.3902783851018161</roty>
+	<rotz>-0.5896463195190135</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+	</vitamins>
+	<passive>false</passive>
+	<mass>0.01</mass>
+	<centerOfMassFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</centerOfMassFromCentroid>
+	<imuFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</imuFromCentroid>
+
+	<DHParameters>
+		<Delta>0.0</Delta>
+		<Theta>90.0</Theta>
+		<Radius>32.0</Radius>
+		<Alpha>-90.0</Alpha>
+	</DHParameters>
+
+</link>
+<link>
+	<name>baseTilt</name>
+	<deviceName>Majestic_Leprechaun_0XBNRROkT6</deviceName>
+	<type>virtual</type>
+	<index>7</index>
+	<scale>1.0</scale>
+	<upperLimit>180.0</upperLimit>
+	<lowerLimit>0.0</lowerLimit>
+	<upperVelocity>1.0E8</upperVelocity>
+	<lowerVelocity>-1.0E8</lowerVelocity>
+	<staticOffset>90.0</staticOffset>
+	<deviceTheoreticalMax>180.0</deviceTheoreticalMax>
+	<deviceTheoreticalMin>0.0</deviceTheoreticalMin>
+	<isLatch>true</isLatch>
+	<indexLatch>90.0</indexLatch>
+	<isStopOnLatch>false</isStopOnLatch>
+	<homingTPS>10000000</homingTPS>
+
+	<vitamins>
+
+		<vitamin>
+			<name>shaft</name>
+			<type>hobbyServoHorn</type>
+			<id>standardMicro2</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>15.75</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>electroMechanical</name>
+			<type>hobbyServo</type>
+			<id>mg92b</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>8.85</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Clever_Aerosled_Jj525G3Flk/link-1/electroMechanical/limb-2/minusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>-10.25</x>
+	<y>-9.0</y>
+	<z>7.6</z>
+	<rotw>0.5</rotw>
+	<rotx>0.5</rotx>
+	<roty>0.5</roty>
+	<rotz>-0.5</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Clever_Aerosled_Jj525G3Flk/link-1/electroMechanical/limb-2/plusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>10.25</x>
+	<y>-9.0</y>
+	<z>7.6</z>
+	<rotw>0.5</rotw>
+	<rotx>0.5</rotx>
+	<roty>0.5</roty>
+	<rotz>-0.5</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Clever_Aerosled_Jj525G3Flk/link-1/shaft/limb-2/minusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>10.598385284664094</x>
+	<y>-16.960961923128522</y>
+	<z>20.25</z>
+	<rotw>0.618449525877659</rotw>
+	<rotx>0.3428121700606599</rotx>
+	<roty>0.618449525877659</roty>
+	<rotz>-0.3428121700606599</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Clever_Aerosled_Jj525G3Flk/link-1/shaft/limb-2/plusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>19.562952014676114</x>
+	<y>-4.158233816355185</y>
+	<z>20.25</z>
+	<rotw>0.7032331762534042</rotw>
+	<rotx>0.07391278520356669</rotx>
+	<roty>0.7032331762534042</roty>
+	<rotz>-0.07391278520356669</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+	</vitamins>
+	<passive>false</passive>
+	<mass>0.01</mass>
+	<centerOfMassFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</centerOfMassFromCentroid>
+	<imuFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</imuFromCentroid>
+
+	<DHParameters>
+		<Delta>0.0</Delta>
+		<Theta>-35.0</Theta>
+		<Radius>60.0</Radius>
+		<Alpha>0.0</Alpha>
+	</DHParameters>
+
+</link>
+<link>
+	<name>elbow</name>
+	<deviceName>Splendid_Jet_HRidXhvrWr</deviceName>
+	<type>virtual</type>
+	<index>0</index>
+	<scale>1.0</scale>
+	<upperLimit>180.0</upperLimit>
+	<lowerLimit>0.0</lowerLimit>
+	<upperVelocity>1.0E8</upperVelocity>
+	<lowerVelocity>-1.0E8</lowerVelocity>
+	<staticOffset>90.0</staticOffset>
+	<deviceTheoreticalMax>180.0</deviceTheoreticalMax>
+	<deviceTheoreticalMin>0.0</deviceTheoreticalMin>
+	<isLatch>true</isLatch>
+	<indexLatch>90.0</indexLatch>
+	<isStopOnLatch>false</isStopOnLatch>
+	<homingTPS>10000000</homingTPS>
+
+	<vitamins>
+
+		<vitamin>
+			<name>shaft</name>
+			<type>hobbyServoHorn</type>
+			<id>standardMicro2</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>15.75</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>electroMechanical</name>
+			<type>hobbyServo</type>
+			<id>mg92b</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>8.85</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Clever_Aerosled_Jj525G3Flk/link-2/electroMechanical/limb-2/minusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>9.0</x>
+	<y>-10.25</y>
+	<z>7.6</z>
+	<rotw>0.7071067811865476</rotw>
+	<rotx>0.0</rotx>
+	<roty>0.7071067811865475</roty>
+	<rotz>0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Clever_Aerosled_Jj525G3Flk/link-2/electroMechanical/limb-2/plusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>9.0</x>
+	<y>10.25</y>
+	<z>7.6</z>
+	<rotw>0.7071067811865476</rotw>
+	<rotx>0.0</rotx>
+	<roty>0.7071067811865475</roty>
+	<rotz>0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Clever_Aerosled_Jj525G3Flk/link-2/shaft/limb-2/minusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>18.54367709133575</x>
+	<y>7.49213186831824</y>
+	<z>20.25</z>
+	<rotw>0.6941152380128943</rotw>
+	<rotx>-0.13492233454214742</rotx>
+	<roty>0.6941152380128942</roty>
+	<rotz>0.13492233454214742</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Clever_Aerosled_Jj525G3Flk/link-2/shaft/limb-2/plusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>7.492131868318239</x>
+	<y>18.54367709133575</y>
+	<z>20.25</z>
+	<rotw>0.5862180894121044</rotw>
+	<rotx>-0.3954090940355595</rotx>
+	<roty>0.5862180894121043</roty>
+	<rotz>0.39540909403555957</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+	</vitamins>
+	<passive>false</passive>
+	<mass>0.01</mass>
+	<centerOfMassFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</centerOfMassFromCentroid>
+	<imuFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</imuFromCentroid>
+
+	<DHParameters>
+		<Delta>0.0</Delta>
+		<Theta>80.0</Theta>
+		<Radius>60.0</Radius>
+		<Alpha>0.0</Alpha>
+	</DHParameters>
+
+</link>
+
+<ZframeToRAS
+>
+	<x>-46.0</x>
+	<y>-33.99999999999999</y>
+	<z>139.0</z>
+	<rotw>0.5</rotw>
+	<rotx>0.5</rotx>
+	<roty>0.5</roty>
+	<rotz>-0.5</rotz>
+
+</ZframeToRAS>
+
+<baseToZframe>
+
+	<x>-0.31779999644760437</x>
+	<y>-46.0</y>
+	<z>-75.0</z>
+	<rotw>-0.13794968964147145</rotw>
+	<rotx>-0.6935199226610738</rotx>
+	<roty>-0.5879378012096795</roty>
+	<rotz>0.39284747919355084</rotz>
+
+</baseToZframe>
+
+</leg>
+<leg>
+
+<name>Sprightly_Robokitty_uc1Pd80Awp</name>
+	<cadEngine>
+		<git>https://github.com/madhephaestus/carl-the-hexapod.git</git>
+		<file>ThreeDPrintCad.groovy</file>
+	</cadEngine>
+	<kinematics>
+		<git>https://github.com/madhephaestus/carl-the-hexapod.git</git>
+		<file>DefaultDhSolver.groovy</file>
+	</kinematics>
+<link>
+	<name>basePan</name>
+	<deviceName>Splendid_Jet_HRidXhvrWr</deviceName>
+	<type>virtual</type>
+	<index>1</index>
+	<scale>1.0</scale>
+	<upperLimit>180.0</upperLimit>
+	<lowerLimit>0.0</lowerLimit>
+	<upperVelocity>1.0E8</upperVelocity>
+	<lowerVelocity>-1.0E8</lowerVelocity>
+	<staticOffset>90.0</staticOffset>
+	<deviceTheoreticalMax>180.0</deviceTheoreticalMax>
+	<deviceTheoreticalMin>0.0</deviceTheoreticalMin>
+	<isLatch>true</isLatch>
+	<indexLatch>90.0</indexLatch>
+	<isStopOnLatch>false</isStopOnLatch>
+	<homingTPS>10000000</homingTPS>
+
+	<vitamins>
+
+		<vitamin>
+			<name>shaft</name>
+			<type>hobbyServoHorn</type>
+			<id>standardMicro2</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>15.75</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>electroMechanical</name>
+			<type>hobbyServo</type>
+			<id>mg92b</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>8.85</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Sprightly_Robokitty_uc1Pd80Awp/link-0/electroMechanical/limb-3/minusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>9.0</x>
+	<y>-10.25</y>
+	<z>7.6</z>
+	<rotw>0.7071067811865476</rotw>
+	<rotx>0.0</rotx>
+	<roty>0.7071067811865475</roty>
+	<rotz>0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Sprightly_Robokitty_uc1Pd80Awp/link-0/electroMechanical/limb-3/plusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>9.0</x>
+	<y>10.25</y>
+	<z>7.6</z>
+	<rotw>0.7071067811865476</rotw>
+	<rotx>0.0</rotx>
+	<roty>0.7071067811865475</roty>
+	<rotz>0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Sprightly_Robokitty_uc1Pd80Awp/link-0/shaft/limb-3/minusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>7.814622569785474</x>
+	<y>18.410097069048806</y>
+	<z>20.25</z>
+	<rotw>0.5896463195190134</rotw>
+	<rotx>-0.3902783851018162</rotx>
+	<roty>0.5896463195190134</roty>
+	<rotz>0.3902783851018163</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Sprightly_Robokitty_uc1Pd80Awp/link-0/shaft/limb-3/plusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>-7.814622569785476</x>
+	<y>18.410097069048806</y>
+	<z>20.25</z>
+	<rotw>-0.39027838510181617</rotw>
+	<rotx>0.5896463195190134</rotx>
+	<roty>-0.3902783851018161</roty>
+	<rotz>-0.5896463195190135</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+	</vitamins>
+	<passive>false</passive>
+	<mass>0.01</mass>
+	<centerOfMassFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</centerOfMassFromCentroid>
+	<imuFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</imuFromCentroid>
+
+	<DHParameters>
+		<Delta>0.0</Delta>
+		<Theta>90.0</Theta>
+		<Radius>32.0</Radius>
+		<Alpha>-90.0</Alpha>
+	</DHParameters>
+
+</link>
+<link>
+	<name>baseTilt</name>
+	<deviceName>Splendid_Jet_HRidXhvrWr</deviceName>
+	<type>virtual</type>
+	<index>2</index>
+	<scale>1.0</scale>
+	<upperLimit>180.0</upperLimit>
+	<lowerLimit>0.0</lowerLimit>
+	<upperVelocity>1.0E8</upperVelocity>
+	<lowerVelocity>-1.0E8</lowerVelocity>
+	<staticOffset>90.0</staticOffset>
+	<deviceTheoreticalMax>180.0</deviceTheoreticalMax>
+	<deviceTheoreticalMin>0.0</deviceTheoreticalMin>
+	<isLatch>true</isLatch>
+	<indexLatch>90.0</indexLatch>
+	<isStopOnLatch>false</isStopOnLatch>
+	<homingTPS>10000000</homingTPS>
+
+	<vitamins>
+
+		<vitamin>
+			<name>shaft</name>
+			<type>hobbyServoHorn</type>
+			<id>standardMicro2</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>15.75</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>electroMechanical</name>
+			<type>hobbyServo</type>
+			<id>mg92b</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>8.85</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Sprightly_Robokitty_uc1Pd80Awp/link-1/electroMechanical/limb-3/minusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>-10.25</x>
+	<y>-9.0</y>
+	<z>7.6</z>
+	<rotw>0.5</rotw>
+	<rotx>0.5</rotx>
+	<roty>0.5</roty>
+	<rotz>-0.5</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Sprightly_Robokitty_uc1Pd80Awp/link-1/electroMechanical/limb-3/plusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>10.25</x>
+	<y>-9.0</y>
+	<z>7.6</z>
+	<rotw>0.5</rotw>
+	<rotx>0.5</rotx>
+	<roty>0.5</roty>
+	<rotz>-0.5</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Sprightly_Robokitty_uc1Pd80Awp/link-1/shaft/limb-3/minusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>10.598385284664094</x>
+	<y>-16.960961923128522</y>
+	<z>20.25</z>
+	<rotw>0.618449525877659</rotw>
+	<rotx>0.3428121700606599</rotx>
+	<roty>0.618449525877659</roty>
+	<rotz>-0.3428121700606599</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Sprightly_Robokitty_uc1Pd80Awp/link-1/shaft/limb-3/plusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>19.562952014676114</x>
+	<y>-4.158233816355185</y>
+	<z>20.25</z>
+	<rotw>0.7032331762534042</rotw>
+	<rotx>0.07391278520356669</rotx>
+	<roty>0.7032331762534042</roty>
+	<rotz>-0.07391278520356669</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+	</vitamins>
+	<passive>false</passive>
+	<mass>0.01</mass>
+	<centerOfMassFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</centerOfMassFromCentroid>
+	<imuFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</imuFromCentroid>
+
+	<DHParameters>
+		<Delta>0.0</Delta>
+		<Theta>-35.0</Theta>
+		<Radius>60.0</Radius>
+		<Alpha>0.0</Alpha>
+	</DHParameters>
+
+</link>
+<link>
+	<name>elbow</name>
+	<deviceName>Splendid_Jet_HRidXhvrWr</deviceName>
+	<type>virtual</type>
+	<index>3</index>
+	<scale>1.0</scale>
+	<upperLimit>180.0</upperLimit>
+	<lowerLimit>0.0</lowerLimit>
+	<upperVelocity>1.0E8</upperVelocity>
+	<lowerVelocity>-1.0E8</lowerVelocity>
+	<staticOffset>90.0</staticOffset>
+	<deviceTheoreticalMax>180.0</deviceTheoreticalMax>
+	<deviceTheoreticalMin>0.0</deviceTheoreticalMin>
+	<isLatch>true</isLatch>
+	<indexLatch>90.0</indexLatch>
+	<isStopOnLatch>false</isStopOnLatch>
+	<homingTPS>10000000</homingTPS>
+
+	<vitamins>
+
+		<vitamin>
+			<name>shaft</name>
+			<type>hobbyServoHorn</type>
+			<id>standardMicro2</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>15.75</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>electroMechanical</name>
+			<type>hobbyServo</type>
+			<id>mg92b</id>
+			<pose>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>8.85</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Sprightly_Robokitty_uc1Pd80Awp/link-2/electroMechanical/limb-3/minusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>9.0</x>
+	<y>-10.25</y>
+	<z>7.6</z>
+	<rotw>0.7071067811865476</rotw>
+	<rotx>0.0</rotx>
+	<roty>0.7071067811865475</roty>
+	<rotz>0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>servoMount/Sprightly_Robokitty_uc1Pd80Awp/link-2/electroMechanical/limb-3/plusY</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>9.0</x>
+	<y>10.25</y>
+	<z>7.6</z>
+	<rotw>0.7071067811865476</rotw>
+	<rotx>0.0</rotx>
+	<roty>0.7071067811865475</roty>
+	<rotz>0.0</rotz>
+			</pose>
+			<frame>lastlink</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Sprightly_Robokitty_uc1Pd80Awp/link-2/shaft/limb-3/minusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>18.54367709133575</x>
+	<y>7.49213186831824</y>
+	<z>20.25</z>
+	<rotw>0.6941152380128943</rotw>
+	<rotx>-0.13492233454214742</rotx>
+	<roty>0.6941152380128942</roty>
+	<rotz>0.13492233454214742</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>hornMount/Sprightly_Robokitty_uc1Pd80Awp/link-2/shaft/limb-3/plusAngle</name>
+			<type>chamferedScrew</type>
+			<id>Num4_HalfInch_12</id>
+			<pose>
+	<x>7.492131868318239</x>
+	<y>18.54367709133575</y>
+	<z>20.25</z>
+	<rotw>0.5862180894121044</rotw>
+	<rotx>-0.3954090940355595</rotx>
+	<roty>0.5862180894121043</roty>
+	<rotz>0.39540909403555957</rotz>
+			</pose>
+			<frame>origin</frame>
+			<script>false</script>
+		</vitamin>
+
+	</vitamins>
+	<passive>false</passive>
+	<mass>0.01</mass>
+	<centerOfMassFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</centerOfMassFromCentroid>
+	<imuFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</imuFromCentroid>
+
+	<DHParameters>
+		<Delta>0.0</Delta>
+		<Theta>80.0</Theta>
+		<Radius>60.0</Radius>
+		<Alpha>0.0</Alpha>
+	</DHParameters>
+
+</link>
+
+<ZframeToRAS
+>
+	<x>-46.0</x>
+	<y>-33.99999999999999</y>
+	<z>139.0</z>
+	<rotw>0.5</rotw>
+	<rotx>0.5</rotx>
+	<roty>0.5</roty>
+	<rotz>-0.5</rotz>
+
+</ZframeToRAS>
+
+<baseToZframe>
+
+	<x>15.50891718732342</x>
+	<y>67.0</y>
+	<z>16.000000000000007</z>
+	<rotw>0.6935199226610738</rotw>
+	<rotx>-0.13794968964147145</rotx>
+	<roty>-0.39284747919355084</roty>
+	<rotz>-0.5879378012096795</rotz>
+
+</baseToZframe>
+
+</leg>
+
+<ZframeToRAS>
+
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+
+</ZframeToRAS>
+
+<baseToZframe>
+
+	<x>-46.0</x>
+	<y>-33.99999999999999</y>
+	<z>14.0</z>
+	<rotw>0.5</rotw>
+	<rotx>0.5</rotx>
+	<roty>0.5</roty>
+	<rotz>-0.5</rotz>
+
+</baseToZframe>
+	<mass>0.5</mass>
+	<centerOfMassFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</centerOfMassFromCentroid>
+	<imuFromCentroid>
+	<x>0.0</x>
+	<y>0.0</y>
+	<z>0.0</z>
+	<rotw>1.0</rotw>
+	<rotx>-0.0</rotx>
+	<roty>-0.0</roty>
+	<rotz>-0.0</rotz>
+</imuFromCentroid>
+
+	<vitamins>
+
+		<vitamin>
+			<name>Majestic_Leprechaun_0XBNRROkT6_0_0</name>
+			<type>microbit</type>
+			<id>elecfreak</id>
+			<pose>
+	<x>-5.999998999999999</x>
+	<y>48.0</y>
+	<z>-29.999999999999993</z>
+	<rotw>0.5</rotw>
+	<rotx>-0.5</rotx>
+	<roty>-0.5</roty>
+	<rotz>0.5</rotz>
+			</pose>
+			<frame>default</frame>
+			<script>false</script>
+		</vitamin>
+
+		<vitamin>
+			<name>Splendid_Jet_HRidXhvrWr_7_0</name>
+			<type>microbit</type>
+			<id>elecfreak</id>
+			<pose>
+	<x>-5.9999990000000025</x>
+	<y>5.0</y>
+	<z>-27.999999999999993</z>
+	<rotw>0.5</rotw>
+	<rotx>-0.5</rotx>
+	<roty>-0.5</roty>
+	<rotz>0.5</rotz>
+			</pose>
+			<frame>default</frame>
+			<script>false</script>
+		</vitamin>
+
+	</vitamins>
+
+</mobilebase>
+
+</root>

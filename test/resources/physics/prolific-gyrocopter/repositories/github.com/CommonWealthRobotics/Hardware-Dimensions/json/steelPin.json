@@ -1,0 +1,24 @@
+{
+  "2x10mm": {
+    "GearRatio": 660.0,
+    "Kp": 0.000006,
+    "Kv": 2.2956841138659318e-12,
+    "MaxTorqueNewtonmeters": 0.001,
+    "price": 0.01,
+    "shaftSize": "5mm",
+    "pinLength": 10.0,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "shaftType": "dShaft",
+    "MaxFreeSpeedRadPerSec": 1000.0,
+    "massCentroidZ": 0.0,
+    "source": "https://commonwealthrobotics.com",
+    "pinDiameter": 2.0,
+    "massKg": 0.0005
+  },
+  "meta": {
+    "actuator": "true",
+    "scriptGit": "https://github.com/madhephaestus/steelPinCadGenerator.git",
+    "scriptFile": "steelPin.groovy"
+  }
+}

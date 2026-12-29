@@ -1,0 +1,46 @@
+{
+  "LME20UU": {
+    "outerDiameter": 32.0,
+    "length": 45.0,
+    "innerDiameter": 20.0
+  },
+  "LM16UU": {
+    "outerDiameter": 28.0,
+    "length": 37.0,
+    "innerDiameter": 16.0
+  },
+  "LM10UU": {
+    "outerDiameter": 19.0,
+    "length": 29.0,
+    "innerDiameter": 10.0
+  },
+  "LM8UU": {
+    "outerDiameter": 15.0,
+    "length": 24.0,
+    "innerDiameter": 8.0
+  },
+  "meta": {
+    "scriptGit": "https://gist.github.com/9d0be0588d5c65e9b3f4399569971be2.git",
+    "scriptFile": "LinearBearing.groovy"
+  },
+  "LM5UU": {
+    "outerDiameter": 10.0,
+    "length": 15.0,
+    "innerDiameter": 5.0
+  },
+  "LM6UU": {
+    "outerDiameter": 12.0,
+    "length": 20.0,
+    "innerDiameter": 6.0
+  },
+  "LME12UU": {
+    "outerDiameter": 22.0,
+    "length": 32.0,
+    "innerDiameter": 12.0
+  },
+  "LME8UU": {
+    "outerDiameter": 16.0,
+    "length": 25.0,
+    "innerDiameter": 8.0
+  }
+}

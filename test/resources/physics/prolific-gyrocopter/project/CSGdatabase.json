@@ -1,0 +1,236 @@
+{
+  "Snappy_Mechabot_2BLtxPyA5U_CaDoodle_CubeGeneration_Round": {
+    "name": "Snappy_Mechabot_2BLtxPyA5U_CaDoodle_CubeGeneration_Round",
+    "options": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9"
+    ],
+    "value": 0
+  },
+  "Snappy_Mechabot_2BLtxPyA5U_CaDoodle_CubeGeneration_Chamfer": {
+    "name": "Snappy_Mechabot_2BLtxPyA5U_CaDoodle_CubeGeneration_Chamfer",
+    "options": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9"
+    ],
+    "value": 0
+  },
+  "Cable Cut Out Length": {
+    "name": "Cable Cut Out Length",
+    "options": [
+      "500",
+      "0.01"
+    ],
+    "value": 30000
+  },
+  "Snappy_Mechabot_2BLtxPyA5U_CaDoodle_CubeGeneration_R-Sides": {
+    "name": "Snappy_Mechabot_2BLtxPyA5U_CaDoodle_CubeGeneration_R-Sides",
+    "options": [
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "32"
+    ],
+    "value": 8000
+  },
+  "printerOffset": {
+    "name": "printerOffset",
+    "options": [
+      "2",
+      "0"
+    ],
+    "value": 0
+  },
+  "Snappy_Mechabot_2BLtxPyA5U_CaDoodle_CubeGeneration_X": {
+    "name": "Snappy_Mechabot_2BLtxPyA5U_CaDoodle_CubeGeneration_X",
+    "options": [
+      "1",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "100",
+      "200",
+      "300",
+      "400",
+      "500",
+      "600",
+      "700",
+      "800",
+      "900",
+      "1000"
+    ],
+    "value": 20000
+  },
+  "chamferedScrew Default": {
+    "name": "chamferedScrew Default",
+    "options": [
+      "M3x16",
+      "M3x25",
+      "M3x35",
+      "M3x40",
+      "Num4_3quarters_19mm",
+      "Num4_HalfInch_12"
+    ],
+    "strValue": "Num4_HalfInch_12"
+  },
+  "microbit Default": {
+    "name": "microbit Default",
+    "options": [
+      "elecfreak"
+    ],
+    "strValue": "elecfreak"
+  },
+  "ElecFreakPin Default": {
+    "name": "ElecFreakPin Default",
+    "options": [
+      "RoundRound"
+    ],
+    "strValue": "RoundRound"
+  },
+  "Snappy_Mechabot_2BLtxPyA5U_CaDoodle_CubeGeneration_Y": {
+    "name": "Snappy_Mechabot_2BLtxPyA5U_CaDoodle_CubeGeneration_Y",
+    "options": [
+      "1",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "100",
+      "200",
+      "300",
+      "400",
+      "500",
+      "600",
+      "700",
+      "800",
+      "900",
+      "1000"
+    ],
+    "value": 20000
+  },
+  "hobbyServoHorn Default": {
+    "name": "hobbyServoHorn Default",
+    "options": [
+      "DHV56mg_sub_Micro_1",
+      "DHV56mg_sub_Micro_2",
+      "DHV56mg_sub_Micro_4",
+      "fs90r_1",
+      "hv6214mg_1",
+      "hv6214mg_6",
+      "standard4",
+      "standardMicro1",
+      "standardMicro2",
+      "tproSG90_1"
+    ],
+    "strValue": "standardMicro2"
+  },
+  "Bolt Length": {
+    "name": "Bolt Length",
+    "options": [
+      "180",
+      "10"
+    ],
+    "value": 12000
+  },
+  "hobbyServo Default": {
+    "name": "hobbyServo Default",
+    "options": [
+      "DHV56mg_sub_Micro",
+      "fs90r",
+      "hv5932mg",
+      "hv6214mg",
+      "mg92b",
+      "standard",
+      "standardMicro",
+      "towerProMG91",
+      "tproSG90",
+      "tproTG90"
+    ],
+    "strValue": "mg92b"
+  },
+  "Snappy_Mechabot_2BLtxPyA5U_CaDoodle_CubeGeneration_Z": {
+    "name": "Snappy_Mechabot_2BLtxPyA5U_CaDoodle_CubeGeneration_Z",
+    "options": [
+      "1",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "100",
+      "200",
+      "300",
+      "400",
+      "500",
+      "600",
+      "700",
+      "800",
+      "900",
+      "1000"
+    ],
+    "value": 20000
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "M3x16": {
+    "outerDiameter": 3.0,
+    "keySize": 2.0,
+    "headDiameter": 6.0,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "source": "https://www.mcmaster.com/91294A134/",
+    "massCentroidZ": 0.0,
+    "headHeight": 1.7,
+    "boltLength": 16.0,
+    "price": 0.01,
+    "massKg": 0.001,
+    "keyDepth": 1.3
+  },
+  "M3x35": {
+    "outerDiameter": 3.0,
+    "keySize": 2.0,
+    "headDiameter": 6.0,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "massCentroidZ": 0.0,
+    "source": "https://www.mcmaster.com/92125A138/",
+    "headHeight": 1.7,
+    "boltLength": 35.0,
+    "price": 0.01,
+    "massKg": 0.001,
+    "keyDepth": 1.3
+  },
+  "M3x25": {
+    "outerDiameter": 3.0,
+    "keySize": 2.0,
+    "headDiameter": 6.0,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "massCentroidZ": 0.0,
+    "source": "https://www.mcmaster.com/91294A134/",
+    "headHeight": 1.7,
+    "boltLength": 25.0,
+    "price": 0.01,
+    "massKg": 0.001,
+    "keyDepth": 1.3
+  },
+  "meta": {
+    "scriptGit": "https://github.com/madhephaestus/chamferedScrew.git",
+    "scriptFile": "chamferedScrew.groovy",
+    "shaft": "true"
+  },
+  "M3x40": {
+    "outerDiameter": 3.0,
+    "keySize": 2.0,
+    "headDiameter": 6.0,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "massCentroidZ": 0.0,
+    "source": "https://www.mcmaster.com/93395A223/",
+    "headHeight": 1.7,
+    "boltLength": 40.0,
+    "price": 0.01,
+    "massKg": 0.001,
+    "keyDepth": 1.3
+  },
+  "Num4_3quarters_19mm": {
+    "outerDiameter": 2.65,
+    "keySize": 2.0,
+    "headDiameter": 5.5,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "massCentroidZ": 0.0,
+    "source": "https://www.mcmaster.com/90065A113/",
+    "headHeight": 2.0,
+    "boltLength": 19.0,
+    "price": 0.07,
+    "massKg": 0.001,
+    "keyDepth": 1.3
+  },
+  "Num4_HalfInch_12": {
+    "outerDiameter": 2.65,
+    "keySize": 2.0,
+    "headDiameter": 5.5,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "massCentroidZ": 0.0,
+    "source": "https://www.mcmaster.com/90065A110/",
+    "headHeight": 2.0,
+    "boltLength": 12.0,
+    "price": 0.07,
+    "massKg": 0.001,
+    "keyDepth": 1.3
+  }
+}

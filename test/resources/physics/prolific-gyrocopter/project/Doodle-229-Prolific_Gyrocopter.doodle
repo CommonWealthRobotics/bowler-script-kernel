@@ -1,0 +1,2060 @@
+{
+  "opperations": [
+    {
+      "type": "AddFromScript",
+      "data": {
+        "gitULR": "https://github.com/CommonWealthRobotics/CaDoodle-Example-Objects.git",
+        "fileRel": "cube.groovy",
+        "location": {
+          "x": 13.0,
+          "y": 14.0,
+          "z": -1.0E-6,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "preventBoM": false,
+        "name": "Snappy_Mechabot_2BLtxPyA5U"
+      }
+    },
+    {
+      "type": "Resize",
+      "data": {
+        "names": [
+          "Snappy_Mechabot_2BLtxPyA5U"
+        ],
+        "height": {
+          "x": 4.0,
+          "y": -5.0,
+          "z": 19.999999,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "leftFront": {
+          "x": 23.0,
+          "y": 24.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "rightRear": {
+          "x": -15.0,
+          "y": -34.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "workplane": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "referenceBounds": {
+          "center": {
+            "x": 13.0,
+            "y": 14.0,
+            "z": 9.999998999999999
+          },
+          "bounds": {
+            "x": 20.0,
+            "y": 20.0,
+            "z": 20.0
+          },
+          "min": {
+            "x": 3.0,
+            "y": 4.0,
+            "z": -1.0E-6
+          },
+          "max": {
+            "x": 23.0,
+            "y": 24.0,
+            "z": 19.999999
+          }
+        }
+      }
+    },
+    {
+      "type": "MakeRobot",
+      "data": {
+        "assignedAsBase": [
+          "Snappy_Mechabot_2BLtxPyA5U"
+        ],
+        "initialPose": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "initialRootFrame": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "fiducialLocation": {
+          "x": -46.0,
+          "y": -33.99999999999999,
+          "z": 14.0,
+          "rotation": {
+            "w": 0.5,
+            "x": -0.5,
+            "y": -0.5,
+            "z": 0.5
+          }
+        },
+        "name": "Fantastical_Moonwalker_cD5IeeuF52"
+      }
+    },
+    {
+      "type": "AddRobotController",
+      "data": {
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "controller": {
+          "type": "Micro:BIT ElecFreak",
+          "imageGit": "https://github.com/CommonWealthRobotics/BowlerStudioExampleRobots.git",
+          "imageFile": "microbit.png",
+          "vitaminType": [
+            "microbit"
+          ],
+          "vitaminSize": [
+            "elecfreak"
+          ],
+          "vitaminPose": [
+            {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0,
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              }
+            }
+          ],
+          "linkDeviceName": "microbit-virtual",
+          "linkDeviceType": "virtual",
+          "provides": {
+            "servoChannels": 8,
+            "vexV5Motors": 0,
+            "hiwonderBus": 0,
+            "dynamixelBus": 0,
+            "steppers": 0,
+            "motorChannels": 2,
+            "analogSensorChannels": 8,
+            "cameras": 0,
+            "digitalSensorChannels": 8,
+            "inertialSensors": 1,
+            "distanceSensors": 0,
+            "pointCloudSensors": 0,
+            "voltages": [
+              3.7,
+              5.0
+            ],
+            "batteryWattHour": 1.48,
+            "batteryPeakWatt": 4.44
+          }
+        },
+        "location": {
+          "x": 2.0,
+          "y": -4.0,
+          "z": 19.999999,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "names": [
+          "Snappy_Mechabot_2BLtxPyA5U"
+        ],
+        "localLocation": {
+          "x": -5.999998999999999,
+          "y": 48.0,
+          "z": -29.999999999999993,
+          "rotation": {
+            "w": 0.5,
+            "x": 0.5,
+            "y": 0.5,
+            "z": -0.5
+          }
+        },
+        "name": "Majestic_Leprechaun_0XBNRROkT6"
+      }
+    },
+    {
+      "type": "AddRobotLimb",
+      "data": {
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "limb": {
+          "type": "leg",
+          "name": "Right Leg",
+          "url": "https://github.com/CommonWealthRobotics/BowlerStudioExampleRobots.git",
+          "file": "defaultleg.xml",
+          "composite": false,
+          "consumes": {
+            "servoChannels": 3,
+            "vexV5Motors": 0,
+            "hiwonderBus": 0,
+            "dynamixelBus": 0,
+            "steppers": 0,
+            "motorChannels": 0,
+            "analogSensorChannels": 0,
+            "cameras": 0,
+            "digitalSensorChannels": 0,
+            "inertialSensors": 0,
+            "distanceSensors": 0,
+            "pointCloudSensors": 0,
+            "voltages": [
+              3.7,
+              5.0,
+              6.0
+            ],
+            "batteryWattHour": 0.0,
+            "batteryPeakWatt": 1.28
+          }
+        },
+        "location": {
+          "x": 8.0,
+          "y": 23.999999999999993,
+          "z": 5.0,
+          "rotation": {
+            "w": 0.5,
+            "x": -0.4999999999999999,
+            "y": -0.5,
+            "z": -0.5000000000000001
+          }
+        },
+        "localLocation": {
+          "x": 9.0,
+          "y": 54.0,
+          "z": -57.999999999999986,
+          "rotation": {
+            "w": 0.4999999999999999,
+            "x": 0.5000000000000001,
+            "y": -0.5,
+            "z": -0.5
+          }
+        },
+        "names": [
+          "Majestic_Leprechaun_0XBNRROkT6"
+        ],
+        "actuatorIndexOrder": [
+          0,
+          1,
+          2
+        ],
+        "actuatorAssignments": [
+          {
+            "deviceScriptingName": "Majestic_Leprechaun_0XBNRROkT6",
+            "feature": "servoChannels"
+          },
+          {
+            "deviceScriptingName": "Majestic_Leprechaun_0XBNRROkT6",
+            "feature": "servoChannels"
+          },
+          {
+            "deviceScriptingName": "Majestic_Leprechaun_0XBNRROkT6",
+            "feature": "servoChannels"
+          }
+        ],
+        "name": "Merry_Yeti_me7qoZQcOC"
+      }
+    },
+    {
+      "type": "MoveCenter",
+      "data": {
+        "location": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 125.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "names": [
+          "Snappy_Mechabot_2BLtxPyA5U"
+        ],
+        "dropMode": false,
+        "movesRobotBase": true,
+        "robotBefore": {
+          "Fantastical_Moonwalker_cD5IeeuF52": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          }
+        },
+        "robotAfter": {
+          "Fantastical_Moonwalker_cD5IeeuF52": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 125.0,
+            "rotation": {
+              "w": 1.0,
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Merry_Yeti_me7qoZQcOC",
+        "base": {
+          "x": 9.0,
+          "y": 64.0,
+          "z": -77.0,
+          "rotation": {
+            "w": 0.4999999999999999,
+            "x": 0.5000000000000001,
+            "y": -0.5,
+            "z": -0.5
+          }
+        },
+        "jointHomeValues": [
+          0.0,
+          -7.105427357601002E-15,
+          -1.4210854715202004E-14
+        ],
+        "basePrevious": {
+          "x": 9.0,
+          "y": 54.0,
+          "z": -57.999999999999986,
+          "rotation": {
+            "w": 0.4999999999999999,
+            "x": 0.5000000000000001,
+            "y": -0.5,
+            "z": -0.5
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "names": [
+          "Merry_Yeti_me7qoZQcOC_8"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Jocund_Warpcraft_1ESsu9lHly"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Merry_Yeti_me7qoZQcOC",
+        "base": {
+          "x": 9.0,
+          "y": 64.0,
+          "z": -77.0,
+          "rotation": {
+            "w": 0.39284747919355106,
+            "x": 0.5879378012096794,
+            "y": -0.3928474791935512,
+            "z": -0.5879378012096793
+          }
+        },
+        "jointHomeValues": [
+          0.0,
+          7.105427357601002E-15,
+          -1.4210854715202004E-14
+        ],
+        "basePrevious": {
+          "x": 9.0,
+          "y": 64.0,
+          "z": -77.0,
+          "rotation": {
+            "w": 0.4999999999999999,
+            "x": 0.5000000000000001,
+            "y": -0.5,
+            "z": -0.5
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          0.0,
+          -1.4210854715202004E-14
+        ],
+        "names": [
+          "Merry_Yeti_me7qoZQcOC_8"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Effulgent_Pegasus_x3BDYTCocY"
+      }
+    },
+    {
+      "type": "Resize",
+      "data": {
+        "names": [
+          "Snappy_Mechabot_2BLtxPyA5U"
+        ],
+        "height": {
+          "x": -31.5,
+          "y": -5.0000000000000036,
+          "z": 144.999999,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "leftFront": {
+          "x": 22.999999999999996,
+          "y": 23.999999999999993,
+          "z": 124.999999,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "rightRear": {
+          "x": -86.0,
+          "y": -34.0,
+          "z": 124.999999,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "workplane": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "referenceBounds": {
+          "center": {
+            "x": 3.9999999999999982,
+            "y": -5.0000000000000036,
+            "z": 134.999999
+          },
+          "bounds": {
+            "x": 38.0,
+            "y": 57.99999999999999,
+            "z": 20.0
+          },
+          "min": {
+            "x": -15.0,
+            "y": -34.0,
+            "z": 124.999999
+          },
+          "max": {
+            "x": 22.999999999999996,
+            "y": 23.999999999999993,
+            "z": 144.999999
+          }
+        }
+      }
+    },
+    {
+      "type": "AddRobotLimb",
+      "data": {
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "limb": {
+          "type": "leg",
+          "name": "Right Leg",
+          "url": "https://github.com/CommonWealthRobotics/BowlerStudioExampleRobots.git",
+          "file": "defaultleg.xml",
+          "composite": false,
+          "consumes": {
+            "servoChannels": 3,
+            "vexV5Motors": 0,
+            "hiwonderBus": 0,
+            "dynamixelBus": 0,
+            "steppers": 0,
+            "motorChannels": 0,
+            "analogSensorChannels": 0,
+            "cameras": 0,
+            "digitalSensorChannels": 0,
+            "inertialSensors": 0,
+            "distanceSensors": 0,
+            "pointCloudSensors": 0,
+            "voltages": [
+              3.7,
+              5.0,
+              6.0
+            ],
+            "batteryWattHour": 0.0,
+            "batteryPeakWatt": 1.28
+          }
+        },
+        "location": {
+          "x": -66.0,
+          "y": 23.99999999999999,
+          "z": 130.0,
+          "rotation": {
+            "w": 0.5,
+            "x": -0.4999999999999999,
+            "y": -0.5,
+            "z": -0.5000000000000001
+          }
+        },
+        "localLocation": {
+          "x": 9.0,
+          "y": -20.0,
+          "z": -57.999999999999986,
+          "rotation": {
+            "w": 0.4999999999999999,
+            "x": 0.5000000000000001,
+            "y": -0.5,
+            "z": -0.5
+          }
+        },
+        "names": [
+          "Snappy_Mechabot_2BLtxPyA5U"
+        ],
+        "actuatorIndexOrder": [
+          3,
+          4,
+          5
+        ],
+        "actuatorAssignments": [
+          {
+            "deviceScriptingName": "Majestic_Leprechaun_0XBNRROkT6",
+            "feature": "servoChannels"
+          },
+          {
+            "deviceScriptingName": "Majestic_Leprechaun_0XBNRROkT6",
+            "feature": "servoChannels"
+          },
+          {
+            "deviceScriptingName": "Majestic_Leprechaun_0XBNRROkT6",
+            "feature": "servoChannels"
+          }
+        ],
+        "name": "Effervescent_Aerotrain_So2zhCf6n7"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Effervescent_Aerotrain_So2zhCf6n7",
+        "base": {
+          "x": 9.0,
+          "y": -20.0,
+          "z": -57.999999999999986,
+          "rotation": {
+            "w": 0.5879378012096792,
+            "x": 0.3928474791935514,
+            "y": -0.5879378012096794,
+            "z": -0.3928474791935511
+          }
+        },
+        "jointHomeValues": [
+          0.0,
+          -1.4210854715202004E-14,
+          -1.4210854715202004E-14
+        ],
+        "basePrevious": {
+          "x": 9.0,
+          "y": -20.0,
+          "z": -57.999999999999986,
+          "rotation": {
+            "w": 0.4999999999999999,
+            "x": 0.5000000000000001,
+            "y": -0.5,
+            "z": -0.5
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "names": [
+          "Effervescent_Aerotrain_So2zhCf6n7",
+          "Effervescent_Aerotrain_So2zhCf6n7_1",
+          "Effervescent_Aerotrain_So2zhCf6n7_2",
+          "Effervescent_Aerotrain_So2zhCf6n7_3",
+          "Effervescent_Aerotrain_So2zhCf6n7_4",
+          "Effervescent_Aerotrain_So2zhCf6n7_5",
+          "Effervescent_Aerotrain_So2zhCf6n7_6",
+          "Effervescent_Aerotrain_So2zhCf6n7_7",
+          "Effervescent_Aerotrain_So2zhCf6n7_8",
+          "Effervescent_Aerotrain_So2zhCf6n7_9",
+          "Effervescent_Aerotrain_So2zhCf6n7_10",
+          "Effervescent_Aerotrain_So2zhCf6n7_11",
+          "Effervescent_Aerotrain_So2zhCf6n7_12",
+          "Effervescent_Aerotrain_So2zhCf6n7_13",
+          "Effervescent_Aerotrain_So2zhCf6n7_14",
+          "Effervescent_Aerotrain_So2zhCf6n7_15",
+          "Effervescent_Aerotrain_So2zhCf6n7_16",
+          "Effervescent_Aerotrain_So2zhCf6n7_17",
+          "Effervescent_Aerotrain_So2zhCf6n7_18",
+          "Effervescent_Aerotrain_So2zhCf6n7_19",
+          "Effervescent_Aerotrain_So2zhCf6n7_20",
+          "Effervescent_Aerotrain_So2zhCf6n7_21",
+          "Effervescent_Aerotrain_So2zhCf6n7_22",
+          "Effervescent_Aerotrain_So2zhCf6n7_23",
+          "Effervescent_Aerotrain_So2zhCf6n7_24",
+          "Effervescent_Aerotrain_So2zhCf6n7_25",
+          "Effervescent_Aerotrain_So2zhCf6n7_26",
+          "Effervescent_Aerotrain_So2zhCf6n7_27",
+          "Effervescent_Aerotrain_So2zhCf6n7_28",
+          "Effervescent_Aerotrain_So2zhCf6n7_29",
+          "Effervescent_Aerotrain_So2zhCf6n7_30",
+          "Effervescent_Aerotrain_So2zhCf6n7_31",
+          "Effervescent_Aerotrain_So2zhCf6n7_32",
+          "Effervescent_Aerotrain_So2zhCf6n7_33",
+          "Effervescent_Aerotrain_So2zhCf6n7_34",
+          "Effervescent_Aerotrain_So2zhCf6n7_35",
+          "Effervescent_Aerotrain_So2zhCf6n7_36",
+          "Effervescent_Aerotrain_So2zhCf6n7_37",
+          "Effervescent_Aerotrain_So2zhCf6n7_38",
+          "Effervescent_Aerotrain_So2zhCf6n7_39",
+          "Effervescent_Aerotrain_So2zhCf6n7_40",
+          "Effervescent_Aerotrain_So2zhCf6n7_41",
+          "Effervescent_Aerotrain_So2zhCf6n7_42"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Efflorescent_Zeppelin_FabetDjJoj"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Effervescent_Aerotrain_So2zhCf6n7",
+        "base": {
+          "x": 9.0,
+          "y": -26.0,
+          "z": -77.0,
+          "rotation": {
+            "w": 0.5879378012096792,
+            "x": 0.3928474791935515,
+            "y": -0.5879378012096793,
+            "z": -0.3928474791935511
+          }
+        },
+        "jointHomeValues": [
+          0.0,
+          -1.4210854715202004E-14,
+          -1.4210854715202004E-14
+        ],
+        "basePrevious": {
+          "x": 9.0,
+          "y": -20.0,
+          "z": -57.999999999999986,
+          "rotation": {
+            "w": 0.5879378012096792,
+            "x": 0.3928474791935515,
+            "y": -0.5879378012096793,
+            "z": -0.3928474791935511
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          -1.4210854715202004E-14,
+          -1.4210854715202004E-14
+        ],
+        "names": [
+          "Effervescent_Aerotrain_So2zhCf6n7_10"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Glossy_Skimmer_hzBZTPlxFL"
+      }
+    },
+    {
+      "type": "AddRobotController",
+      "data": {
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "controller": {
+          "type": "Micro:BIT ElecFreak",
+          "imageGit": "https://github.com/CommonWealthRobotics/BowlerStudioExampleRobots.git",
+          "imageFile": "microbit.png",
+          "vitaminType": [
+            "microbit"
+          ],
+          "vitaminSize": [
+            "elecfreak"
+          ],
+          "vitaminPose": [
+            {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0,
+              "rotation": {
+                "w": 1.0,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              }
+            }
+          ],
+          "linkDeviceName": "microbit-virtual",
+          "linkDeviceType": "virtual",
+          "provides": {
+            "servoChannels": 8,
+            "vexV5Motors": 0,
+            "hiwonderBus": 0,
+            "dynamixelBus": 0,
+            "steppers": 0,
+            "motorChannels": 2,
+            "analogSensorChannels": 8,
+            "cameras": 0,
+            "digitalSensorChannels": 8,
+            "inertialSensors": 1,
+            "distanceSensors": 0,
+            "pointCloudSensors": 0,
+            "voltages": [
+              3.7,
+              5.0
+            ],
+            "batteryWattHour": 1.48,
+            "batteryPeakWatt": 4.44
+          }
+        },
+        "location": {
+          "x": -41.0,
+          "y": -6.0,
+          "z": 144.999999,
+          "rotation": {
+            "w": 1.0,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "names": [
+          "Effervescent_Aerotrain_So2zhCf6n7_10"
+        ],
+        "localLocation": {
+          "x": -5.9999990000000025,
+          "y": 5.0,
+          "z": -27.999999999999993,
+          "rotation": {
+            "w": 0.5,
+            "x": 0.5,
+            "y": 0.5,
+            "z": -0.5
+          }
+        },
+        "name": "Splendid_Jet_HRidXhvrWr"
+      }
+    },
+    {
+      "type": "AddRobotLimb",
+      "data": {
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "limb": {
+          "type": "leg",
+          "name": "Left Leg",
+          "url": "https://github.com/CommonWealthRobotics/BowlerStudioExampleRobots.git",
+          "file": "defaultlegLeft.xml",
+          "composite": false,
+          "consumes": {
+            "servoChannels": 3,
+            "vexV5Motors": 0,
+            "hiwonderBus": 0,
+            "dynamixelBus": 0,
+            "steppers": 0,
+            "motorChannels": 0,
+            "analogSensorChannels": 0,
+            "cameras": 0,
+            "digitalSensorChannels": 0,
+            "inertialSensors": 0,
+            "distanceSensors": 0,
+            "pointCloudSensors": 0,
+            "voltages": [
+              3.7,
+              5.0,
+              6.0
+            ],
+            "batteryWattHour": 0.0,
+            "batteryPeakWatt": 1.28
+          }
+        },
+        "location": {
+          "x": -70.0,
+          "y": -33.99999999999999,
+          "z": 134.0,
+          "rotation": {
+            "w": 0.5000000000000001,
+            "x": -0.5,
+            "y": 0.4999999999999999,
+            "z": 0.5
+          }
+        },
+        "localLocation": {
+          "x": 5.0,
+          "y": -24.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 0.5000000000000001,
+            "x": -0.4999999999999999,
+            "y": 0.5,
+            "z": -0.5
+          }
+        },
+        "names": [
+          "Snappy_Mechabot_2BLtxPyA5U"
+        ],
+        "actuatorIndexOrder": [
+          6,
+          7,
+          0
+        ],
+        "actuatorAssignments": [
+          {
+            "deviceScriptingName": "Majestic_Leprechaun_0XBNRROkT6",
+            "feature": "servoChannels"
+          },
+          {
+            "deviceScriptingName": "Majestic_Leprechaun_0XBNRROkT6",
+            "feature": "servoChannels"
+          },
+          {
+            "deviceScriptingName": "Splendid_Jet_HRidXhvrWr",
+            "feature": "servoChannels"
+          }
+        ],
+        "name": "Clever_Aerosled_Jj525G3Flk"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Clever_Aerosled_Jj525G3Flk",
+        "base": {
+          "x": 5.0,
+          "y": -24.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 0.392847479193551,
+            "x": 0.5879378012096793,
+            "y": 0.392847479193551,
+            "z": 0.5879378012096795
+          }
+        },
+        "jointHomeValues": [
+          0.0,
+          -1.4210854715202004E-14,
+          0.0
+        ],
+        "basePrevious": {
+          "x": 5.0,
+          "y": -24.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 0.5000000000000001,
+            "x": -0.4999999999999999,
+            "y": 0.5,
+            "z": -0.5
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "names": [
+          "Clever_Aerosled_Jj525G3Flk",
+          "Clever_Aerosled_Jj525G3Flk_1",
+          "Clever_Aerosled_Jj525G3Flk_2",
+          "Clever_Aerosled_Jj525G3Flk_3",
+          "Clever_Aerosled_Jj525G3Flk_4",
+          "Clever_Aerosled_Jj525G3Flk_5",
+          "Clever_Aerosled_Jj525G3Flk_6",
+          "Clever_Aerosled_Jj525G3Flk_7",
+          "Clever_Aerosled_Jj525G3Flk_8",
+          "Clever_Aerosled_Jj525G3Flk_9",
+          "Clever_Aerosled_Jj525G3Flk_10",
+          "Clever_Aerosled_Jj525G3Flk_11",
+          "Clever_Aerosled_Jj525G3Flk_12",
+          "Clever_Aerosled_Jj525G3Flk_13",
+          "Clever_Aerosled_Jj525G3Flk_14",
+          "Clever_Aerosled_Jj525G3Flk_15",
+          "Clever_Aerosled_Jj525G3Flk_16",
+          "Clever_Aerosled_Jj525G3Flk_17",
+          "Clever_Aerosled_Jj525G3Flk_18",
+          "Clever_Aerosled_Jj525G3Flk_19",
+          "Clever_Aerosled_Jj525G3Flk_20",
+          "Clever_Aerosled_Jj525G3Flk_21",
+          "Clever_Aerosled_Jj525G3Flk_22",
+          "Clever_Aerosled_Jj525G3Flk_23",
+          "Clever_Aerosled_Jj525G3Flk_24",
+          "Clever_Aerosled_Jj525G3Flk_25",
+          "Clever_Aerosled_Jj525G3Flk_26",
+          "Clever_Aerosled_Jj525G3Flk_27",
+          "Clever_Aerosled_Jj525G3Flk_28",
+          "Clever_Aerosled_Jj525G3Flk_29",
+          "Clever_Aerosled_Jj525G3Flk_30",
+          "Clever_Aerosled_Jj525G3Flk_31",
+          "Clever_Aerosled_Jj525G3Flk_32",
+          "Clever_Aerosled_Jj525G3Flk_33",
+          "Clever_Aerosled_Jj525G3Flk_34",
+          "Clever_Aerosled_Jj525G3Flk_35",
+          "Clever_Aerosled_Jj525G3Flk_36",
+          "Clever_Aerosled_Jj525G3Flk_37",
+          "Clever_Aerosled_Jj525G3Flk_38",
+          "Clever_Aerosled_Jj525G3Flk_39",
+          "Clever_Aerosled_Jj525G3Flk_40",
+          "Clever_Aerosled_Jj525G3Flk_41",
+          "Clever_Aerosled_Jj525G3Flk_42"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Elated_Monowheel_5TBT9jjzj4"
+      }
+    },
+    {
+      "type": "AddRobotLimb",
+      "data": {
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "limb": {
+          "type": "leg",
+          "name": "Left Leg",
+          "url": "https://github.com/CommonWealthRobotics/BowlerStudioExampleRobots.git",
+          "file": "defaultlegLeft.xml",
+          "composite": false,
+          "consumes": {
+            "servoChannels": 3,
+            "vexV5Motors": 0,
+            "hiwonderBus": 0,
+            "dynamixelBus": 0,
+            "steppers": 0,
+            "motorChannels": 0,
+            "analogSensorChannels": 0,
+            "cameras": 0,
+            "digitalSensorChannels": 0,
+            "inertialSensors": 0,
+            "distanceSensors": 0,
+            "pointCloudSensors": 0,
+            "voltages": [
+              3.7,
+              5.0,
+              6.0
+            ],
+            "batteryWattHour": 0.0,
+            "batteryPeakWatt": 1.28
+          }
+        },
+        "location": {
+          "x": 15.0,
+          "y": -33.99999999999999,
+          "z": 133.0,
+          "rotation": {
+            "w": 0.5000000000000001,
+            "x": -0.5,
+            "y": 0.4999999999999999,
+            "z": 0.5
+          }
+        },
+        "localLocation": {
+          "x": 6.0,
+          "y": 61.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 0.5000000000000001,
+            "x": -0.4999999999999999,
+            "y": 0.5,
+            "z": -0.5
+          }
+        },
+        "names": [
+          "Snappy_Mechabot_2BLtxPyA5U"
+        ],
+        "actuatorIndexOrder": [
+          1,
+          2,
+          3
+        ],
+        "actuatorAssignments": [
+          {
+            "deviceScriptingName": "Splendid_Jet_HRidXhvrWr",
+            "feature": "servoChannels"
+          },
+          {
+            "deviceScriptingName": "Splendid_Jet_HRidXhvrWr",
+            "feature": "servoChannels"
+          },
+          {
+            "deviceScriptingName": "Splendid_Jet_HRidXhvrWr",
+            "feature": "servoChannels"
+          }
+        ],
+        "name": "Sprightly_Robokitty_uc1Pd80Awp"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Sprightly_Robokitty_uc1Pd80Awp",
+        "base": {
+          "x": 6.0,
+          "y": 61.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 0.5879378012096795,
+            "x": -0.392847479193551,
+            "y": 0.5879378012096792,
+            "z": -0.39284747919355106
+          }
+        },
+        "jointHomeValues": [
+          0.0,
+          -1.4210854715202004E-14,
+          -1.4210854715202004E-14
+        ],
+        "basePrevious": {
+          "x": 6.0,
+          "y": 61.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 0.5000000000000001,
+            "x": -0.4999999999999999,
+            "y": 0.5,
+            "z": -0.5
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "names": [
+          "Sprightly_Robokitty_uc1Pd80Awp_9"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Fluffy_Ogre_qr4bzYF0v7"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Sprightly_Robokitty_uc1Pd80Awp",
+        "base": {
+          "x": 6.0,
+          "y": 61.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 0.5879378012096794,
+            "x": 0.39284747919355106,
+            "y": 0.5879378012096793,
+            "z": 0.3928474791935512
+          }
+        },
+        "jointHomeValues": [
+          0.0,
+          -0.0,
+          -1.4210854715202004E-14
+        ],
+        "basePrevious": {
+          "x": 6.0,
+          "y": 61.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 0.5879378012096795,
+            "x": -0.392847479193551,
+            "y": 0.5879378012096792,
+            "z": -0.39284747919355106
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          -1.4210854715202004E-14,
+          -1.4210854715202004E-14
+        ],
+        "names": [
+          "Sprightly_Robokitty_uc1Pd80Awp_24"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Delightful_Dragon_wBVLhhcEgR"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Sprightly_Robokitty_uc1Pd80Awp",
+        "base": {
+          "x": 6.0,
+          "y": 67.0,
+          "z": 16.000000000000007,
+          "rotation": {
+            "w": 0.5879378012096794,
+            "x": 0.39284747919355106,
+            "y": 0.5879378012096793,
+            "z": 0.3928474791935512
+          }
+        },
+        "jointHomeValues": [
+          0.0,
+          -7.105427357601002E-15,
+          0.0
+        ],
+        "basePrevious": {
+          "x": 6.0,
+          "y": 61.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 0.5879378012096794,
+            "x": 0.39284747919355106,
+            "y": 0.5879378012096793,
+            "z": 0.3928474791935512
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          0.0,
+          -1.4210854715202004E-14
+        ],
+        "names": [
+          "Sprightly_Robokitty_uc1Pd80Awp_13"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Copious_Sasquatch_ErALBMfAFV"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Clever_Aerosled_Jj525G3Flk",
+        "jointHomeValues": [
+          -0.9178189905716039,
+          2.9925623630975267,
+          -2.390966320551655
+        ],
+        "basePrevious": {
+          "x": 5.0,
+          "y": -24.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 0.39284747919355095,
+            "x": 0.5879378012096793,
+            "y": 0.39284747919355095,
+            "z": 0.5879378012096795
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          -1.4210854715202004E-14,
+          0.0
+        ],
+        "names": [
+          "Clever_Aerosled_Jj525G3Flk_9"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Blooming_Hoverbike_DPF48z8XlT"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Clever_Aerosled_Jj525G3Flk",
+        "base": {
+          "x": 5.0,
+          "y": -23.0,
+          "z": 19.000000000000007,
+          "rotation": {
+            "w": 0.3928474791935511,
+            "x": 0.5879378012096792,
+            "y": 0.39284747919355106,
+            "z": 0.5879378012096796
+          }
+        },
+        "jointHomeValues": [
+          -0.917816162109375,
+          2.9925613403320312,
+          -2.390968322753892
+        ],
+        "basePrevious": {
+          "x": 5.0,
+          "y": -24.0,
+          "z": 0.0,
+          "rotation": {
+            "w": 0.39284747919355095,
+            "x": 0.5879378012096793,
+            "y": 0.39284747919355095,
+            "z": 0.5879378012096795
+          }
+        },
+        "jointHomeValuesPrevious": [
+          -0.9178189905716039,
+          2.9925623630975338,
+          -2.390966320551655
+        ],
+        "names": [
+          "Clever_Aerosled_Jj525G3Flk_9"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Glittering_Nightowl_bJkqV0CEAz"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Clever_Aerosled_Jj525G3Flk",
+        "jointHomeValues": [
+          -0.8220777080452564,
+          11.321476524041024,
+          -27.264392948659648
+        ],
+        "basePrevious": {
+          "x": 5.0,
+          "y": -23.0,
+          "z": 19.000000000000007,
+          "rotation": {
+            "w": 0.3928474791935511,
+            "x": 0.5879378012096792,
+            "y": 0.39284747919355106,
+            "z": 0.5879378012096796
+          }
+        },
+        "jointHomeValuesPrevious": [
+          -0.917816162109375,
+          2.9925613403320312,
+          -2.390968322753892
+        ],
+        "names": [
+          "Clever_Aerosled_Jj525G3Flk_9"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Celestial_Mech_R7xfsza1o2"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Effervescent_Aerotrain_So2zhCf6n7",
+        "jointHomeValues": [
+          0.0,
+          4.914222241619406,
+          -15.332108320098186
+        ],
+        "basePrevious": {
+          "x": 9.0,
+          "y": -26.0,
+          "z": -77.0,
+          "rotation": {
+            "w": 0.5879378012096792,
+            "x": 0.3928474791935515,
+            "y": -0.5879378012096793,
+            "z": -0.3928474791935511
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          -1.4210854715202004E-14,
+          -1.4210854715202004E-14
+        ],
+        "names": [
+          "Effervescent_Aerotrain_So2zhCf6n7_42"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Bubbly_Hobgoblin_pWEwqWf6a0"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Clever_Aerosled_Jj525G3Flk",
+        "base": {
+          "x": 5.0,
+          "y": -23.0,
+          "z": 19.000000000000007,
+          "rotation": {
+            "w": 0.5879378012096791,
+            "x": -0.39284747919355123,
+            "y": -0.5879378012096796,
+            "z": 0.39284747919355095
+          }
+        },
+        "jointHomeValues": [
+          -0.8220748901367188,
+          11.321479797363263,
+          -27.264392852783175
+        ],
+        "basePrevious": {
+          "x": 5.0,
+          "y": -23.0,
+          "z": 19.000000000000007,
+          "rotation": {
+            "w": 0.3928474791935511,
+            "x": 0.5879378012096792,
+            "y": 0.39284747919355106,
+            "z": 0.5879378012096796
+          }
+        },
+        "jointHomeValuesPrevious": [
+          -0.8220777080452564,
+          11.321476524041032,
+          -27.264392948659648
+        ],
+        "names": [
+          "Clever_Aerosled_Jj525G3Flk_10"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Enchanted_Gremlin_G0VqYHCrZ5"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Effervescent_Aerotrain_So2zhCf6n7",
+        "base": {
+          "x": 9.0,
+          "y": -26.0,
+          "z": -77.0,
+          "rotation": {
+            "w": -0.3928474791935514,
+            "x": 0.5879378012096793,
+            "y": -0.3928474791935512,
+            "z": 0.5879378012096791
+          }
+        },
+        "jointHomeValues": [
+          0.0,
+          4.9142227172851385,
+          -15.33210754394527
+        ],
+        "basePrevious": {
+          "x": 9.0,
+          "y": -26.0,
+          "z": -77.0,
+          "rotation": {
+            "w": 0.5879378012096792,
+            "x": 0.3928474791935515,
+            "y": -0.5879378012096793,
+            "z": -0.3928474791935511
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          4.914222241619399,
+          -15.332108320098186
+        ],
+        "names": [
+          "Effervescent_Aerotrain_So2zhCf6n7_10"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Legendary_Elf_Rm2jKUhw8x"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Effervescent_Aerotrain_So2zhCf6n7",
+        "base": {
+          "x": 9.0,
+          "y": -60.0,
+          "z": 19.000000000000007,
+          "rotation": {
+            "w": -0.39284747919355134,
+            "x": 0.5879378012096794,
+            "y": -0.3928474791935512,
+            "z": 0.5879378012096791
+          }
+        },
+        "jointHomeValues": [
+          0.0,
+          4.914222717285142,
+          -15.33210754394527
+        ],
+        "basePrevious": {
+          "x": 9.0,
+          "y": -26.0,
+          "z": -77.0,
+          "rotation": {
+            "w": -0.39284747919355134,
+            "x": 0.5879378012096794,
+            "y": -0.3928474791935512,
+            "z": 0.5879378012096791
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          4.914222717285142,
+          -15.33210754394527
+        ],
+        "names": [
+          "Effervescent_Aerotrain_So2zhCf6n7_10"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Wondrous_Icebot_zEr6oBSDGF"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Clever_Aerosled_Jj525G3Flk",
+        "base": {
+          "x": 5.0,
+          "y": -46.0,
+          "z": -75.0,
+          "rotation": {
+            "w": 0.5879378012096793,
+            "x": -0.39284747919355106,
+            "y": -0.5879378012096795,
+            "z": 0.3928474791935509
+          }
+        },
+        "jointHomeValues": [
+          -0.8220748901367188,
+          11.321479797363306,
+          -27.26439285278326
+        ],
+        "basePrevious": {
+          "x": 5.0,
+          "y": -23.0,
+          "z": 19.000000000000007,
+          "rotation": {
+            "w": 0.5879378012096793,
+            "x": -0.3928474791935511,
+            "y": -0.5879378012096795,
+            "z": 0.3928474791935509
+          }
+        },
+        "jointHomeValuesPrevious": [
+          -0.8220748901367188,
+          11.321479797363267,
+          -27.264392852783175
+        ],
+        "names": [
+          "Clever_Aerosled_Jj525G3Flk_10"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Beaming_Titan_q8JwcnUNXw"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Effervescent_Aerotrain_So2zhCf6n7",
+        "base": {
+          "x": 9.0,
+          "y": -47.0,
+          "z": 16.000000000000007,
+          "rotation": {
+            "w": -0.39284747919355134,
+            "x": 0.5879378012096794,
+            "y": -0.3928474791935512,
+            "z": 0.5879378012096791
+          }
+        },
+        "jointHomeValues": [
+          0.0,
+          4.9142227172851705,
+          -15.332107543945341
+        ],
+        "basePrevious": {
+          "x": 9.0,
+          "y": -60.0,
+          "z": 19.000000000000007,
+          "rotation": {
+            "w": -0.39284747919355134,
+            "x": 0.5879378012096794,
+            "y": -0.3928474791935512,
+            "z": 0.5879378012096791
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          4.914222717285142,
+          -15.33210754394527
+        ],
+        "names": [
+          "Effervescent_Aerotrain_So2zhCf6n7_10"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Kindly_Widget_qAMgiOlSD3"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Effervescent_Aerotrain_So2zhCf6n7",
+        "base": {
+          "x": 9.0,
+          "y": -47.0,
+          "z": 16.000000000000007,
+          "rotation": {
+            "w": 0.5879378012096795,
+            "x": -0.39284747919355095,
+            "y": 0.5879378012096795,
+            "z": -0.3928474791935508
+          }
+        },
+        "jointHomeValues": [
+          0.0,
+          4.9142227172851705,
+          -15.332107543945341
+        ],
+        "basePrevious": {
+          "x": 9.0,
+          "y": -47.0,
+          "z": 16.000000000000007,
+          "rotation": {
+            "w": -0.39284747919355134,
+            "x": 0.5879378012096794,
+            "y": -0.3928474791935512,
+            "z": 0.5879378012096791
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          4.9142227172851705,
+          -15.332107543945341
+        ],
+        "names": [
+          "Effervescent_Aerotrain_So2zhCf6n7_10"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Glossy_Golem_YmT2Vfb5cK"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Clever_Aerosled_Jj525G3Flk",
+        "base": {
+          "x": 5.0,
+          "y": -46.0,
+          "z": -75.0,
+          "rotation": {
+            "w": -0.39284747919355106,
+            "x": 0.5879378012096794,
+            "y": 0.39284747919355123,
+            "z": -0.5879378012096792
+          }
+        },
+        "jointHomeValues": [
+          -0.8220748901367188,
+          11.32147979736327,
+          -27.264392852783175
+        ],
+        "basePrevious": {
+          "x": 5.0,
+          "y": -46.0,
+          "z": -75.0,
+          "rotation": {
+            "w": 0.5879378012096793,
+            "x": -0.39284747919355106,
+            "y": -0.5879378012096795,
+            "z": 0.3928474791935509
+          }
+        },
+        "jointHomeValuesPrevious": [
+          -0.8220748901367188,
+          11.32147979736331,
+          -27.26439285278326
+        ],
+        "names": [
+          "Clever_Aerosled_Jj525G3Flk_24"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Brave_Minotaur_wE0QKPf0jO"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Merry_Yeti_me7qoZQcOC",
+        "base": {
+          "x": 9.0,
+          "y": 64.0,
+          "z": -77.0,
+          "rotation": {
+            "w": 0.1379496896414713,
+            "x": 0.6935199226610738,
+            "y": -0.5879378012096794,
+            "z": -0.3928474791935509
+          }
+        },
+        "jointHomeValues": [
+          -1.4210854715202004E-14,
+          -0.0,
+          -2.842170943040401E-14
+        ],
+        "basePrevious": {
+          "x": 9.0,
+          "y": 64.0,
+          "z": -77.0,
+          "rotation": {
+            "w": 0.39284747919355106,
+            "x": 0.5879378012096794,
+            "y": -0.3928474791935512,
+            "z": -0.5879378012096793
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          0.0,
+          -1.4210854715202004E-14
+        ],
+        "names": [
+          "Merry_Yeti_me7qoZQcOC_38"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Lush_Warpod_HSQVBE2EEZ"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Sprightly_Robokitty_uc1Pd80Awp",
+        "base": {
+          "x": 6.0,
+          "y": 67.0,
+          "z": 16.000000000000007,
+          "rotation": {
+            "w": 0.6935199226610738,
+            "x": 0.13794968964147145,
+            "y": 0.39284747919355084,
+            "z": 0.5879378012096795
+          }
+        },
+        "jointHomeValues": [
+          0.0,
+          -0.0,
+          -1.4210854715202004E-14
+        ],
+        "basePrevious": {
+          "x": 6.0,
+          "y": 67.0,
+          "z": 16.000000000000007,
+          "rotation": {
+            "w": 0.5879378012096794,
+            "x": 0.39284747919355106,
+            "y": 0.5879378012096793,
+            "z": 0.3928474791935512
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "names": [
+          "Sprightly_Robokitty_uc1Pd80Awp_5"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Noble_Gearbot_PL59XgUBKw"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Effervescent_Aerotrain_So2zhCf6n7",
+        "base": {
+          "x": 9.0,
+          "y": -47.0,
+          "z": 16.000000000000007,
+          "rotation": {
+            "w": 0.6532814824381884,
+            "x": -0.2705980500730985,
+            "y": 0.5000000000000001,
+            "z": -0.4999999999999996
+          }
+        },
+        "jointHomeValues": [
+          0.0,
+          4.9142227172851705,
+          -15.332107543945341
+        ],
+        "basePrevious": {
+          "x": 9.0,
+          "y": -47.0,
+          "z": 16.000000000000007,
+          "rotation": {
+            "w": 0.5879378012096795,
+            "x": -0.39284747919355095,
+            "y": 0.5879378012096795,
+            "z": -0.3928474791935508
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          4.9142227172851705,
+          -15.332107543945341
+        ],
+        "names": [
+          "Effervescent_Aerotrain_So2zhCf6n7_10"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Bouncy_Ranger_P0oNraL2SO"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Effervescent_Aerotrain_So2zhCf6n7",
+        "base": {
+          "x": 9.0,
+          "y": -47.0,
+          "z": 16.000000000000007,
+          "rotation": {
+            "w": 0.6935199226610738,
+            "x": -0.13794968964147145,
+            "y": 0.39284747919355145,
+            "z": -0.5879378012096791
+          }
+        },
+        "jointHomeValues": [
+          -1.4210854715202004E-14,
+          4.9142227172851705,
+          -15.332107543945341
+        ],
+        "basePrevious": {
+          "x": 9.0,
+          "y": -47.0,
+          "z": 16.000000000000007,
+          "rotation": {
+            "w": 0.6532814824381884,
+            "x": -0.2705980500730985,
+            "y": 0.5000000000000001,
+            "z": -0.4999999999999996
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          4.9142227172851705,
+          -15.332107543945341
+        ],
+        "names": [
+          "Effervescent_Aerotrain_So2zhCf6n7_10"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Nimble_Telekinetic_QvKc2okWga"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Clever_Aerosled_Jj525G3Flk",
+        "base": {
+          "x": 5.0,
+          "y": -46.0,
+          "z": -75.0,
+          "rotation": {
+            "w": -0.13794968964147133,
+            "x": 0.6935199226610738,
+            "y": 0.5879378012096794,
+            "z": -0.39284747919355084
+          }
+        },
+        "jointHomeValues": [
+          -0.8220748901367188,
+          11.32147979736331,
+          -27.26439285278326
+        ],
+        "basePrevious": {
+          "x": 5.0,
+          "y": -46.0,
+          "z": -75.0,
+          "rotation": {
+            "w": -0.39284747919355106,
+            "x": 0.5879378012096794,
+            "y": 0.39284747919355123,
+            "z": -0.5879378012096792
+          }
+        },
+        "jointHomeValuesPrevious": [
+          -0.8220748901367188,
+          11.321479797363267,
+          -27.264392852783175
+        ],
+        "names": [
+          "Clever_Aerosled_Jj525G3Flk_10"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Copious_Gremlin_8Mop3UQKGJ"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Clever_Aerosled_Jj525G3Flk",
+        "base": {
+          "x": -0.4910828126765523,
+          "y": -46.0,
+          "z": -75.0,
+          "rotation": {
+            "w": -0.13794968964147145,
+            "x": 0.6935199226610738,
+            "y": 0.5879378012096794,
+            "z": -0.39284747919355084
+          }
+        },
+        "jointHomeValues": [
+          -0.8220748901367188,
+          11.321479797363224,
+          -27.264392852783132
+        ],
+        "basePrevious": {
+          "x": 5.0,
+          "y": -46.0,
+          "z": -75.0,
+          "rotation": {
+            "w": -0.13794968964147145,
+            "x": 0.6935199226610738,
+            "y": 0.5879378012096794,
+            "z": -0.39284747919355084
+          }
+        },
+        "jointHomeValuesPrevious": [
+          -0.8220748901367188,
+          11.32147979736331,
+          -27.26439285278326
+        ],
+        "names": [
+          "Clever_Aerosled_Jj525G3Flk_10"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Blooming_Nightowl_O3sh1JbG5h"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Effervescent_Aerotrain_So2zhCf6n7",
+        "base": {
+          "x": 6.953092023674458,
+          "y": -47.0,
+          "z": 16.000000000000007,
+          "rotation": {
+            "w": 0.6935199226610738,
+            "x": -0.13794968964147145,
+            "y": 0.39284747919355145,
+            "z": -0.5879378012096791
+          }
+        },
+        "jointHomeValues": [
+          -1.4210854715202004E-14,
+          4.914222717285199,
+          -15.332107543945398
+        ],
+        "basePrevious": {
+          "x": 9.0,
+          "y": -47.0,
+          "z": 16.000000000000007,
+          "rotation": {
+            "w": 0.6935199226610738,
+            "x": -0.13794968964147145,
+            "y": 0.39284747919355145,
+            "z": -0.5879378012096791
+          }
+        },
+        "jointHomeValuesPrevious": [
+          -1.4210854715202004E-14,
+          4.9142227172851705,
+          -15.332107543945341
+        ],
+        "names": [
+          "Effervescent_Aerotrain_So2zhCf6n7_42"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Resplendent_Hobgoblin_vP5oBF3nmG"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Sprightly_Robokitty_uc1Pd80Awp",
+        "base": {
+          "x": 15.50891718732342,
+          "y": 67.0,
+          "z": 16.000000000000007,
+          "rotation": {
+            "w": 0.6935199226610738,
+            "x": 0.13794968964147145,
+            "y": 0.39284747919355084,
+            "z": 0.5879378012096795
+          }
+        },
+        "jointHomeValues": [
+          1.4210854715202004E-14,
+          -1.4210854715202004E-14,
+          0.0
+        ],
+        "basePrevious": {
+          "x": 6.0,
+          "y": 67.0,
+          "z": 16.000000000000007,
+          "rotation": {
+            "w": 0.6935199226610738,
+            "x": 0.13794968964147145,
+            "y": 0.39284747919355084,
+            "z": 0.5879378012096795
+          }
+        },
+        "jointHomeValuesPrevious": [
+          0.0,
+          0.0,
+          -1.4210854715202004E-14
+        ],
+        "names": [
+          "Sprightly_Robokitty_uc1Pd80Awp_10"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Exuberant_Rover_TGvvOoaoZR"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Merry_Yeti_me7qoZQcOC",
+        "base": {
+          "x": 14.07055967020409,
+          "y": 64.0,
+          "z": -77.0,
+          "rotation": {
+            "w": 0.1379496896414713,
+            "x": 0.6935199226610738,
+            "y": -0.5879378012096794,
+            "z": -0.3928474791935509
+          }
+        },
+        "jointHomeValues": [
+          0.0,
+          -1.4210854715202004E-14,
+          -1.4210854715202004E-14
+        ],
+        "basePrevious": {
+          "x": 9.0,
+          "y": 64.0,
+          "z": -77.0,
+          "rotation": {
+            "w": 0.1379496896414713,
+            "x": 0.6935199226610738,
+            "y": -0.5879378012096794,
+            "z": -0.3928474791935509
+          }
+        },
+        "jointHomeValuesPrevious": [
+          -1.4210854715202004E-14,
+          0.0,
+          -2.842170943040401E-14
+        ],
+        "names": [
+          "Merry_Yeti_me7qoZQcOC_42"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Blooming_Telekinetic_72rmXrjd5c"
+      }
+    },
+    {
+      "type": "ModifyLimb",
+      "data": {
+        "limbName": "Clever_Aerosled_Jj525G3Flk",
+        "base": {
+          "x": -0.31779999644760437,
+          "y": -46.0,
+          "z": -75.0,
+          "rotation": {
+            "w": -0.13794968964147145,
+            "x": 0.6935199226610738,
+            "y": 0.5879378012096795,
+            "z": -0.39284747919355084
+          }
+        },
+        "jointHomeValues": [
+          -0.8220748901367045,
+          11.321479797363224,
+          -27.264392852783132
+        ],
+        "basePrevious": {
+          "x": -0.4910828126765523,
+          "y": -46.0,
+          "z": -75.0,
+          "rotation": {
+            "w": -0.13794968964147145,
+            "x": 0.6935199226610738,
+            "y": 0.5879378012096795,
+            "z": -0.3928474791935509
+          }
+        },
+        "jointHomeValuesPrevious": [
+          -0.8220748901367188,
+          11.321479797363224,
+          -27.264392852783132
+        ],
+        "names": [
+          "Clever_Aerosled_Jj525G3Flk_42"
+        ],
+        "builderName": "Fantastical_Moonwalker_cD5IeeuF52",
+        "name": "Sassy_Jetpack_FUZoXkURt3"
+      }
+    }
+  ],
+  "currentIndex": 40,
+  "TextResolutionPoints": 0.5,
+  "timeCreated": 1798562817921,
+  "timeLastOpened": 1798565688668,
+  "projectName": "Prolific_Gyrocopter",
+  "rulerLocation": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0,
+    "rotation": {
+      "w": 1.0,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+    }
+  },
+  "workplane": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0,
+    "rotation": {
+      "w": 1.0,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+    }
+  },
+  "frozenIndex": -1,
+  "frozenSteps": []
+}

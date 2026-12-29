@@ -1,0 +1,39 @@
+{
+  "lx_224": {
+    "GearRatio": 660.0,
+    "Kp": 0.000006,
+    "Kv": 4.591368227731864e-06,
+    "topHoleCornerInset": 3.0,
+    "topHoleCircleDiameter": 14.0,
+    "source": "https://www.hiwonder.hk/products/hiwonder-lx-224-intelligent-serial-bus-servo",
+    "cable_x": 8.0,
+    "caseScrewKeepawayLength": 1.4,
+    "caseHoleDiameter": 2.0,
+    "price": 15.99,
+    "shaftSize": "round_m3_bolts",
+    "bottomShaftDiameter": "6.0",
+    "shaftType": "LewanSoulHorn",
+    "bottomShaftLength": 4.0,
+    "MaxFreeSpeedRadPerSec": 1.0,
+    "body_y": 40.5,
+    "body_z": 40.5,
+    "body_x": 20.64,
+    "bottomHoleDistanceFromCorner": 2.5,
+    "cable_z": 4.3,
+    "MaxTorqueNewtonmeters": 2.0,
+    "bottomShaftRetainingScrewHeadDiameter": 9.0,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "shoulderDiameter": 13.0,
+    "massCentroidZ": 0.0,
+    "caseScrewHeadDiameter": 4.0,
+    "bottomSquareMountHoleSize": 15.0,
+    "massKg": 0.063,
+    "shoulderHeight": 1.5
+  },
+  "meta": {
+    "actuator": "true",
+    "scriptGit": "https://github.com/madhephaestus/LewanSoulMotorCadGenerator.git",
+    "scriptFile": "LewanSoulMotor.groovy"
+  }
+}

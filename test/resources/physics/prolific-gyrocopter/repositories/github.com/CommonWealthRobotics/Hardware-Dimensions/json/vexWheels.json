@@ -1,0 +1,78 @@
+{
+  "4inchStandard": {
+    "totalHeight": 21.58,
+    "squareOrRound": "square",
+    "diameter": 103.54,
+    "tireWidth": 10.61,
+    "price": 0.01,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "massCentroidZ": 0.0,
+    "source": "https://commonwealthrobotics.com",
+    "massKg": 0.09
+  },
+  "4inchSmooth": {
+    "totalHeight": 19.59,
+    "squareOrRound": "round",
+    "diameter": 103.03,
+    "tireWidth": 11.78,
+    "price": 0.01,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "massCentroidZ": 0.0,
+    "source": "https://commonwealthrobotics.com",
+    "massKg": 0.09
+  },
+  "3_25InchOmni": {
+    "totalHeight": 21.58,
+    "squareOrRound": "square",
+    "diameter": 70.0,
+    "price": 14.49,
+    "tireWidth": 10.61,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "massCentroidZ": 0.0,
+    "source": "https://www.vexrobotics.com/wheels.html?config=535-2349,536-2356,537-2848#description",
+    "massKg": 0.06
+  },
+  "meta": {
+    "scriptGit": "https://github.com/madhephaestus/VexVitaminScripts.git",
+    "scriptFile": "scripts/Wheels.groovy"
+  },
+  "2.75inchSmooth": {
+    "totalHeight": 19.59,
+    "squareOrRound": "round",
+    "diameter": 69.83,
+    "tireWidth": 11.78,
+    "price": 0.01,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "massCentroidZ": 0.0,
+    "source": "https://commonwealthrobotics.com",
+    "massKg": 0.06
+  },
+  "2_75InchOmni": {
+    "totalHeight": 21.58,
+    "squareOrRound": "square",
+    "diameter": 60.0,
+    "price": 14.49,
+    "tireWidth": 10.61,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "massCentroidZ": 0.0,
+    "source": "https://www.vexrobotics.com/wheels.html?config=535-2349,536-2356,537-2848#description",
+    "massKg": 0.07
+  },
+  "4InchOmni": {
+    "totalHeight": 21.58,
+    "squareOrRound": "square",
+    "diameter": 90.0,
+    "tireWidth": 10.61,
+    "price": 14.49,
+    "massCentroidY": 0.0,
+    "massCentroidX": 0.0,
+    "massCentroidZ": 0.0,
+    "source": "https://www.vexrobotics.com/wheels.html?config=535-2349,536-2356,537-2848#description",
+    "massKg": 0.1
+  }
+}
