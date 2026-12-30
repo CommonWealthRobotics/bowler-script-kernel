@@ -18,7 +18,6 @@ import com.neuronrobotics.bowlerstudio.scripting.cadoodle.ICadoodleOperationUndo
 import com.neuronrobotics.sdk.addons.kinematics.DHParameterKinematics;
 import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
 import com.neuronrobotics.sdk.common.Log;
-import com.neuronrobotics.sdk.common.TickToc;
 
 import eu.mihosoft.vrl.v3d.CSG;
 
@@ -30,6 +29,7 @@ public class ModifyLimb extends AbstractAddFrom implements ICadoodleOperationUnd
 	@Expose(serialize = true, deserialize = true)
 	private TransformNR tip = null;
 	@Expose(serialize = true, deserialize = true)
+	@Deprecated
 	private double[] jointHomeValues = null;
 	@Expose(serialize = true, deserialize = true)
 	private TransformNR elbow = null;
@@ -40,6 +40,7 @@ public class ModifyLimb extends AbstractAddFrom implements ICadoodleOperationUnd
 	private TransformNR basePrevious = null;
 
 	@Expose(serialize = true, deserialize = true)
+	@Deprecated
 	private double[] jointHomeValuesPrevious = null;
 	@Expose(serialize = true, deserialize = true)
 	private TransformNR elbowPrevious = null;
@@ -49,6 +50,74 @@ public class ModifyLimb extends AbstractAddFrom implements ICadoodleOperationUnd
 	@Expose(serialize = true, deserialize = true)
 	private String builderName;
 	private DHParameterKinematics newLimb;
+	@Expose
+	private LimbDhSnapshot dhBefore;
+	@Expose
+	private LimbDhSnapshot dhStartingGeometry;
+	@Expose
+	private LimbDhSnapshot dhAfter;
+	@Expose
+	private TransformNR tipPrevious;
+	private transient double[] initialJoints;
+
+	private boolean isLegacy() {
+		return dhBefore == null && dhAfter == null
+				&& (limbName != null || jointHomeValues != null || jointHomeValuesPrevious != null);
+	}
+
+	/** Bakes the live joint target once; subsequent calls do not accumulate offsets. */
+	public ModifyLimb commitCurrentPose() {
+		if (isLegacy() || dhAfter != null)
+			return this;
+		if (newLimb == null)
+			throw new IllegalStateException("A limb must be assigned before committing its pose");
+		dhAfter = LimbDhSnapshot.capture(newLimb, newLimb.getCurrentJointSpaceTarget());
+		tip = null;
+		commandJoints(dhAfter.apply(newLimb));
+		return this;
+	}
+
+	private void commandJoints(double[] joints) {
+		try {
+			newLimb.setDesiredJointSpaceVector(joints, 0);
+		} catch (Exception failure) {
+			throw new IllegalStateException("Cannot set limb pose: " + limbName, failure);
+		}
+	}
+
+	/** Applies absolute geometry and returns the joint target for ordered replay. */
+	public double[] applyKinematics(boolean before, double[] previousJoints) throws Exception {
+		if (isLegacy()) {
+			if (before)
+				return jointHomeValuesPrevious;
+			if (tip != null && jointHomeValues == null) {
+				jointHomeValues = newLimb.getDhChain().inverseKinematics(newLimb.inverseOffset(tip),
+						previousJoints.clone());
+				tip = null;
+			}
+			return jointHomeValues;
+		}
+		if (!before && dhAfter == null) {
+			double[] target = tip == null
+					? previousJoints
+					: newLimb.getDhChain().inverseKinematics(newLimb.inverseOffset(tip), previousJoints.clone());
+			dhAfter = LimbDhSnapshot.capture(newLimb, target);
+			tip = null;
+		}
+		return (before ? dhBefore : dhAfter).apply(newLimb);
+	}
+
+	/** Restores the unbaked baseline before replaying preceding legacy joint-array edits. */
+	public boolean restoreStartingGeometry(DHParameterKinematics limb) {
+		if (dhStartingGeometry == null)
+			return false;
+		dhStartingGeometry.apply(limb);
+		return true;
+	}
+
+	public TransformNR getBaseForReplay(boolean before) {
+		return before ? basePrevious : base;
+	}
 
 	@Override
 	public void pruneCleanup() {
@@ -79,6 +148,7 @@ public class ModifyLimb extends AbstractAddFrom implements ICadoodleOperationUnd
 	@Override
 	public List<CSG> process(List<CSG> incoming) {
 		nameIndex = 0;
+		boolean fresh = !isLegacy() && dhBefore == null;
 		resolveTarget(incoming);
 
 		ArrayList<CSG> back = new ArrayList<CSG>();
@@ -90,8 +160,19 @@ public class ModifyLimb extends AbstractAddFrom implements ICadoodleOperationUnd
 			DHParameterKinematics current = builder.getMobileBase().getLimbByName(limbName);
 			if (current == null)
 				throw new IllegalStateException("Failed to find limb: " + limbName + " in builder: " + builderName);
+			if (fresh)
+				captureBefore(current, current.getCurrentJointSpaceTarget());
 			if (getLimb() != current)
 				setLimb(current);
+			if (!isLegacy() && dhAfter == null) {
+				if (base != null)
+					current.setRobotToFiducialTransform(base.copy());
+				try {
+					commandJoints(applyKinematics(false, current.getCurrentJointSpaceTarget()));
+				} catch (Exception failure) {
+					throw new IllegalStateException("Cannot commit limb " + limbName, failure);
+				}
+			}
 			builder.addModification(this);
 			redo();
 			MobileBaseCadManager manager = builder.getCadManager();
@@ -224,46 +305,37 @@ public class ModifyLimb extends AbstractAddFrom implements ICadoodleOperationUnd
 	 * @return the tip
 	 */
 	public double[] getTip() {
+		if (isUndo())
+			return isLegacy()
+					? jointHomeValuesPrevious
+					: initialJoints == null ? new double[newLimb.getNumberOfLinks()] : initialJoints.clone();
+		if (!isLegacy() && dhAfter != null)
+			return new double[newLimb.getNumberOfLinks()];
 		if (tip != null) {
-			if (jointHomeValues == null) {
-				TransformNR inverseOffset = newLimb.inverseOffset(tip);
-				TickToc.tic("inverseOffset");
-				try {
-					jointHomeValues = newLimb.inverseKinematics(inverseOffset);
-					tip = null;
-				} catch (Exception e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				}
+			try {
+				double[] target = newLimb.inverseKinematics(newLimb.inverseOffset(tip));
+				if (isLegacy())
+					jointHomeValues = target;
+				return target;
+			} catch (Exception failure) {
+				throw new IllegalStateException("Cannot resolve tip for limb " + limbName, failure);
 			}
 		}
-		return isUndo() ? jointHomeValuesPrevious : jointHomeValues;
-	}
-
-	double[] getTipForReplay(double[] previousJoints) throws Exception {
-		if (isUndo())
-			return jointHomeValuesPrevious;
-		if (tip != null && jointHomeValues == null) {
-			TransformNR localTip = newLimb.inverseOffset(tip);
-			jointHomeValues = newLimb.getDhChain().inverseKinematics(localTip, previousJoints.clone());
-			tip = null;
-		}
-		return jointHomeValues;
+		return isLegacy() ? jointHomeValues : newLimb.getCurrentJointSpaceTarget().clone();
 	}
 
 	public TransformNR getTipTF() {
-		double[] vector = getTip();
-		TransformNR fwd = newLimb.forwardKinematics(vector);
-		return newLimb.forwardOffset(fwd);
+		if (isUndo() && tipPrevious != null)
+			return tipPrevious.copy();
+		if (!isUndo() && tip != null)
+			return tip.copy();
+		return newLimb.forwardOffset(newLimb.forwardKinematics(getTip()));
 	}
 
-	/**
-	 * @param tip the tip to set
-	 */
+	/** Stores a task-space target without changing DH geometry during a drag. */
 	public ModifyLimb setTip(TransformNR tip) {
-		this.tip = tip;
+		this.tip = tip.copy();
 		jointHomeValues = null;
-		getTip();
 		return this;
 	}
 
@@ -298,20 +370,30 @@ public class ModifyLimb extends AbstractAddFrom implements ICadoodleOperationUnd
 	 * @param newLimb the newLimb to set
 	 */
 	public ModifyLimb setLimb(DHParameterKinematics newLimb) {
+		return setLimb(newLimb, newLimb.getCurrentJointSpaceTarget());
+	}
+
+	ModifyLimb setLimb(DHParameterKinematics newLimb, double[] previousJoints) {
+		boolean legacy = isLegacy();
 		this.newLimb = newLimb;
 		if (limbName == null)
 			limbName = newLimb.getScriptingName();
 		if (basePrevious == null)
 			basePrevious = newLimb.getRobotToFiducialTransform().copy();
-		if (jointHomeValuesPrevious == null)
-			jointHomeValuesPrevious = newLimb.getCurrentJointSpaceTarget();
+		if (legacy) {
+			if (jointHomeValuesPrevious == null)
+				jointHomeValuesPrevious = previousJoints.clone();
+		} else if (dhBefore == null) {
+			captureBefore(newLimb, previousJoints);
+		}
 		return this;
 	}
 
-	ModifyLimb setLimb(DHParameterKinematics newLimb, double[] previousJoints) {
-		if (jointHomeValuesPrevious == null)
-			jointHomeValuesPrevious = previousJoints.clone();
-		return setLimb(newLimb);
+	private void captureBefore(DHParameterKinematics limb, double[] joints) {
+		dhStartingGeometry = LimbDhSnapshot.capture(limb, new double[joints.length]);
+		dhBefore = LimbDhSnapshot.capture(limb, joints);
+		initialJoints = joints.clone();
+		tipPrevious = limb.getCurrentTaskSpaceTransform().copy();
 	}
 
 	@Override

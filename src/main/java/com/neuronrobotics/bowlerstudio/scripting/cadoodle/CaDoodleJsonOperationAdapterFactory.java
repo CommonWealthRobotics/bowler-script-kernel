@@ -29,6 +29,8 @@ public class CaDoodleJsonOperationAdapterFactory implements TypeAdapterFactory {
 		registerType("ConvertTogroovy", ConvertToBowlerScript.class);
 		registerType("AddRobotController", AddRobotController.class);
 		registerType("AddRobotLimb", AddRobotLimb.class);
+		registerType("CalibrationStand",
+				com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.CalibrationStand.class);
 		registerType("SetRobotFiducial", SetRobotFiducial.class);
 		registerType("Align", Align.class);
 		registerType("Allign", Align.class);// Legacy spelling mistake

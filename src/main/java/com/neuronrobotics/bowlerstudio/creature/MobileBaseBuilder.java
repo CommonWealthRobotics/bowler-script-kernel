@@ -623,6 +623,13 @@ public class MobileBaseBuilder {
 		DHParameterKinematics kin = mobileBase.getLimbByName(limbName);
 		if (kin == null)
 			return;
+		for (CaDoodleOperation operation : ordered) {
+			if (operation instanceof ModifyLimb) {
+				ModifyLimb modification = (ModifyLimb) operation;
+				if (limbName.equals(modification.getLimbName()) && modification.restoreStartingGeometry(kin))
+					break;
+			}
+		}
 		boolean undoneRestored = false;
 		int cursor = -1;
 		if (first.getCaDoodleFile() != null)
@@ -644,7 +651,7 @@ public class MobileBaseBuilder {
 			boolean committed = opIndex != Integer.MAX_VALUE
 					&& (opIndex < cursor || (opIndex == cursor && !mod.isUndo()));
 			if (committed) {
-				applyValues(kin, mod, mod.getBase(), mod.getTip());
+				applyValues(kin, mod, false);
 				undoneRestored = false;
 			} else if (!undoneRestored) {
 				// first undone entry: hand the limb back to where the last
@@ -653,23 +660,22 @@ public class MobileBaseBuilder {
 				// the committed values of earlier entries cannot reproduce
 				// (an entry may move only the tip while its predecessors
 				// moved only the base)
-				applyValues(kin, mod, mod.getBase(), mod.getTip());
+				applyValues(kin, mod, true);
 				undoneRestored = true;
 			}
 		}
 	}
 
-	private void applyValues(DHParameterKinematics kin, ModifyLimb mod, TransformNR base, double[] tip) {
+	private void applyValues(DHParameterKinematics kin, ModifyLimb mod, boolean before) {
+		TransformNR base = mod.getBaseForReplay(before);
 		if (base != null)
-			kin.setRobotToFiducialTransform(base);
-		if (tip != null) {
-			try {
-				double best = kin.getBestTime(tip);
-				kin.setDesiredJointSpaceVector(tip, best);
-			} catch (Exception ex) {
-				com.neuronrobotics.sdk.common.Log.error("Failed to apply set point on " + kin.getScriptingName());
-				com.neuronrobotics.sdk.common.Log.error(ex);
-			}
+			kin.setRobotToFiducialTransform(base.copy());
+		try {
+			double[] joints = mod.applyKinematics(before, kin.getCurrentJointSpaceTarget());
+			if (joints != null)
+				kin.setDesiredJointSpaceVector(joints, kin.getBestTime(joints));
+		} catch (Exception failure) {
+			throw new IllegalStateException("Cannot replay limb " + kin.getScriptingName(), failure);
 		}
 	}
 

@@ -69,6 +69,16 @@ public final class RobotKinematicsReplay {
 				break;
 			}
 		}
+		Set<String> baselineRestored = new HashSet<>();
+		for (CaDoodleOperation operation : ordered) {
+			if (operation instanceof ModifyLimb) {
+				ModifyLimb modification = (ModifyLimb) operation;
+				String name = modification.getLimbName();
+				DHParameterKinematics limb = base.getLimbByName(name);
+				if (limb != null && !baselineRestored.contains(name) && modification.restoreStartingGeometry(limb))
+					baselineRestored.add(name);
+			}
+		}
 		Set<String> restored = new HashSet<>();
 		Map<DHParameterKinematics, double[]> effectiveJoints = new LinkedHashMap<>();
 		for (CaDoodleOperation operation : ordered) {
@@ -98,12 +108,12 @@ public final class RobotKinematicsReplay {
 					? effectiveJoints.get(limb)
 					: limb.getCurrentJointSpaceTarget();
 			modification.setLimb(limb, previousJoints);
-			if (modification.getBase() != null)
-				limb.setRobotToFiducialTransform(modification.getBase().copy());
+			if (modification.getBaseForReplay(!committed) != null)
+				limb.setRobotToFiducialTransform(modification.getBaseForReplay(!committed).copy());
 			// Convert legacy task-space tips in their timeline frame; defer physical joint commands.
 			double[] joints;
 			try {
-				joints = modification.getTipForReplay(previousJoints);
+				joints = modification.applyKinematics(!committed, previousJoints);
 			} catch (Exception failure) {
 				throw new IllegalStateException("Cannot resolve replay target for limb " + name, failure);
 			}

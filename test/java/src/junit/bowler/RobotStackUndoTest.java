@@ -172,6 +172,9 @@ public class RobotStackUndoTest {
 		// target as the forward kinematics of a joint-space vector driven off
 		// the current target, so it is reachable by construction
 		double[] jointsBefore = movedWheel.getCurrentJointSpaceTarget();
+		double[] thetaBefore = new double[jointsBefore.length];
+		for (int i = 0; i < thetaBefore.length; i++)
+			thetaBefore[i] = movedWheel.getDhLink(i).getTheta();
 		double[] jointsTarget = new double[jointsBefore.length];
 		for (int i = 0; i < jointsBefore.length; i++)
 			jointsTarget[i] = jointsBefore[i] + 20;
@@ -193,11 +196,12 @@ public class RobotStackUndoTest {
 		double xyTravel = Math.abs(tipAfterSetpoint.getX() - wheelTipAfterMove.getX())
 				+ Math.abs(tipAfterSetpoint.getY() - wheelTipAfterMove.getY());
 		assertTrue("The rotated set point must actually move the tip in X/Y, travel=" + xyTravel, xyTravel > 1);
-		double jointTravel = 0;
 		double[] jointsAfter = afterTipMove.getCurrentJointSpaceTarget();
-		for (int i = 0; i < jointsTarget.length; i++)
-			jointTravel += Math.abs(jointsBefore[i] - jointsAfter[i]);
-		assertTrue("The wheel joints must track the set point, travel=" + jointTravel, jointTravel > 1);
+		for (int i = 0; i < jointsTarget.length; i++) {
+			assertEquals("Committed setpoints must be zero", 0, jointsAfter[i], 1e-6);
+			assertEquals("The target angle must be stored in theta", thetaBefore[i] + Math.toRadians(jointsTarget[i]),
+					afterTipMove.getDhLink(i).getTheta(), 1e-6);
+		}
 		log("STEP6 target=" + target.toSimpleString() + " joints before=" + Arrays.toString(jointsBefore) + " target="
 				+ Arrays.toString(jointsTarget) + " after=" + Arrays.toString(jointsAfter));
 
@@ -212,9 +216,12 @@ public class RobotStackUndoTest {
 		assertPosition("wheel tip after set point undo", wheelTipAfterMove,
 				afterUndoSetpoint.getCurrentTaskSpaceTransform());
 		double[] jointsUndone = afterUndoSetpoint.getCurrentJointSpaceTarget();
-		for (int i = 0; i < jointsBefore.length; i++)
+		for (int i = 0; i < jointsBefore.length; i++) {
 			assertEquals("Joint " + i + " must roll back on set point undo", jointsBefore[i], jointsUndone[i],
 					TOLERANCE_MM);
+			assertEquals("Theta must roll back on undo", thetaBefore[i], afterUndoSetpoint.getDhLink(i).getTheta(),
+					1e-6);
+		}
 		log("STEP6b set point undo: base=" + afterUndoSetpoint.getRobotToFiducialTransform().toSimpleString()
 				+ " joints=" + Arrays.toString(jointsUndone));
 		cf.forward();

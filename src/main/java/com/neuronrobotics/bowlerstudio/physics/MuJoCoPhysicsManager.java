@@ -527,16 +527,8 @@ public class MuJoCoPhysicsManager implements IMujocoController, ITimeProvider {
 				.withReflectance(0.2f);
 		globalFrameBody = builder.addWorldbody();
 		contacts = builder.addContact();
-		if (fixedObjects == null) {
-			fixedObjects = new ArrayList<>();
-		}
-		boolean hasFloor = false;
-		for (CSG item : fixedObjects) {
-			if (item.getMaxZ() > 0)
-				continue;
-			hasFloor = true;
-		}
-		if (!hasFloor)
+		fixedObjects = fixedObjects == null ? new ArrayList<>() : new ArrayList<>(fixedObjects);
+		if (fixedObjects.stream().noneMatch(item -> item == floor))
 			fixedObjects.add(floor);
 		builtStepSchedule = Optional.of(schedule);
 

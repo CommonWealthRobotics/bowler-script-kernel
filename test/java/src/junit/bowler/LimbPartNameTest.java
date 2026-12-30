@@ -19,6 +19,8 @@ import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleFile;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotLimb;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.ModifyLimb;
 import com.neuronrobotics.sdk.addons.kinematics.DHParameterKinematics;
+import com.neuronrobotics.sdk.addons.kinematics.DHChain;
+import com.neuronrobotics.sdk.addons.kinematics.DHLink;
 import com.neuronrobotics.sdk.addons.kinematics.MobileBase;
 import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
 
@@ -108,6 +110,12 @@ public class LimbPartNameTest {
 			when(base.getRobotToFiducialTransform()).thenReturn(new TransformNR());
 			when(limb.getRobotToFiducialTransform()).thenReturn(new TransformNR());
 			when(limb.getCurrentJointSpaceTarget()).thenReturn(new double[]{0});
+			DHChain chain = new DHChain(limb);
+			DHLink link = new DHLink(0, 0, 1, 0);
+			chain.getLinks().add(link);
+			when(limb.getDhChain()).thenReturn(chain);
+			when(limb.getDhLink(0)).thenReturn(link);
+			when(limb.getCurrentTaskSpaceTransform()).thenReturn(new TransformNR());
 			when(manager.generateCad(file.getCsgDBinstance(), limb)).thenAnswer(
 					invocation -> new ArrayList<>(Arrays.asList(new Cube(1).toCSG().setName("generated-id-17"),
 							new Cube(2).toCSG().setName("generated-id-42"))));

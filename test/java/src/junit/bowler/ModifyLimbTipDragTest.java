@@ -1,6 +1,7 @@
 package junit.bowler;
 
 import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.mock;
 
 import java.io.File;
@@ -53,7 +54,7 @@ public class ModifyLimbTipDragTest {
 			ModifyLimb second = f.drag(40, 55, -25);
 			f.commit(second);
 			f.assertTarget(-25);
-			assertArrayEquals(new double[]{40}, first.getTip(), 1e-6);
+			assertArrayEquals(new double[]{0}, first.getTip(), 1e-6);
 			f.file.back();
 			f.assertTarget(40);
 			f.file.back();
@@ -85,8 +86,8 @@ public class ModifyLimbTipDragTest {
 			limb = new DHParameterKinematics(null, template);
 			limb.setScriptingName("tip-limb");
 			// The fixture wheel is one rotary joint with a 23 mm radial link
-			limb.setInverseSolver(
-					(target, joints, chain) -> new double[]{Math.toDegrees(Math.atan2(target.getY(), target.getX()))});
+			limb.setInverseSolver((target, joints, chain) -> new double[]{
+					Math.toDegrees(Math.atan2(target.getY(), target.getX()) - chain.getLinks().get(0).getTheta())});
 			limb.connect();
 			limb.setDesiredJointSpaceVector(new double[]{0}, 0);
 			base.setGitSelfSource(new String[]{output.toAbsolutePath().toString(), "robot.xml"});
@@ -124,13 +125,15 @@ public class ModifyLimbTipDragTest {
 		ModifyLimb drag(double... samples) throws Exception {
 			ModifyLimb operation = new ModifyLimb().setLimb(limb).setNames(Collections.singletonList(part.getName()));
 			operation.setUndo(true);
-			double[] start = limb.getCurrentJointSpaceTarget().clone();
+			TransformNR start = operation.getTipTF();
 			for (double angle : samples) {
-				TransformNR target = limb.forwardOffset(limb.forwardKinematics(new double[]{angle}));
+				TransformNR target = limb.forwardOffset(
+						limb.forwardKinematics(new double[]{angle - Math.toDegrees(limb.getDhLink(0).getTheta())}));
 				limb.setDesiredTaskSpaceTransform(target, 0);
-				assertTarget(angle);
-				operation.setTip(target);
-				assertArrayEquals("The drag anchor must remain at the pre-drag pose", start, operation.getTip(), 1e-6);
+				assertEquals(angle, Math.toDegrees(limb.getDhLink(0).getTheta()) + limb.getCurrentJointSpaceTarget()[0],
+						1e-6);
+				assertEquals(start.getX(), operation.getTipTF().getX(), 1e-6);
+				assertEquals(start.getY(), operation.getTipTF().getY(), 1e-6);
 			}
 			return operation;
 		}
@@ -139,12 +142,17 @@ public class ModifyLimbTipDragTest {
 			operation.setCaDoodleFile(file);
 			file.getOperations().add(operation);
 			operation.setUndo(false);
+			operation.commitCurrentPose();
 			operation.process(Collections.singletonList(part));
 			file.setCurrentIndex(file.getCurrentIndex() + 1);
 		}
 
 		void assertTarget(double angle) {
-			assertArrayEquals(new double[]{angle}, limb.getCurrentJointSpaceTarget(), 1e-6);
+			assertArrayEquals(new double[]{0}, limb.getCurrentJointSpaceTarget(), 1e-6);
+			assertEquals(angle, Math.toDegrees(limb.getDhLink(0).getTheta()), 1e-6);
+			TransformNR pose = limb.forwardKinematics(new double[]{0});
+			assertEquals(23 * Math.cos(Math.toRadians(angle)), pose.getX(), 1e-6);
+			assertEquals(23 * Math.sin(Math.toRadians(angle)), pose.getY(), 1e-6);
 		}
 
 		@Override

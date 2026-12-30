@@ -27,6 +27,46 @@ import eu.mihosoft.vrl.v3d.parametrics.CSGDatabaseInstance;
 
 /** Adds solid and hole lofts between two named objects' contact slices. */
 public class BezierLoftOperation extends AbstractAddFrom {
+	public BezierLoftOperation() {
+	}
+
+	/** Stable identity for a curve owned by a multi-output operation. */
+	public BezierLoftOperation(String identity) {
+		name = requireName(identity);
+	}
+
+	@Expose
+	private double initialHandleLengthRatio = 0.5;
+	@Expose
+	private boolean preserveControlOffsets;
+	public enum AssemblyMode {
+		CLOSED_LOFT, UNION_CONVEX_SECTIONS
+	}
+	@Expose
+	private AssemblyMode assemblyMode = AssemblyMode.CLOSED_LOFT;
+
+	public BezierLoftOperation setAssemblyMode(AssemblyMode mode) {
+		assemblyMode = Objects.requireNonNull(mode, "assembly mode");
+		return this;
+	}
+
+	/** Keep edited offsets during regeneration, including unsuccessful geometry attempts. */
+	public BezierLoftOperation setPreserveControlOffsets(boolean preserve) {
+		preserveControlOffsets = preserve;
+		return this;
+	}
+
+	public BezierLoftOperation setInitialHandleLengthRatio(double ratio) {
+		if (!Double.isFinite(ratio) || ratio <= 0)
+			throw new IllegalArgumentException("Handle length ratio must be positive and finite");
+		initialHandleLengthRatio = ratio;
+		return this;
+	}
+
+	public double getInitialHandleLengthRatio() {
+		return initialHandleLengthRatio;
+	}
+
 	private static final String SLICE_PARAMETER_SUFFIX = "_CaDoodle_BezierLoft_Slices";
 	/** Failed outward-normal curves may test one endpoint-distance candidate; valid controls are unchanged. */
 	public enum HandleExtensionPolicy {
@@ -303,9 +343,13 @@ public class BezierLoftOperation extends AbstractAddFrom {
 			BezierEditor curve = editor.get();
 			BezierLoftCollection.Result assembled;
 			try {
-				assembled = BezierLoftNormalHandleFit.generate(pairs, curve, firstPlane, secondPlane,
-						handleExtensionPolicy == HandleExtensionPolicy.EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE);
+				assembled = assemblyMode == AssemblyMode.UNION_CONVEX_SECTIONS
+						? BezierLoftSolidUnion.generate(pairs, curve, firstPlane, secondPlane)
+						: BezierLoftNormalHandleFit.generate(pairs, curve, firstPlane, secondPlane,
+								handleExtensionPolicy == HandleExtensionPolicy.EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE);
 			} catch (IllegalArgumentException failure) {
+				if (preserveControlOffsets)
+					throw failure;
 				// A failed configuration must never remove the loft; retry the last working controls,
 				// then the default contact-normal handles, and only then report the original failure.
 				List<List<Vector3d>> candidates = new ArrayList<>();
@@ -315,7 +359,7 @@ public class BezierLoftOperation extends AbstractAddFrom {
 					labels.add("previous-controls");
 				}
 				BezierLoftHandles defaults = BezierLoftHandles.between(curve.getStartPoint(), curve.getEndPoint(),
-						firstPlane, secondPlane);
+						firstPlane, secondPlane, initialHandleLengthRatio);
 				candidates.add(java.util.Arrays.asList(defaults.first, defaults.second));
 				labels.add("default-controls");
 				IllegalArgumentException reported = failure;
@@ -398,7 +442,8 @@ public class BezierLoftOperation extends AbstractAddFrom {
 				existing = true;
 			}
 			if (!existing) {
-				BezierLoftHandles handles = BezierLoftHandles.between(start, end, firstPlane, secondPlane);
+				BezierLoftHandles handles = BezierLoftHandles.between(start, end, firstPlane, secondPlane,
+						initialHandleLengthRatio);
 				curve.setStart(start);
 				curve.setEnd(end);
 				curve.setCP1(handles.first);

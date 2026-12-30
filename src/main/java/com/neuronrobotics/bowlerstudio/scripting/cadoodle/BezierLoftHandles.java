@@ -15,7 +15,12 @@ final class BezierLoftHandles {
 	}
 
 	static BezierLoftHandles between(Vector3d start, Vector3d end, Transform firstPlane, Transform secondPlane) {
-		double length = end.minus(start).magnitude() / 2;
+		return between(start, end, firstPlane, secondPlane, 0.5);
+	}
+
+	static BezierLoftHandles between(Vector3d start, Vector3d end, Transform firstPlane, Transform secondPlane,
+			double lengthRatio) {
+		double length = end.minus(start).magnitude() * lengthRatio;
 		if (!(length > 0))
 			throw new IllegalArgumentException("Contact-slice centers must be distinct");
 		return new BezierLoftHandles(start.plus(normal(firstPlane).times(length)),
