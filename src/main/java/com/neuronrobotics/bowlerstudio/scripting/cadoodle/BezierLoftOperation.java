@@ -12,6 +12,7 @@ import java.util.Optional;
 
 import com.google.gson.annotations.Expose;
 import com.neuronrobotics.bowlerkernel.Bezier3d.BezierEditor;
+import com.neuronrobotics.bowlerkernel.Bezier3d.BezierContactFrames;
 import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
 import com.neuronrobotics.manifold3d.CSGManifold3d;
 import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
@@ -39,6 +40,22 @@ public class BezierLoftOperation extends AbstractAddFrom {
 	private double initialHandleLengthRatio = 0.5;
 	@Expose
 	private boolean preserveControlOffsets;
+	public enum ControlFrameMode {
+		WORLD_OFFSET, CONTACT_LOCAL
+	}
+	@Expose
+	private ControlFrameMode controlFrameMode = ControlFrameMode.WORLD_OFFSET;
+
+	/** Contact-local controls retain their full edited vector under endpoint rotation. */
+	public BezierLoftOperation setControlFrameMode(ControlFrameMode mode) {
+		controlFrameMode = Objects.requireNonNull(mode, "control frame mode");
+		return this;
+	}
+
+	public ControlFrameMode getControlFrameMode() {
+		return controlFrameMode;
+	}
+
 	public enum AssemblyMode {
 		CLOSED_LOFT, UNION_CONVEX_SECTIONS
 	}
@@ -104,7 +121,7 @@ public class BezierLoftOperation extends AbstractAddFrom {
 	private transient Optional<BezierSliceParameter> sliceParameter = Optional.empty();
 	private transient Optional<BezierEditor> editor = Optional.empty();
 	private transient Optional<File> editorFile = Optional.empty();
-	private transient Optional<BezierLoftCollection.Result> preparedPreview = Optional.empty();
+	private transient Optional<BezierLoftPoseSnapshot> preparedPreview = Optional.empty();
 	private transient Optional<List<Integer>> retainedSectionIndices = Optional.empty();
 	/** Last control points that generated successfully; failures retry with these so the loft never disappears. */
 	private transient Optional<List<Vector3d>> lastValidControls = Optional.empty();
@@ -117,19 +134,39 @@ public class BezierLoftOperation extends AbstractAddFrom {
 	/** Displays each contour in its own current affine frame; controls remain in generation coordinates. */
 	public List<CSG> previewControlPoints(Vector3d control1, Vector3d control2,
 			Map<String, Transform> displayTransforms) {
-		BezierLoftCollection.Result prepared = preparedPreview
+		BezierLoftPoseSnapshot prepared = preparedPreview
 				.orElseThrow(() -> new IllegalStateException("Generate the operation before previewing controls"));
-		BezierEditor curve = editor.get();
-		List<CSG> slices = new ArrayList<>();
-		for (int i = 0; i < prepared.prepared.size(); i++) {
-			for (CSG slice : prepared.prepared.get(i).previewControlPoints(curve.getStartPoint(), control1, control2,
-					curve.getEndPoint())) {
-				slice.setIsHole(prepared.meshes.get(i).isHole());
-				slices.add(slice.transformed(
-						displayTransforms.getOrDefault(prepared.meshes.get(i).getName(), new Transform())));
+		return prepared.preview(editor.get(), control1, control2, displayTransforms);
+	}
+
+	/** A failed or absent historical connection has no usable drag preview. */
+	public void clearPreviewContext() {
+		na.clear();
+		preparedPreview = Optional.empty();
+		retainedSectionIndices = Optional.empty();
+	}
+
+	/** Immutable generation pose and prepared slices; excludes historical control vectors. */
+	public Optional<BezierLoftPoseSnapshot> capturePose() {
+		return preparedPreview;
+	}
+
+	/** Restores contact-local controls from the live editor/source without geometry generation or writes. */
+	public void restorePose(BezierLoftPoseSnapshot snapshot) {
+		BezierEditor.withoutPersistence(() -> {
+			setFirst(snapshot.firstObject, TransformFactory.csgToNR(snapshot.firstContact));
+			setSecond(snapshot.secondObject, TransformFactory.csgToNR(snapshot.secondContact));
+			try {
+				initializeEditor(snapshot.start, snapshot.end, snapshot.firstContact, snapshot.secondContact);
+			} catch (Exception failure) {
+				throw new IllegalStateException("Cannot restore Bezier loft " + getName(), failure);
 			}
-		}
-		return java.util.Collections.unmodifiableList(slices);
+			preparedPreview = Optional.of(snapshot);
+			retainedSectionIndices = Optional.of(snapshot.indices);
+			na.clear();
+			na.addAll(snapshot.outputNames());
+			return snapshot;
+		});
 	}
 
 	/** Persists a completed drag once; the caller regenerates the operation after release. */
@@ -282,6 +319,7 @@ public class BezierLoftOperation extends AbstractAddFrom {
 
 	@Override
 	public List<CSG> process(List<CSG> incoming) {
+		clearPreviewContext();
 		try (BezierLoftTiming capture = new BezierLoftTiming(getName(), "operation.process")) {
 			CSG first = find(incoming, getObject1()), second = find(incoming, getObject2());
 			Transform firstPlane = TransformFactory.nrToCSG(contact1);
@@ -346,9 +384,10 @@ public class BezierLoftOperation extends AbstractAddFrom {
 				assembled = assemblyMode == AssemblyMode.UNION_CONVEX_SECTIONS
 						? BezierLoftSolidUnion.generate(pairs, curve, firstPlane, secondPlane)
 						: BezierLoftNormalHandleFit.generate(pairs, curve, firstPlane, secondPlane,
-								handleExtensionPolicy == HandleExtensionPolicy.EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE);
+								controlFrameMode != ControlFrameMode.CONTACT_LOCAL
+										&& handleExtensionPolicy == HandleExtensionPolicy.EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE);
 			} catch (IllegalArgumentException failure) {
-				if (preserveControlOffsets)
+				if (preserveControlOffsets || controlFrameMode == ControlFrameMode.CONTACT_LOCAL)
 					throw failure;
 				// A failed configuration must never remove the loft; retry the last working controls,
 				// then the default contact-normal handles, and only then report the original failure.
@@ -373,7 +412,8 @@ public class BezierLoftOperation extends AbstractAddFrom {
 						curve.awaitSaves();
 						try {
 							assembled = BezierLoftNormalHandleFit.generate(pairs, editor.get(), firstPlane, secondPlane,
-									handleExtensionPolicy == HandleExtensionPolicy.EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE);
+									controlFrameMode != ControlFrameMode.CONTACT_LOCAL
+											&& handleExtensionPolicy == HandleExtensionPolicy.EXTEND_OUTWARD_TO_ENDPOINT_DISTANCE);
 						} catch (IllegalArgumentException rejected) {
 							rejected.addSuppressed(reported);
 							reported = rejected;
@@ -410,7 +450,7 @@ public class BezierLoftOperation extends AbstractAddFrom {
 				MoveCenter.set(getName(), result, new Transform().translate(shift).apply(firstPlane));
 				results.add(result);
 			}
-			preparedPreview = Optional.of(assembled);
+			preparedPreview = Optional.of(new BezierLoftPoseSnapshot(this, assembled));
 			retainedSectionIndices = Optional.of(assembled.indices);
 			com.neuronrobotics.sdk.common.Log.debug("[BezierLoft result] operation=" + getName() + " start="
 					+ curve.getStartPoint() + " control1=" + curve.getControlOne() + " control2="
@@ -434,30 +474,30 @@ public class BezierLoftOperation extends AbstractAddFrom {
 			if (!existing && editor.isPresent()) {
 				BezierEditor previous = editor.get();
 				previous.awaitSaves();
-				curve.setStart(previous.getStartPoint());
-				curve.setEnd(previous.getEndPoint());
-				curve.setCP1(previous.getControlOne());
-				curve.setCP2(previous.getControlTwo());
+				curve.commitCurve(previous.getStartPoint(), previous.getControlOne(), previous.getControlTwo(),
+						previous.getEndPoint(), previous.getContactFrames());
 				curve.setSectionCount(previous.getSectionCount());
 				existing = true;
 			}
+			Optional<BezierContactFrames> frames = controlFrameMode == ControlFrameMode.CONTACT_LOCAL
+					? Optional.of(BezierContactFrames.from(firstPlane, secondPlane))
+					: Optional.empty();
+			Vector3d control1, control2;
 			if (!existing) {
 				BezierLoftHandles handles = BezierLoftHandles.between(start, end, firstPlane, secondPlane,
 						initialHandleLengthRatio);
-				curve.setStart(start);
-				curve.setEnd(end);
-				curve.setCP1(handles.first);
-				curve.setCP2(handles.second);
+				control1 = handles.first;
+				control2 = handles.second;
+			} else if (frames.isPresent() && curve.getContactFrames().isPresent()) {
+				BezierContactFrames previous = curve.getContactFrames().get();
+				control1 = previous.transport(0, curve.getControlOne(), curve.getStartPoint(), start, frames.get());
+				control2 = previous.transport(1, curve.getControlTwo(), curve.getEndPoint(), end, frames.get());
 			} else {
-				Vector3d firstShift = start.minus(curve.getStartPoint());
-				Vector3d secondShift = end.minus(curve.getEndPoint());
-				Vector3d control1 = curve.getControlOne().plus(firstShift);
-				Vector3d control2 = curve.getControlTwo().plus(secondShift);
-				curve.setStart(start);
-				curve.setEnd(end);
-				curve.setCP1(control1);
-				curve.setCP2(control2);
+				// Legacy curves bootstrap the current rotation without guessing their historical frame;
+				control1 = curve.getControlOne().plus(start.minus(curve.getStartPoint()));
+				control2 = curve.getControlTwo().plus(end.minus(curve.getEndPoint()));
 			}
+			curve.commitCurve(start, control1, control2, end, frames);
 			try (LoftTiming.Scope phase = LoftTiming.section("editor.await-saves")) {
 				curve.awaitSaves();
 			}

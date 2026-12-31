@@ -18,6 +18,8 @@ import org.eclipse.jgit.api.errors.InvalidRemoteException;
 import org.eclipse.jgit.api.errors.TransportException;
 
 import com.neuronrobotics.bowlerstudio.BowlerKernel;
+import com.neuronrobotics.bowlerstudio.creature.cache.CachedCadGeneration;
+import com.neuronrobotics.bowlerstudio.creature.cache.KinematicsCadCache;
 import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
 import com.neuronrobotics.bowlerstudio.printbed.PrintBedManager;
 import com.neuronrobotics.bowlerstudio.scripting.DownloadManager;
@@ -1361,6 +1363,17 @@ public class MobileBaseCadManager implements Runnable {
 		return result;
 	}
 
+	protected KinematicsCadCache getKinematicsCadCache() {
+		return new KinematicsCadCache(ScriptingEngine.getWorkspace().toPath());
+	}
+
+	private ArrayList<CSG> generateLinkCad(IgenerateCad generator, DHParameterKinematics limb, int linkIndex) {
+		if (isConfigMode() || !(generator instanceof ICachedCadGenerator))
+			return generator.generateCad(limb, linkIndex);
+		return new CachedCadGeneration(getKinematicsCadCache()).generate(generator, getCadScriptFromLimnb(limb), limb,
+				linkIndex, getMobileBase());
+	}
+
 	private ArrayList<CSG> generateLimbCad(CSGDatabaseInstance csgDatabaseInstance, DHParameterKinematics dh) {
 		ArrayList<CSG> previous = DHtoCadMap.get(dh);
 		if (previous != null)
@@ -1386,7 +1399,7 @@ public class MobileBaseCadManager implements Runnable {
 				if (!bail) {
 					ArrayList<CSG> newcad = null;
 					try {
-						newcad = generatorToUse.generateCad(dh, i);
+						newcad = generateLinkCad(generatorToUse, dh, i);
 					} catch (Throwable t) {
 						if (isConfigMode()) {
 							Log.error("Failed on script " + configDisplayData[0] + ":" + configDisplayData[1]);

@@ -198,7 +198,7 @@ public class ModifyLimb extends AbstractAddFrom implements ICadoodleOperationUnd
 		} else {
 			throw new RuntimeException("Failed to find limb: " + limbName + " or builder: " + builderName);
 		}
-		return back;
+		return CalibrationStandRefresh.afterModification(getCaDoodleFile(), this, back);
 	}
 
 	private void resolveTarget(List<CSG> incoming) {

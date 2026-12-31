@@ -5,10 +5,6 @@ import java.util.List;
 
 import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
 import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
-import com.neuronrobotics.sdk.addons.kinematics.DHParameterKinematics;
-import com.neuronrobotics.sdk.addons.kinematics.LinkConfiguration;
-import com.neuronrobotics.sdk.addons.kinematics.VitaminLocation;
-import com.neuronrobotics.sdk.addons.kinematics.VitaminFrame;
 
 import eu.mihosoft.vrl.v3d.CSG;
 import eu.mihosoft.vrl.v3d.Cube;
@@ -21,29 +17,10 @@ final class CalibrationStandGeometry {
 	static final double BASE_SIZE = 20;
 	static final double SUPPORT_SIZE = 16;
 	static final double PAD_THICKNESS = 8;
-	static final double CONE_HEIGHT = 5;
+	static final double CONE_HEIGHT = 8;
 	static final double CONE_DIAMETER = 11;
 
 	private CalibrationStandGeometry() {
-	}
-
-	static TransformNR limbFiducial(DHParameterKinematics limb, CSG centeredPin) {
-		TransformNR tip = limb.getCurrentTaskSpaceTransform();
-		int count = limb.getNumberOfLinks();
-		if (count == 0)
-			return tip;
-		LinkConfiguration last = limb.getLinkConfiguration(count - 1);
-		for (VitaminLocation vitamin : last.getVitamins()) {
-			if (!"linkFiducialPin".equals(vitamin.getName()))
-				continue;
-			if (!"ElecFreakPin".equals(vitamin.getType()) || !"RoundRound".equals(vitamin.getSize())
-					|| vitamin.getFrame() != VitaminFrame.DefaultFrame)
-				throw new IllegalArgumentException(
-						"The limb fiducial must be an ElecFreakPin/RoundRound in its link-tip frame");
-			// The registered vitamin uses its bottom as origin; the support meets the exposed half;
-			return tip.times(vitamin.getLocation()).times(new TransformNR(0, 0, -centeredPin.getMinZ()));
-		}
-		return tip.times(last.getLinkFiducialTransform());
 	}
 
 	static CSG base(List<CSG> worldParts) {
@@ -118,23 +95,42 @@ final class CalibrationStandGeometry {
 		return new Cube(SUPPORT_SIZE, SUPPORT_SIZE, PAD_THICKNESS).toCSG().movex(x).movey(y).movez(PAD_THICKNESS / 2);
 	}
 
-	static CSG cone(CSG centeredPin) {
-		double tipRadius = Math.max(centeredPin.getMaxX() - centeredPin.getMinX(),
-				centeredPin.getMaxY() - centeredPin.getMinY()) / 2;
+	static CSG cone(CSG pin) {
+		double tipRadius = Math.max(pin.getMaxX() - pin.getMinX(), pin.getMaxY() - pin.getMinY()) / 2;
 		double radius = CONE_DIAMETER / 2;
 		if (!(tipRadius > 0 && tipRadius < radius))
 			throw new IllegalArgumentException("The fiducial pin must fit within the 11 mm support");
+		double cutHeight = CONE_HEIGHT * (1 - tipRadius * tipRadius / (radius * radius));
 		List<Vector3d> points = new ArrayList<>();
-		// Sample the quadratic meridian; the hull closes its two planar ends;
-		for (int station = 0; station <= 24; station++) {
+		// Build the grounded, full-height paraboloid before removing its tip;
+		for (int station = 0; station < 24; station++) {
 			double z = CONE_HEIGHT * station / 24.0;
-			double r = Math.sqrt(tipRadius * tipRadius + (radius * radius - tipRadius * tipRadius) * z / CONE_HEIGHT);
-			for (int side = 0; side < 48; side++) {
-				double angle = 2 * Math.PI * side / 48;
-				points.add(new Vector3d(r * Math.cos(angle), r * Math.sin(angle), -z));
-			}
+			double r = radius * Math.sqrt(1 - z / CONE_HEIGHT);
+			addConeRing(points, r, z);
 		}
-		return HullUtil.hull(points);
+		// Keep the cut boundary on an exact ring instead of interpolating between mesh stations;
+		addConeRing(points, tipRadius, cutHeight);
+		points.add(new Vector3d(0, 0, CONE_HEIGHT));
+		CSG original = HullUtil.hull(points).toZMin();
+		double originalHeight = original.getTotalZ();
+		CSG belowCut = new Cube(CONE_DIAMETER, CONE_DIAMETER, cutHeight).toCSG().toZMin();
+		CSG truncated = original.intersect(belowCut);
+		return stretchTruncatedCone(truncated, originalHeight);
+	}
+
+	private static void addConeRing(List<Vector3d> points, double radius, double z) {
+		for (int side = 0; side < 48; side++) {
+			double angle = 2 * Math.PI * side / 48;
+			points.add(new Vector3d(radius * Math.cos(angle), radius * Math.sin(angle), z));
+		}
+	}
+
+	static CSG stretchTruncatedCone(CSG truncated, double originalHeight) {
+		double remainingHeight = truncated.getTotalZ();
+		if (!Double.isFinite(originalHeight) || originalHeight <= 0 || !Double.isFinite(remainingHeight)
+				|| remainingHeight <= 0)
+			throw new IllegalArgumentException("Cone heights must be positive and finite");
+		return truncated.toZMin().scalez(originalHeight / remainingHeight);
 	}
 
 	static TransformNR coneBack(TransformNR fiducial) {

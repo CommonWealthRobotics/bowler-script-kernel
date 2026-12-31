@@ -27,4 +27,9 @@ public interface ICaDoodleStateUpdate {
 	public void onWorkplaneChange(TransformNR newWP);
 
 	public void onTimelineUpdate(int numberOfNew, WritableImage image);
+
+	/** Thumbnail identity survives insertions and delayed rendering. */
+	public default void onTimelineUpdate(int index, WritableImage image, CaDoodleOperation operation, CaDoodleFile file) {
+		onTimelineUpdate(index, image);
+	}
 }

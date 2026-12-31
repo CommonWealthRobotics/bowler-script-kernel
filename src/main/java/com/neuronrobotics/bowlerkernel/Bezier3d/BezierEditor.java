@@ -9,6 +9,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import javafx.event.EventHandler;
 import javafx.scene.input.MouseEvent;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Supplier;
 import java.nio.file.Files;
 import java.nio.charset.StandardCharsets;
 
@@ -53,6 +55,9 @@ public class BezierEditor {
 	CartesianManipulator cp2Manip;
 	private CartesianManipulator start;
 	private BezierPersistence database;
+	private static final String CONTACT_FRAMES = "contact frame rotations";
+	private static final ThreadLocal<Boolean> transientUpdate = ThreadLocal.withInitial(() -> false);
+	private Optional<BezierContactFrames> contactFrames = Optional.empty();
 	boolean updating = false;
 	private String url;
 	private String gitfile;
@@ -98,6 +103,8 @@ public class BezierEditor {
 		cachejson = data;
 		database = new BezierPersistence(data);
 		sectionCount = database.count(numPoints);
+		if (database.has(CONTACT_FRAMES))
+			contactFrames = Optional.of(BezierContactFrames.read(database.read(CONTACT_FRAMES, 18)));
 		loadPoint("end point", end, 100, 100, 100);
 		loadPoint("control one", cp1, 50, -50, 50);
 		loadPoint("control two", cp2, 0, 50, -50);
@@ -489,16 +496,48 @@ public class BezierEditor {
 
 	}
 
+	public synchronized Optional<BezierContactFrames> getContactFrames() {
+		return contactFrames;
+	}
+
+	/** Saves endpoints, controls and their reference rotations as one coherent snapshot. */
+	public synchronized void commitCurve(Vector3d first, Vector3d control1, Vector3d control2, Vector3d last,
+			Optional<BezierContactFrames> frames) {
+		Objects.requireNonNull(frames, "contact frames");
+		validatePoints(first, control1, control2, last);
+		boolean wasUpdating = updating;
+		updating = true;
+		try {
+			start.set(first.x, first.y, first.z);
+			endManip.set(last.x, last.y, last.z);
+			cp1Manip.set(control1.x, control1.y, control1.z);
+			cp2Manip.set(control2.x, control2.y, control2.z);
+			contactFrames = frames;
+		} finally {
+			updating = wasUpdating;
+		}
+		try {
+			if (!wasUpdating)
+				update();
+		} finally {
+			save();
+		}
+	}
+
 	/** Commits both controls as one persistence snapshot; leaves geometry generation to the caller. */
 	public synchronized void commitControlPoints(Vector3d first, Vector3d second) {
-		for (Vector3d point : java.util.Arrays.asList(first, second)) {
-			Objects.requireNonNull(point, "control point");
-			if (!Double.isFinite(point.x) || !Double.isFinite(point.y) || !Double.isFinite(point.z))
-				throw new IllegalArgumentException("Control points must be finite");
-		}
+		validatePoints(first, second);
 		cp1Manip.set(first.x, first.y, first.z);
 		cp2Manip.set(second.x, second.y, second.z);
 		save();
+	}
+
+	private static void validatePoints(Vector3d... points) {
+		for (Vector3d point : points) {
+			Objects.requireNonNull(point, "curve point");
+			if (!Double.isFinite(point.x) || !Double.isFinite(point.y) || !Double.isFinite(point.z))
+				throw new IllegalArgumentException("Curve points must be finite");
+		}
 	}
 
 	public void setCP1(double newX, double newY, double newZ) {
@@ -556,7 +595,27 @@ public class BezierEditor {
 		return getPartsInternal().size();
 	}
 
+	/** History navigation repositions editors without changing their persistent control configuration. */
+	public static <T> T withoutPersistence(Supplier<T> update) {
+		boolean previous = transientUpdate.get();
+		transientUpdate.set(true);
+		try {
+			return update.get();
+		} finally {
+			if (previous)
+				transientUpdate.set(true);
+			else
+				transientUpdate.remove();
+		}
+	}
+
 	public synchronized void save() {
+		if (transientUpdate.get())
+			return;
+		if (contactFrames.isPresent())
+			database.put(CONTACT_FRAMES, contactFrames.get().snapshot());
+		else
+			database.remove(CONTACT_FRAMES);
 		database.put("control one", cp1Manip.getX(), cp1Manip.getY(), cp1Manip.getZ());
 		database.put("control two", cp2Manip.getX(), cp2Manip.getY(), cp2Manip.getZ());
 		database.put("end point", endManip.getX(), endManip.getY(), endManip.getZ());

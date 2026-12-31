@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.locks.ReentrantLock;
@@ -43,6 +44,7 @@ import com.neuronrobotics.bowlerstudio.creature.ThumbnailImage;
 import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
 import com.neuronrobotics.bowlerstudio.scripting.DownloadManager;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.MakeRobot;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.CalibrationStandRefresh;
 import com.neuronrobotics.bowlerstudio.vitamins.VitaminBomManager;
 import com.neuronrobotics.sdk.addons.kinematics.MobileBase;
 import com.neuronrobotics.sdk.addons.kinematics.VitaminLocation;
@@ -70,7 +72,7 @@ public class CaDoodleFile {
 	@Expose(serialize = true, deserialize = true)
 	private ArrayList<CaDoodleOperation> opperations = new ArrayList<CaDoodleOperation>();
 	@Expose(serialize = true, deserialize = true)
-	private int currentIndex = 0;
+	private volatile int currentIndex = 0;
 	@Expose(serialize = true, deserialize = true)
 	private double TextResolutionPoints = 0.5;
 	@Expose(serialize = true, deserialize = true)
@@ -94,16 +96,26 @@ public class CaDoodleFile {
 	private File self;
 	// @Expose (serialize = false, deserialize = false)
 	// private List<CSG> currentState = new ArrayList<CSG>();
-	private double percentInitialized = 0;
+	private volatile double percentInitialized = 0;
 	private final HashMap<CaDoodleOperation, List<CSG>> cache = new HashMap<CaDoodleOperation, List<CSG>>();
+	private Optional<OperationExecution> executingOperation = Optional.empty();
+
+	private static final class OperationExecution {
+		final CaDoodleOperation operation;
+		final int index;
+		OperationExecution(CaDoodleOperation operation, int index) {
+			this.operation = operation;
+			this.index = index;
+		}
+	}
 	private static Type TT_CaDoodleFile = new TypeToken<CaDoodleFile>() {
 	}.getType();
 	private static Gson gson = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting()
 			.excludeFieldsWithoutExposeAnnotation()
 			.registerTypeAdapterFactory(new CaDoodleJsonOperationAdapterFactory()).create();
 	private final CopyOnWriteArrayList<ICaDoodleStateUpdate> listeners = new CopyOnWriteArrayList<ICaDoodleStateUpdate>();
-	private final ArrayList<Thread> operationRunner = new ArrayList<Thread>();
-	private boolean regenerating;
+	private final CopyOnWriteArrayList<Thread> operationRunner = new CopyOnWriteArrayList<>();
+	private volatile boolean regenerating;
 	private final CopyOnWriteArrayList<CaDoodleOperation> toProcess = new CopyOnWriteArrayList<CaDoodleOperation>();
 	private javafx.scene.image.WritableImage img;
 	private volatile boolean initializing;
@@ -134,7 +146,7 @@ public class CaDoodleFile {
 		return projectName;
 	}
 
-	public void deleteTailFromCurrent() {
+	public synchronized void deleteTailFromCurrent() {
 		fireRegenerateStart(getCurrentOperation());
 		IAcceptPruneForward oldAccept = getAccept();
 
@@ -182,6 +194,23 @@ public class CaDoodleFile {
 				return i;
 		}
 		throw new IndexOutOfBoundsException();
+	}
+
+	/** Exact executing occurrence, including histories containing the same operation instance twice. */
+	public OptionalInt getExecutingOperationIndex(CaDoodleOperation operation) {
+		return executingOperation.filter(execution -> execution.operation == operation)
+				.map(execution -> OptionalInt.of(execution.index)).orElseGet(OptionalInt::empty);
+	}
+
+	private List<CSG> executeOperation(CaDoodleOperation operation, List<CSG> incoming, int index) {
+		Optional<OperationExecution> previous = executingOperation;
+		executingOperation = Optional.of(new OperationExecution(operation, index));
+		try {
+			return Objects.requireNonNull(operation.process(incoming),
+					"Operation " + operation.getType() + " returned null state");
+		} finally {
+			executingOperation = previous;
+		}
 	}
 
 	// private boolean inCache(CaDoodleOperation op) {
@@ -384,10 +413,7 @@ public class CaDoodleFile {
 
 	private void placeCSGsInCache(CaDoodleOperation op, List<CSG> cachedCopyIn) {
 		memoryCheck();
-		// clear the stale cache value
-		List<CSG> back = cache.remove(op);
-		if (back != null)
-			back.clear();
+		// Readers may still hold the previous snapshot; publish a replacement list;
 		List<CSG> cachedCopy = new ArrayList<CSG>(cachedCopyIn);
 		try {
 			if (cachedCopy.size() > 0)
@@ -441,7 +467,7 @@ public class CaDoodleFile {
 		Log.error(failure);
 	}
 
-	public void initialize() {
+	public synchronized void initialize() {
 		fireOperationStart(getCurrentOperation());
 		initializing = true;
 		initializationFailure = Optional.empty();
@@ -529,6 +555,7 @@ public class CaDoodleFile {
 		setPercentInitialized(1);
 		try {
 			restoreReplayCursor(indexStarting);
+			refreshCalibrationStandsAtCurrentPose();
 			boundsCache.clear();
 			fireOnUpdate(getCurrentOperation());
 			loadImageFromFile();
@@ -610,16 +637,18 @@ public class CaDoodleFile {
 		throw new FailedToApplyOperation("Failed to apply regenerate, no operations");
 	}
 
-	public Thread regenerateFrom(CaDoodleOperation source) throws FailedToApplyOperation {
+	public synchronized Thread regenerateFrom(CaDoodleOperation source) throws FailedToApplyOperation {
+		Objects.requireNonNull(source, "regeneration source");
 		if (initializing)
 			throw new FailedToApplyOperation("Failed to apply regenerate, it is initializing");
-		while (isRegenerating() || isOperationRunning() || source == null) {
-			com.neuronrobotics.sdk.common.Log.error(new Exception("Operation Running, bailing"));
+		while (isRegenerating() || isOperationRunning()) {
 			try {
-				Thread.sleep(10);
+				wait();
 			} catch (InterruptedException e) {
-				// TODO Auto-generated catch block
-				reportFailure(e);
+				Thread.currentThread().interrupt();
+				FailedToApplyOperation failure = new FailedToApplyOperation("Interrupted while waiting to regenerate");
+				failure.initCause(e);
+				throw failure;
 			}
 		}
 		fireOperationStart(source);
@@ -679,8 +708,7 @@ public class CaDoodleFile {
 
 								List<CSG> process;
 								try {
-									process = Objects.requireNonNull(op.process(previouState),
-											"Operation " + op.getType() + " returned null state");
+									process = executeOperation(op, previouState, currentIndex2);
 								} catch (Throwable failure) {
 									// Preserve the failed timeline step without retaining stale geometry;
 									storeResultInCache(op, previouState);
@@ -696,6 +724,7 @@ public class CaDoodleFile {
 						}
 						if (getCurrentIndex() != endIndex) {
 							restoreReplayCursor(endIndex);
+							refreshCalibrationStandsAtCurrentPose();
 							fireOnUpdate(getCurrentOperation());
 						}
 					} catch (Exception ex) {
@@ -713,7 +742,7 @@ public class CaDoodleFile {
 					fireSaveSuggestion();
 					fireRegenerateDone();
 				} finally {
-					operationRunner.remove(this);
+					operationCompleted(this);
 				}
 			}
 
@@ -741,8 +770,7 @@ public class CaDoodleFile {
 		List<CSG> process = null;
 		Exception ex = null;
 		try {
-			process = Objects.requireNonNull(op.process(getCurrentState()),
-					"Operation " + op.getType() + " returned null state");
+			process = executeOperation(op, getCurrentState(), getCurrentIndex());
 			if (MakeRobot.class.isInstance(op)) {
 				MakeRobot mr = (MakeRobot) op;
 				getRobots().put(mr.getName(), mr.getBuilder());
@@ -766,24 +794,24 @@ public class CaDoodleFile {
 	}
 
 	public boolean isOperationRunning() {
-		for (int i = 0; i < operationRunner.size(); i++) {
-			Thread t = operationRunner.get(i);
-			if (t != null) {
-				if (!t.isAlive()) {
-					operationRunner.remove(t);
-					// new Exception("Thread failed to remove itself
-					// "+t.getName()).printStackTrace();
-					continue;
-				}
-				if (Thread.currentThread().getId() == t.getId())
-					return false;
-				return true;
+		for (Thread t : operationRunner) {
+			if (t.getState() == Thread.State.TERMINATED) {
+				operationRunner.remove(t);
+				continue;
 			}
+			if (Thread.currentThread() == t)
+				return false;
+			return true;
 		}
 		return false;
 	}
 
-	public Thread addOperation(CaDoodleOperation o) throws CadoodleConcurrencyException {
+	private synchronized void operationCompleted(Thread worker) {
+		operationRunner.remove(worker);
+		notifyAll();
+	}
+
+	public synchronized Thread addOperation(CaDoodleOperation o) throws CadoodleConcurrencyException {
 		if (o == null)
 			throw new NullPointerException();
 		fireOperationStart(o);
@@ -864,7 +892,7 @@ public class CaDoodleFile {
 				} catch (Throwable t) {
 					reportFailure(t);
 				} finally {
-					operationRunner.remove(this);
+					operationCompleted(this);
 				}
 
 			}
@@ -874,7 +902,7 @@ public class CaDoodleFile {
 		return t;
 	}
 
-	public Thread deleteOperation(CaDoodleOperation op) throws FailedToApplyOperation {
+	public synchronized Thread deleteOperation(CaDoodleOperation op) throws FailedToApplyOperation {
 		if (op == null)
 			throw new NullPointerException();
 		if (isOperationRunning()) {
@@ -910,7 +938,7 @@ public class CaDoodleFile {
 				} catch (Throwable t) {
 					reportFailure(t);
 				} finally {
-					operationRunner.remove(this);
+					operationCompleted(this);
 				}
 			}
 		};
@@ -1122,44 +1150,50 @@ public class CaDoodleFile {
 		return csg;
 	}
 
-	public void back() {
+	public synchronized void back() {
+		if (!isBackAvailable())
+			return;
+		requireHistoryIdle();
 		CaDoodleOperation op = getCurrentOperation();
 		fireOperationStart(op);
-		if (isBackAvailable())
-			setCurrentIndex(getCurrentIndex() - 1);
+		setCurrentIndex(getCurrentIndex() - 1);
 		Log.debug("Back to index " + getCurrentIndex() + " undoing " + op);
 		if (ICadoodleOperationUndo.class.isInstance(op)) {
 			ICadoodleOperationUndo un = (ICadoodleOperationUndo) op;
 			un.undo();
 		}
+		refreshCalibrationStandsAfter(Collections.singletonList(op));
 		boundsCache.clear();
 		fireOnUpdate(getCurrentOperation());
 		fireSaveSuggestion();
 	}
 
-	public void forward() {
+	public synchronized void forward() {
+		if (!isForwardAvailable())
+			return;
+		requireHistoryIdle();
 		fireOperationStart(getNextOperation().orElse(getCurrentOperation()));
-		if (isForwardAvailable())
-			setCurrentIndex(getCurrentIndex() + 1);
+		setCurrentIndex(getCurrentIndex() + 1);
 		Log.debug("Forward to index " + getCurrentIndex() + " redoing " + getCurrentOperation());
 		CaDoodleOperation op = getCurrentOperation();
 		if (ICadoodleOperationUndo.class.isInstance(op)) {
 			ICadoodleOperationUndo un = (ICadoodleOperationUndo) op;
 			un.redo();
 		}
+		refreshCalibrationStandsAfter(Collections.singletonList(op));
 		boundsCache.clear();
 		fireOnUpdate(getCurrentOperation());
 		fireSaveSuggestion();
 	}
 
-	public void moveToOpIndex(int newIndex) {
-		if (newIndex > getOperations().size())
+	public synchronized void moveToOpIndex(int newIndex) {
+		if (newIndex < 0 || newIndex >= getOperations().size() || newIndex + 1 == getCurrentIndex())
 			return;
-		if (newIndex < 0)
-			return;
+		requireHistoryIdle();
 		fireOperationStart(getCurrentOperation());
 		int ci = getCurrentIndex();
 		int ni = newIndex + 1;
+		List<CaDoodleOperation> crossed = new ArrayList<>();
 		boolean forward = ci < ni;
 		if (forward) {
 			// redo exactly the ops being crossed: forward() enters
@@ -1171,6 +1205,7 @@ public class CaDoodleFile {
 				try {
 					setCurrentIndex(i);
 					CaDoodleOperation op = opperations.get(i - 1);
+					crossed.add(op);
 					if (ICadoodleOperationUndo.class.isInstance(op)) {
 						ICadoodleOperationUndo un = (ICadoodleOperationUndo) op;
 						un.redo();
@@ -1188,6 +1223,7 @@ public class CaDoodleFile {
 			for (int i = ci; i > ni; i--) {
 				setCurrentIndex(i - 1);
 				CaDoodleOperation op = opperations.get(i - 1);
+				crossed.add(op);
 				if (ICadoodleOperationUndo.class.isInstance(op)) {
 					ICadoodleOperationUndo un = (ICadoodleOperationUndo) op;
 					un.undo();
@@ -1196,8 +1232,31 @@ public class CaDoodleFile {
 		}
 		boundsCache.clear();
 		setCurrentIndex(ni);
+		refreshCalibrationStandsAfter(crossed);
 		fireOnUpdate(getCurrentOperation());
 		fireSaveSuggestion();
+	}
+
+	private void requireHistoryIdle() {
+		if (initializing || isRegenerating() || isOperationRunning())
+			throw new IllegalStateException("Cannot navigate history while a modeling operation is running");
+	}
+
+	private void refreshCalibrationStandsAfter(List<CaDoodleOperation> crossed) {
+		List<CSG> current = getCurrentState();
+		cacheRefreshedGeometry(current, CalibrationStandRefresh.afterHistoryChange(this, crossed, current));
+	}
+
+	private void refreshCalibrationStandsAtCurrentPose() {
+		List<CSG> current = getCurrentState();
+		cacheRefreshedGeometry(current, CalibrationStandRefresh.atCurrentPose(this, current));
+	}
+
+	private void cacheRefreshedGeometry(List<CSG> previous, List<CSG> refreshed) {
+		if (refreshed != previous) {
+			storeResultInCache(getCurrentOperation(), refreshed);
+			boundsCache.clear();
+		}
 	}
 
 	public boolean isBackAvailable() {
@@ -1539,16 +1598,16 @@ public class CaDoodleFile {
 					Files.copy(imageCache.toPath(), image.toPath(), StandardCopyOption.REPLACE_EXISTING);
 				}
 				Log.debug("Thumbnail saved successfully to " + imageCache.getAbsolutePath());
-				fireTimelineUpdateListeners(currentIndex2, image2);
+				fireTimelineUpdateListeners(currentIndex2, image2, op);
 			}
 		} catch (Throwable t) {
 			reportFailure(t);
 		}
 	}
 
-	private void fireTimelineUpdateListeners(int number, WritableImage image) {
+	private void fireTimelineUpdateListeners(int number, WritableImage image, CaDoodleOperation operation) {
 		for (ICaDoodleStateUpdate s : listeners) {
-			s.onTimelineUpdate(number, image);
+			s.onTimelineUpdate(number, image, operation, this);
 		}
 	}
 

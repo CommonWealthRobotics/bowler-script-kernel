@@ -5,9 +5,11 @@ import java.nio.file.NoSuchFileException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import com.google.gson.annotations.Expose;
 import com.neuronrobotics.bowlerstudio.creature.MobileBaseBuilder;
@@ -26,12 +28,20 @@ import javafx.scene.paint.Color;
 
 /** Independent supports with a persistent, limb-keyed Bezier source for each connection. */
 public class CalibrationStand extends AbstractAddFrom {
+	static final String GENERATION_OUTPUTS = "calibration-stand-generation-outputs";
 	private enum TargetState {
 		UNCONFIGURED, SELECTED
 	}
 	private enum PinState {
 		UNLOADED, CAPTURED
 	}
+	private enum OutputIdentityState {
+		UNRECORDED, RECORDED
+	}
+	@Expose
+	private OutputIdentityState outputIdentityState = OutputIdentityState.UNRECORDED;
+	@Expose
+	private Set<String> ownedOutputNames = new LinkedHashSet<>();
 	@Expose
 	private TargetState targetState = TargetState.UNCONFIGURED;
 	@Expose
@@ -65,6 +75,21 @@ public class CalibrationStand extends AbstractAddFrom {
 
 	public Map<String, String> getConnectionFailures() {
 		return Collections.unmodifiableMap(new LinkedHashMap<>(connectionFailures));
+	}
+
+	Set<String> getOwnedOutputNames() {
+		Set<String> names = new LinkedHashSet<>(ownedOutputNames);
+		names.addAll(getNamesAddedInThisOperation());
+		if (outputIdentityState == OutputIdentityState.UNRECORDED) {
+			// Older frozen projects retain exact support and single-connection identities;
+			names.add(getName());
+			names.addAll(supportNames.values());
+			for (BezierLoftOperation loft : connections.values()) {
+				names.add(loft.getName());
+				names.addAll(loft.getNamesAddedInThisOperation());
+			}
+		}
+		return names;
 	}
 
 	public CalibrationStand setRobotName(String name) {
@@ -120,6 +145,8 @@ public class CalibrationStand extends AbstractAddFrom {
 		}
 		if (markers.isEmpty())
 			throw new IllegalArgumentException("The selected robot has no fiducial display hole");
+		if (outputIdentityState == OutputIdentityState.UNRECORDED)
+			ownedOutputNames.addAll(getOwnedOutputNames());
 		na.clear();
 		activeConnections.clear();
 		connectionFailures.clear();
@@ -136,13 +163,13 @@ public class CalibrationStand extends AbstractAddFrom {
 				root.times(new TransformNR((localPad.getMinX() + localPad.getMaxX()) / 2,
 						(localPad.getMinY() + localPad.getMaxY()) / 2, CalibrationStandGeometry.PAD_THICKNESS))));
 		for (DHParameterKinematics limb : builder.getMobileBase().getAllDHChains()) {
-			CSG pin = pin();
-			TransformNR pinCenter = CalibrationStandGeometry.limbFiducial(limb, pin);
-			TransformNR tip = pinCenter.times(new TransformNR(0, 0, pin.getMaxZ()));
-			CSG cone = CalibrationStandGeometry.cone(pin).transformed(TransformFactory.nrToCSG(tip));
-			CSG hole = pin.transformed(TransformFactory.nrToCSG(pinCenter));
+			CSG pin = pin().toZMin();
+			CalibrationStandPinPlacement placement = CalibrationStandPinPlacement.forLimb(limb, pin);
+			TransformNR fiducial = placement.getCenterPose();
+			CSG cone = CalibrationStandGeometry.cone(pin).toZMax().transformed(TransformFactory.nrToCSG(fiducial));
+			CSG hole = pin.transformed(TransformFactory.nrToCSG(placement.getRawPinPose()));
 			pending.add(addSupport(result, base, "limb:" + limb.getScriptingName(), cone, hole,
-					CalibrationStandGeometry.coneBack(tip)));
+					CalibrationStandGeometry.coneBack(fiducial)));
 		}
 		for (Connection connection : pending) {
 			try {
@@ -154,7 +181,37 @@ public class CalibrationStand extends AbstractAddFrom {
 				Log.error(failure);
 			}
 		}
+		recordGeneratedOutputs(result);
 		return result;
+	}
+
+	void restoreSnapshot(CalibrationStandSnapshot snapshot) {
+		na.clear();
+		na.addAll(snapshot.outputNames);
+		activeConnections = new ArrayList<>(snapshot.activeConnections);
+		connectionFailures = new LinkedHashMap<>(snapshot.failures);
+		for (String key : activeConnections) {
+			BezierLoftOperation loft = connections.get(key);
+			if (loft == null)
+				throw new IllegalStateException("Cached calibration connection is unavailable: " + key);
+			if (snapshot.poses.containsKey(key))
+				loft.restorePose(snapshot.poses.get(key));
+			else
+				loft.clearPreviewContext();
+		}
+	}
+
+	void recordGeneratedOutputs(List<CSG> result) {
+		List<String> generated = Collections.unmodifiableList(getNamesAddedInThisOperation());
+		CalibrationStandSnapshot snapshot = new CalibrationStandSnapshot(this, activeConnections, connections,
+				connectionFailures);
+		ownedOutputNames.addAll(generated);
+		outputIdentityState = OutputIdentityState.RECORDED;
+		for (CSG shape : result)
+			if (na.contains(shape.getName())) {
+				shape.getStorage().set(GENERATION_OUTPUTS, generated);
+				shape.getStorage().set(CalibrationStandSnapshot.STORAGE_KEY, snapshot);
+			}
 	}
 
 	private CSG world(CSG shape) {
@@ -192,6 +249,7 @@ public class CalibrationStand extends AbstractAddFrom {
 						.setHandleExtensionPolicy(BezierLoftOperation.HandleExtensionPolicy.DISABLED));
 		loft.setCaDoodleFile(getCaDoodleFile());
 		loft.setAssemblyMode(BezierLoftOperation.AssemblyMode.UNION_CONVEX_SECTIONS).setPreserveControlOffsets(true)
+				.setControlFrameMode(BezierLoftOperation.ControlFrameMode.CONTACT_LOCAL)
 				.setHandleExtensionPolicy(BezierLoftOperation.HandleExtensionPolicy.DISABLED);
 		Vector3d target = new Vector3d(back.getX(), back.getY(), back.getZ());
 		loft.setFirst(base.getName(), CalibrationStandGeometry.closestFace(base, target)).setSecond(supportName, back);
