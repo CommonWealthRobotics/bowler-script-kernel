@@ -69,6 +69,8 @@ import static com.neuronrobotics.bowlerstudio.scripting.DownloadManager.*;
 
 public class CaDoodleFile {
 	public static final String NO_NAME = "NoName";
+	// Snapshot-bound thumbnails use an independent cache namespace;
+	private static final String TIMELINE_IMAGE_VERSION = "v2-";
 	@Expose(serialize = true, deserialize = true)
 	private ArrayList<CaDoodleOperation> opperations = new ArrayList<CaDoodleOperation>();
 	@Expose(serialize = true, deserialize = true)
@@ -717,7 +719,7 @@ public class CaDoodleFile {
 								}
 								storeResultInCache(op, process);
 								fireOnUpdate(op);
-								setSaveImage(process, op);
+								setSaveImage(getStateAtOperation(op), op);
 							} catch (Throwable tr) {
 								reportFailure(tr);
 							}
@@ -850,14 +852,7 @@ public class CaDoodleFile {
 								}
 								getOperations().add(op);
 								process(op);
-								new Thread(() -> {
-									try {
-										setSaveImage(getCurrentState(), op);
-									} catch (IOException e) {
-										// TODO Auto-generated catch block
-										reportFailure(e);
-									}
-								}).start();
+								new Thread(thumbnailTask(op), "Timeline thumbnail").start();
 							} catch (Exception ex) {
 								reportFailure(ex);
 							}
@@ -1051,7 +1046,7 @@ public class CaDoodleFile {
 	}
 
 	private File getTimelineImageFile(int i) {
-		File file = new File(getImageCacheDir().getAbsolutePath() + delim() + (i + 1) + ".png");
+		File file = new File(getImageCacheDir(), TIMELINE_IMAGE_VERSION + (i + 1) + ".png");
 		return file;
 	}
 
@@ -1561,12 +1556,32 @@ public class CaDoodleFile {
 		return string;
 	}
 
+	Runnable thumbnailTask(CaDoodleOperation operation) {
+		List<CSG> snapshot = getStateAtOperation(operation);
+		int index = opperations.indexOf(operation);
+		return () -> {
+			try {
+				setSaveImage(snapshot, operation, index);
+			} catch (IOException failure) {
+				reportFailure(failure);
+			}
+		};
+	}
+
+	private boolean isThumbnailCurrent(int index, CaDoodleOperation operation, List<CSG> snapshot) {
+		return index >= 0 && index < opperations.size() && opperations.get(index) == operation
+				&& cache.get(operation) == snapshot;
+	}
+
 	private void setSaveImage(List<CSG> currentState, CaDoodleOperation op) throws IOException {
+		setSaveImage(currentState, op, opperations.indexOf(op));
+	}
+
+	private void setSaveImage(List<CSG> currentState, CaDoodleOperation op, int currentIndex2) throws IOException {
 		if (getSelf() == null)
 			return;
-		int currentIndex2 = opToIndex(op);
-		// if(currentIndex2==0)
-		// return;
+		if (!isThumbnailCurrent(currentIndex2, op, currentState))
+			return;
 		File parent = getSelf().getAbsoluteFile().getParentFile();
 
 		File imageCache = getTimelineImageFile(op);
@@ -1576,7 +1591,7 @@ public class CaDoodleFile {
 			return;
 		try {
 			WritableImage image2 = loadingImageFromUIThread(currentState, imageCache);
-			if (image2 != null) {
+			if (image2 != null && isThumbnailCurrent(currentIndex2, op, currentState)) {
 				BufferedImage bufferedImage = SwingFXUtils.fromFXImage(image2, null);
 				try {
 					ImageIO.write(bufferedImage, "png", imageCache);

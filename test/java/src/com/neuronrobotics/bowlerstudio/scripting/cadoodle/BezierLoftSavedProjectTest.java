@@ -10,8 +10,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.lang.reflect.Field;
 
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -19,9 +17,11 @@ import org.junit.Test;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.neuronrobotics.bowlerkernel.Bezier3d.BezierEditor;
+import com.neuronrobotics.bowlerstudio.physics.TransformFactory;
 
 import eu.mihosoft.vrl.v3d.CSG;
 import eu.mihosoft.vrl.v3d.Polygon;
+import eu.mihosoft.vrl.v3d.Transform;
 import eu.mihosoft.vrl.v3d.Vector3d;
 import eu.mihosoft.vrl.v3d.loft.BezierLoft;
 
@@ -89,12 +89,8 @@ public class BezierLoftSavedProjectTest {
 		List<CSG> starResult = starOperation.process(starIncoming);
 		starOperation.getBezierEditor().get().awaitSaves();
 		CSG.toThreeMF(starResult.subList(4, starResult.size()), false, starDirectory.resolve("generated-lofts.3mf"));
-		Field preview = BezierLoftOperation.class.getDeclaredField("preparedPreview");
-		preview.setAccessible(true);
-		BezierLoftCollection.Result prepared = (BezierLoftCollection.Result) ((Optional<?>) preview.get(starOperation))
-				.get();
-		assertEquals(12, prepared.indices.size());
-		BezierLoft outer = prepared.prepared.get(0);
+		assertEquals(12, starOperation.getRetainedSectionIndices().get().size());
+		BezierLoft outer = expectedOuterLoft(starOperation, starIncoming);
 		List<Polygon> local = outer.getLocalSections();
 		List<Vector3d> firstRing = local.get(0).getPoints();
 		List<Vector3d> lastRing = local.get(local.size() - 1).getPoints();
@@ -142,6 +138,35 @@ public class BezierLoftSavedProjectTest {
 						edges.contains((Math.min(startIndex, endIndex) << 32) | Math.max(startIndex, endIndex)));
 			}
 		}
+	}
+
+	private static BezierLoft expectedOuterLoft(BezierLoftOperation operation, List<CSG> incoming) throws Throwable {
+		CSG first = incoming.stream().filter(shape -> operation.getObject1().equals(shape.getName())).findFirst().get();
+		CSG second = incoming.stream().filter(shape -> operation.getObject2().equals(shape.getName())).findFirst()
+				.get();
+		Transform firstPlane = TransformFactory.nrToCSG(operation.getContact1());
+		Transform secondPlane = TransformFactory.nrToCSG(operation.getContact2());
+		List<Polygon> firstSlice = BezierLoftContactProfiles.extract(first, firstPlane);
+		List<Polygon> secondSlice = BezierLoftContactProfiles.extract(second, secondPlane);
+		Vector3d firstCenter = Sweep.getBounds(firstSlice).getCenter();
+		Vector3d secondCenter = Sweep.getBounds(secondSlice).getCenter();
+		BezierLoftContours.Pair outer = BezierLoftContours
+				.pair(centered(firstSlice, firstCenter), centered(secondSlice, secondCenter),
+						firstPlane.copy().translate(firstCenter.x, firstCenter.y, firstCenter.z),
+						secondPlane.copy().translate(secondCenter.x, secondCenter.y, secondCenter.z))
+				.get(0);
+		BezierEditor editor = operation.getEditor().get();
+		return BezierLoft.prepare(outer.first, outer.second, editor.getStartPoint(), editor.getControlOne(),
+				editor.getControlTwo(), editor.getEndPoint(), editor.getSectionCount(), editor.getDisplayThickness(),
+				firstPlane, secondPlane);
+	}
+
+	private static List<Polygon> centered(List<Polygon> profiles, Vector3d center) throws Exception {
+		List<Polygon> result = new ArrayList<>();
+		Transform shift = new Transform().translate(-center.x, -center.y, -center.z);
+		for (Polygon profile : profiles)
+			result.add(profile.transformed(shift));
+		return result;
 	}
 
 	private static InputStream resource(String name) {
