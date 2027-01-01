@@ -71,7 +71,7 @@ public final class FirmwareExporter {
 		if (!Files.isDirectory(parent) || project.getSelf().isDirectory())
 			throw new IOException("Project parent directory does not exist");
 		Map<String, Object> config = configuration(builder, selected, names.indexOf(selected));
-		Path destination = parent.resolve(selected + "-firmware");
+		Path destination = parent.resolve("Firmware").resolve(selected + "-firmware");
 		directory(destination);
 		for (AddRobotController controller : builder.getControllers()) {
 			ControllerOption option = controller.getController();
@@ -108,7 +108,7 @@ public final class FirmwareExporter {
 					boardLinks.add(link);
 			}
 			writeJson(board.resolve("receiver_config.json"),
-					object("schema_version", 1, "board", controller.getName(), "radio", radio(names.indexOf(selected)),
+					object("schema_version", 1, "robot", selected, "board", controller.getName(), "radio", radio(names.indexOf(selected)),
 							"servo_count", servoCount(controller.getController()), "links", boardLinks));
 		}
 		return destination.toFile();
@@ -118,6 +118,9 @@ public final class FirmwareExporter {
 	public Map<String, Object> configuration(MobileBaseBuilder builder, String id, int channel) {
 		if (channel < 0 || channel > 83)
 			throw new IllegalArgumentException("Radio channel must be 0..83");
+		component(id);
+		if (id.getBytes(StandardCharsets.UTF_8).length > 32)
+			throw new IllegalArgumentException("Radio robot id exceeds 32 UTF-8 bytes: " + id);
 		MobileBase base = builder.getMobileBase();
 		List<Map<String, Object>> boards = new ArrayList<>();
 		Map<String, Integer> capacities = new LinkedHashMap<>();
@@ -153,18 +156,16 @@ public final class FirmwareExporter {
 							"Board-local channel out of range: " + board + "/" + c.getHardwareIndex());
 				if (!used.add(board + "/" + c.getHardwareIndex()))
 					throw new IllegalArgumentException("Duplicate board channel");
-				if (!Double.isFinite(c.getScale()) || c.getScale() == 0 || c.getLowerLimit() > c.getUpperLimit())
+				if (!Double.isFinite(c.getScale()) || c.getScale() == 0 || !Double.isFinite(c.getStaticOffset())
+						|| !Double.isFinite(c.getLowerLimit()) || !Double.isFinite(c.getUpperLimit())
+						|| c.getLowerLimit() > c.getUpperLimit())
 					throw new IllegalArgumentException("Invalid calibration for " + c.getName());
 				String linkName = name + "/" + i;
 				linkNames.add(linkName);
 				links.add(object("name", linkName, "source_name", c.getName(), "board", board, "channel",
 						c.getHardwareIndex(), "kind", c.isPrismatic() ? "prismatic" : c.isTool() ? "motor" : "revolute",
 						"scale", c.getScale(), "offset", c.getStaticOffset(), "lower", c.getLowerLimit(), "upper",
-						c.getUpperLimit(), "lower_velocity", c.getLowerVelocity(), "upper_velocity",
-						c.getUpperVelocity(), "device_min", c.getDeviceTheoreticalMin(), "device_max",
-						c.getDeviceTheoreticalMax(), "type", c.getTypeString(), "passive", c.isPassive(), "mass_kg",
-						c.getMassKg(), "center_of_mass", matrix(c.getCenterOfMassFromCentroid()), "imu_from_centroid",
-						matrix(c.getimuFromCentroid()), "fiducial_transform", matrix(c.getLinkFiducialTransform())));
+						c.getUpperLimit()));
 				DHLink step = limb.getChain().getLinks().get(i);
 				dh.add(object("theta", Math.toDegrees(step.getTheta()), "d", step.getD(), "r", step.getR(), "alpha",
 						Math.toDegrees(step.getAlpha())));
@@ -272,7 +273,7 @@ public final class FirmwareExporter {
 		Files.walkFileTree(source, new SimpleFileVisitor<Path>() {
 			@Override
 			public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
-				if (dir.getFileName().toString().equals(".git"))
+				if (dir.getFileName().toString().equals(".git") || dir.getFileName().toString().equals("__pycache__"))
 					return FileVisitResult.SKIP_SUBTREE;
 				directory(destination.resolve(source.relativize(dir)));
 				return FileVisitResult.CONTINUE;
