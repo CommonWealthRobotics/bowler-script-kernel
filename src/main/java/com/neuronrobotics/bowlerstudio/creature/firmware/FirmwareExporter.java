@@ -10,12 +10,12 @@ import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import com.google.gson.GsonBuilder;
@@ -52,69 +52,98 @@ public final class FirmwareExporter {
 	public synchronized File export(CaDoodleFile project, MobileBaseBuilder builder) throws Exception {
 		if (project == null || builder == null || project.getSelf() == null)
 			throw new IllegalArgumentException("A saved project and registered builder are required");
-		List<String> names = new ArrayList<>(project.getRobots().keySet());
+		Map<String, MobileBaseBuilder> registered = new LinkedHashMap<>(project.getRobots());
+		List<String> names = new ArrayList<>(registered.keySet());
 		Collections.sort(names);
 		if (names.size() > 84)
 			throw new IllegalArgumentException("Micro:bit radio supports only 84 distinct channels");
-		String selected = null;
+		int registrations = 0;
 		List<Map<String, Object>> robots = new ArrayList<>();
 		for (int i = 0; i < names.size(); i++) {
 			String name = component(names.get(i));
-			if (project.getRobots().get(name) == builder) {
-				if (selected != null)
-					throw new IllegalArgumentException("Builder registered more than once");
-				selected = name;
-			}
-			robots.add(configuration(project.getRobots().get(name), name, i));
+			if (registered.get(name) == builder)
+				registrations++;
+			robots.add(configuration(registered.get(name), name, i));
 		}
-		if (selected == null)
-			throw new IllegalArgumentException("Builder is not registered in this project");
+		if (registrations != 1)
+			throw new IllegalArgumentException("Builder must be registered exactly once in this project");
 		Path parent = project.getSelf().toPath().toAbsolutePath().getParent();
 		if (!Files.isDirectory(parent) || project.getSelf().isDirectory())
 			throw new IOException("Project parent directory does not exist");
-		Map<String, Object> config = configuration(builder, selected, names.indexOf(selected));
-		Path destination = parent.resolve("Firmware").resolve(selected + "-firmware");
-		directory(destination);
-		for (AddRobotController controller : builder.getControllers()) {
-			ControllerOption option = controller.getController();
-			String git = option.getFirmwareGit();
-			String source = option.getFirmwareFile();
-			if (present(git) != present(source))
-				throw new IOException("Incomplete firmware metadata for " + option.getType());
-			if (!present(git)) {
+		Path destination = parent.resolve("Firmware");
+		List<DeviceProject> receivers = new ArrayList<>();
+		Map<String, Path> templates = new LinkedHashMap<>();
+		Set<String> deviceNames = new HashSet<>();
+		Optional<Path> transmitterTemplate = Optional.empty();
+		for (int i = 0; i < names.size(); i++) {
+			String robotName = names.get(i);
+			Map<String, Object> config = robots.get(i);
+			for (AddRobotController controller : registered.get(robotName).getControllers()) {
+				ControllerOption option = controller.getController();
 				if (!supported(option))
-					throw new IOException("No firmware metadata for controller " + option.getType());
-				git = CARL_GIT;
-				source = "Firmware";
+					throw new IOException("Unsupported micro:bit controller: " + option.getType());
+				String git = option.getFirmwareGit();
+				String source = option.getFirmwareFile();
+				if (present(git) != present(source))
+					throw new IOException("Incomplete firmware metadata for " + option.getType());
+				if (!present(git)) {
+					git = CARL_GIT;
+					source = "Firmware";
+				}
+				String sourceKey = git + "\0" + source;
+				Path template = templates.get(sourceKey);
+				if (template == null) {
+					File resolved = resolver.resolve(git, source);
+					if (resolved == null)
+						throw new IOException("Firmware template not found: " + git + "/" + source);
+					template = resolved.toPath();
+					requireProject(template.resolve("Controller"));
+					requireProject(template.resolve("Robot"));
+					templates.put(sourceKey, template);
+				}
+				if (!transmitterTemplate.isPresent())
+					transmitterTemplate = Optional.of(template.resolve("Controller"));
+				String deviceName = robotName + "-" + component(controller.getName()) + "-Robot";
+				if (!deviceNames.add(deviceName))
+					throw new IllegalArgumentException("Duplicate firmware device directory: " + deviceName);
+				List<Map<String, Object>> boardLinks = new ArrayList<>();
+				for (Map<String, Object> link : linkConfigurations(config))
+					if (controller.getName().equals(link.get("board")))
+						boardLinks.add(link);
+				receivers.add(new DeviceProject(template.resolve("Robot"), destination.resolve(deviceName),
+						object("schema_version", 1, "robot", robotName, "board", controller.getName(), "radio",
+								radio(i), "servo_count", 8, "links", boardLinks)));
 			}
-			File template = resolver.resolve(git, source);
-			if (template == null || !template.exists())
-				throw new IOException("Firmware template not found: " + git + "/" + source);
-			Path target = supported(option)
-					? destination
-					: destination.resolve("boards").resolve(component(controller.getName()));
-			copyMissing(template.toPath(), target);
 		}
-		writeJson(destination.resolve("robot_config.json"), config);
-		Path transmitter = destination.resolve("controller");
-		directory(transmitter);
-		copyRuntime(destination, transmitter, "controller_main.py");
-		writeJson(transmitter.resolve("controller_config.json"), object("schema_version", 1, "robots", robots));
-		for (AddRobotController controller : builder.getControllers()) {
-			Path board = destination.resolve("boards").resolve(component(controller.getName()));
-			directory(board);
-			copyRuntime(destination, board, "receiver_main.py");
-			List<Map<String, Object>> boardLinks = new ArrayList<>();
-			for (Map<String, Object> link : linkConfigurations(config)) {
-				if (controller.getName().equals(link.get("board")))
-					boardLinks.add(link);
-			}
-			writeJson(board.resolve("receiver_config.json"),
-					object("schema_version", 1, "robot", selected, "board", controller.getName(), "radio",
-							radio(names.indexOf(selected)), "servo_count", servoCount(controller.getController()),
-							"links", boardLinks));
+		directory(destination);
+		if (transmitterTemplate.isPresent()) {
+			Path transmitter = destination.resolve("Controller");
+			copyMissing(transmitterTemplate.get(), transmitter);
+			writeJson(transmitter.resolve("controller_config.json"), object("schema_version", 1, "robots", robots));
+		}
+		for (DeviceProject receiver : receivers) {
+			copyMissing(receiver.template, receiver.destination);
+			writeJson(receiver.destination.resolve("receiver_config.json"), receiver.configuration);
 		}
 		return destination.toFile();
+	}
+
+	private static void requireProject(Path directory) throws IOException {
+		if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)
+				|| !Files.isRegularFile(directory.resolve("main.py"), LinkOption.NOFOLLOW_LINKS))
+			throw new IOException("Firmware template must be a self-contained directory with main.py: " + directory);
+	}
+
+	private static final class DeviceProject {
+		final Path template;
+		final Path destination;
+		final Map<String, Object> configuration;
+
+		DeviceProject(Path template, Path destination, Map<String, Object> configuration) {
+			this.template = template;
+			this.destination = destination;
+			this.configuration = configuration;
+		}
 	}
 
 	/** Builds configuration without loading firmware or connecting hardware. */
@@ -129,6 +158,7 @@ public final class FirmwareExporter {
 			throw new IllegalArgumentException("Parallel mechanisms require a firmware solver implementation");
 		List<Map<String, Object>> boards = new ArrayList<>();
 		Map<String, Integer> capacities = new LinkedHashMap<>();
+		Set<String> wukongBoards = new HashSet<>();
 		for (AddRobotController controller : builder.getControllers()) {
 			String board = component(controller.getName());
 			if (board.getBytes(StandardCharsets.UTF_8).length > MAX_RADIO_ID_BYTES)
@@ -136,6 +166,8 @@ public final class FirmwareExporter {
 						"Radio board id exceeds " + MAX_RADIO_ID_BYTES + " UTF-8 bytes: " + board);
 			ControllerOption option = controller.getController();
 			int count = servoCount(option);
+			if (supported(option))
+				wukongBoards.add(board);
 			if (capacities.put(board, count) != null)
 				throw new IllegalArgumentException("Duplicate board " + board);
 			boards.add(
@@ -169,6 +201,9 @@ public final class FirmwareExporter {
 						|| !Double.isFinite(c.getLowerLimit()) || !Double.isFinite(c.getUpperLimit())
 						|| c.getLowerLimit() > c.getUpperLimit())
 					throw new IllegalArgumentException("Invalid calibration for " + c.getName());
+				if (wukongBoards.contains(board) && (c.getLowerLimit() < (c.isTool() ? -100 : 0)
+						|| c.getUpperLimit() > (c.isTool() ? 100 : 180)))
+					throw new IllegalArgumentException("Calibration exceeds WuKong hardware range for " + c.getName());
 				String linkName = name + "/" + i;
 				linkNames.add(linkName);
 				links.add(object("name", linkName, "source_name", c.getName(), "board", board, "channel",
@@ -242,25 +277,6 @@ public final class FirmwareExporter {
 		return (List<Map<String, Object>>) config.get("links");
 	}
 
-	private static void copyRuntime(Path source, Path target, String entryPoint) throws IOException {
-		try (java.nio.file.DirectoryStream<Path> files = Files.newDirectoryStream(source, "*.py")) {
-			for (Path file : files) {
-				String name = file.getFileName().toString();
-				boolean receiver = "receiver_main.py".equals(entryPoint);
-				boolean required = receiver
-						? Arrays.asList("receiver.py", "protocol.py", "config.py", "AbstractLink.py", "wukong.py")
-								.contains(name)
-						: !Arrays.asList("receiver.py", "wukong.py", "controller_main.py", "receiver_main.py")
-								.contains(name);
-				if (required && !name.startsWith("test_"))
-					copyFile(file, target.resolve(name));
-			}
-		}
-		Path main = source.resolve(entryPoint);
-		if (Files.isRegularFile(main, LinkOption.NOFOLLOW_LINKS))
-			copyFile(main, target.resolve("main.py"));
-	}
-
 	private static Map<String, Object> engine(String[] source) {
 		return source != null && source.length >= 2
 				? object("git", source[0], "file", source[1])
@@ -332,7 +348,8 @@ public final class FirmwareExporter {
 		Files.walkFileTree(source, new SimpleFileVisitor<Path>() {
 			@Override
 			public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
-				if (dir.getFileName().toString().equals(".git") || dir.getFileName().toString().equals("__pycache__"))
+				if (dir.getFileName().toString().equals(".git") || dir.getFileName().toString().equals("__pycache__")
+						|| dir.getFileName().toString().equals("tests"))
 					return FileVisitResult.SKIP_SUBTREE;
 				directory(destination.resolve(source.relativize(dir)));
 				return FileVisitResult.CONTINUE;
@@ -340,7 +357,9 @@ public final class FirmwareExporter {
 
 			@Override
 			public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-				copyFile(file, destination.resolve(source.relativize(file)));
+				if (!file.getFileName().toString().startsWith("test_")
+						&& !file.getFileName().toString().endsWith(".pyc"))
+					copyFile(file, destination.resolve(source.relativize(file)));
 				return FileVisitResult.CONTINUE;
 			}
 		});
