@@ -31,206 +31,267 @@ import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
 
 /** Project-local firmware collection; scripts are user-owned, JSON is generated. */
 public final class FirmwareExporter {
-    public static final String CARL_GIT = "https://github.com/madhephaestus/carl-the-hexapod.git";
-    public interface TemplateResolver {
-        File resolve(String git, String path) throws Exception;
-    }
-    private final TemplateResolver resolver;
+	public static final String CARL_GIT = "https://github.com/madhephaestus/carl-the-hexapod.git";
+	public interface TemplateResolver {
+		File resolve(String git, String path) throws Exception;
+	}
+	private final TemplateResolver resolver;
 
-    public FirmwareExporter() {
-        this((git, path) -> ScriptingEngine.fileFromGit(git, path));
-    }
+	public FirmwareExporter() {
+		this((git, path) -> ScriptingEngine.fileFromGit(git, path));
+	}
 
-    public FirmwareExporter(TemplateResolver resolver) {
-        if (resolver == null) throw new IllegalArgumentException("A template resolver is required");
-        this.resolver = resolver;
-    }
+	public FirmwareExporter(TemplateResolver resolver) {
+		if (resolver == null)
+			throw new IllegalArgumentException("A template resolver is required");
+		this.resolver = resolver;
+	}
 
-    public synchronized File export(CaDoodleFile project, MobileBaseBuilder builder) throws Exception {
-        if (project == null || builder == null || project.getSelf() == null)
-            throw new IllegalArgumentException("A saved project and registered builder are required");
-        List<String> names = new ArrayList<>(project.getRobots().keySet());
-        Collections.sort(names);
-        if (names.size() > 84) throw new IllegalArgumentException("Micro:bit radio supports only 84 distinct channels");
-        String selected = null;
-        List<Map<String, Object>> robots = new ArrayList<>();
-        for (int i = 0; i < names.size(); i++) {
-            String name = component(names.get(i));
-            if (project.getRobots().get(name) == builder) {
-                if (selected != null) throw new IllegalArgumentException("Builder registered more than once");
-                selected = name;
-            }
-            robots.add(configuration(project.getRobots().get(name), name, i));
-        }
-        if (selected == null) throw new IllegalArgumentException("Builder is not registered in this project");
-        Path parent = project.getSelf().toPath().toAbsolutePath().getParent();
-        if (!Files.isDirectory(parent) || project.getSelf().isDirectory())
-            throw new IOException("Project parent directory does not exist");
-        Map<String, Object> config = configuration(builder, selected, names.indexOf(selected));
-        Path destination = parent.resolve(selected + "-firmware");
-        directory(destination);
-        for (AddRobotController controller : builder.getControllers()) {
-            ControllerOption option = controller.getController();
-            String git = option.getFirmwareGit();
-            String source = option.getFirmwareFile();
-            if (present(git) != present(source)) throw new IOException("Incomplete firmware metadata for " + option.getType());
-            if (!present(git)) {
-                if (!supported(option)) throw new IOException("No firmware metadata for controller " + option.getType());
-                git = CARL_GIT;
-                source = "Firmware";
-            }
-            File template = resolver.resolve(git, source);
-            if (template == null || !template.exists()) throw new IOException("Firmware template not found: " + git + "/" + source);
-            Path target = supported(option) ? destination : destination.resolve("boards").resolve(component(controller.getName()));
-            copyMissing(template.toPath(), target);
-        }
-        writeJson(destination.resolve("robot_config.json"), config);
-        Path transmitter = destination.resolve("controller");
-        directory(transmitter);
-        copyRuntime(destination, transmitter, "controller_main.py");
-        writeJson(transmitter.resolve("controller_config.json"), object("schema_version", 1, "robots", robots));
-        for (AddRobotController controller : builder.getControllers()) {
-            Path board = destination.resolve("boards").resolve(component(controller.getName()));
-            directory(board);
-            copyRuntime(destination, board, "receiver_main.py");
-            List<Map<String, Object>> boardLinks = new ArrayList<>();
-            for (Map<String, Object> link : linkConfigurations(config)) {
-                if (controller.getName().equals(link.get("board"))) boardLinks.add(link);
-            }
-            writeJson(board.resolve("receiver_config.json"), object("schema_version", 1, "board", controller.getName(),
-                "radio", radio(names.indexOf(selected)), "servo_count", servoCount(controller.getController()), "links", boardLinks));
-        }
-        return destination.toFile();
-    }
+	public synchronized File export(CaDoodleFile project, MobileBaseBuilder builder) throws Exception {
+		if (project == null || builder == null || project.getSelf() == null)
+			throw new IllegalArgumentException("A saved project and registered builder are required");
+		List<String> names = new ArrayList<>(project.getRobots().keySet());
+		Collections.sort(names);
+		if (names.size() > 84)
+			throw new IllegalArgumentException("Micro:bit radio supports only 84 distinct channels");
+		String selected = null;
+		List<Map<String, Object>> robots = new ArrayList<>();
+		for (int i = 0; i < names.size(); i++) {
+			String name = component(names.get(i));
+			if (project.getRobots().get(name) == builder) {
+				if (selected != null)
+					throw new IllegalArgumentException("Builder registered more than once");
+				selected = name;
+			}
+			robots.add(configuration(project.getRobots().get(name), name, i));
+		}
+		if (selected == null)
+			throw new IllegalArgumentException("Builder is not registered in this project");
+		Path parent = project.getSelf().toPath().toAbsolutePath().getParent();
+		if (!Files.isDirectory(parent) || project.getSelf().isDirectory())
+			throw new IOException("Project parent directory does not exist");
+		Map<String, Object> config = configuration(builder, selected, names.indexOf(selected));
+		Path destination = parent.resolve(selected + "-firmware");
+		directory(destination);
+		for (AddRobotController controller : builder.getControllers()) {
+			ControllerOption option = controller.getController();
+			String git = option.getFirmwareGit();
+			String source = option.getFirmwareFile();
+			if (present(git) != present(source))
+				throw new IOException("Incomplete firmware metadata for " + option.getType());
+			if (!present(git)) {
+				if (!supported(option))
+					throw new IOException("No firmware metadata for controller " + option.getType());
+				git = CARL_GIT;
+				source = "Firmware";
+			}
+			File template = resolver.resolve(git, source);
+			if (template == null || !template.exists())
+				throw new IOException("Firmware template not found: " + git + "/" + source);
+			Path target = supported(option)
+					? destination
+					: destination.resolve("boards").resolve(component(controller.getName()));
+			copyMissing(template.toPath(), target);
+		}
+		writeJson(destination.resolve("robot_config.json"), config);
+		Path transmitter = destination.resolve("controller");
+		directory(transmitter);
+		copyRuntime(destination, transmitter, "controller_main.py");
+		writeJson(transmitter.resolve("controller_config.json"), object("schema_version", 1, "robots", robots));
+		for (AddRobotController controller : builder.getControllers()) {
+			Path board = destination.resolve("boards").resolve(component(controller.getName()));
+			directory(board);
+			copyRuntime(destination, board, "receiver_main.py");
+			List<Map<String, Object>> boardLinks = new ArrayList<>();
+			for (Map<String, Object> link : linkConfigurations(config)) {
+				if (controller.getName().equals(link.get("board")))
+					boardLinks.add(link);
+			}
+			writeJson(board.resolve("receiver_config.json"),
+					object("schema_version", 1, "board", controller.getName(), "radio", radio(names.indexOf(selected)),
+							"servo_count", servoCount(controller.getController()), "links", boardLinks));
+		}
+		return destination.toFile();
+	}
 
-    /** Builds configuration without loading firmware or connecting hardware. */
-    public Map<String, Object> configuration(MobileBaseBuilder builder, String id, int channel) {
-        if (channel < 0 || channel > 83) throw new IllegalArgumentException("Radio channel must be 0..83");
-        MobileBase base = builder.getMobileBase();
-        List<Map<String, Object>> boards = new ArrayList<>();
-        Map<String, Integer> capacities = new LinkedHashMap<>();
-        for (AddRobotController controller : builder.getControllers()) {
-            String board = component(controller.getName());
-            if (board.getBytes(StandardCharsets.UTF_8).length > 32) throw new IllegalArgumentException("Radio board id exceeds 32 UTF-8 bytes: " + board);
-            ControllerOption option = controller.getController();
-            int count = servoCount(option);
-            if (capacities.put(board, count) != null) throw new IllegalArgumentException("Duplicate board " + board);
-            boards.add(object("id", board, "type", supported(option) ? "wukong" : option.getType(), "servo_count", count));
-        }
-        List<Map<String, Object>> links = new ArrayList<>();
-        List<Map<String, Object>> limbs = new ArrayList<>();
-        Set<String> used = new HashSet<>();
-        Set<String> limbNames = new HashSet<>();
-        for (DHParameterKinematics limb : base.getAllDHChains()) {
-            String name = limb.getScriptingName();
-            if (!limbNames.add(name)) throw new IllegalArgumentException("Duplicate limb " + name);
-            List<String> linkNames = new ArrayList<>();
-            List<Map<String, Object>> dh = new ArrayList<>();
-            for (int i = 0; i < limb.getNumberOfLinks(); i++) {
-                LinkConfiguration c = limb.getLinkConfiguration(i);
-                String board = c.getDeviceScriptingName();
-                Integer capacity = capacities.get(board);
-                if (capacity == null) throw new IllegalArgumentException("Unknown controller board " + board);
-                if (c.getHardwareIndex() < 0 || c.getHardwareIndex() >= capacity)
-                    throw new IllegalArgumentException("Board-local channel out of range: " + board + "/" + c.getHardwareIndex());
-                if (!used.add(board + "/" + c.getHardwareIndex())) throw new IllegalArgumentException("Duplicate board channel");
-                if (!Double.isFinite(c.getScale()) || c.getScale() == 0 || c.getLowerLimit() > c.getUpperLimit())
-                    throw new IllegalArgumentException("Invalid calibration for " + c.getName());
-                String linkName = name + "/" + i;
-                linkNames.add(linkName);
-                links.add(object("name", linkName, "source_name", c.getName(), "board", board, "channel", c.getHardwareIndex(),
-                    "kind", c.isPrismatic() ? "prismatic" : c.isTool() ? "motor" : "revolute", "scale", c.getScale(),
-                    "offset", c.getStaticOffset(), "lower", c.getLowerLimit(), "upper", c.getUpperLimit(),
-                    "lower_velocity", c.getLowerVelocity(), "upper_velocity", c.getUpperVelocity(),
-                    "device_min", c.getDeviceTheoreticalMin(), "device_max", c.getDeviceTheoreticalMax(),
-                    "type", c.getTypeString(), "passive", c.isPassive(), "mass_kg", c.getMassKg(),
-                    "center_of_mass", matrix(c.getCenterOfMassFromCentroid()), "imu_from_centroid", matrix(c.getimuFromCentroid()),
-                    "fiducial_transform", matrix(c.getLinkFiducialTransform())));
-                DHLink step = limb.getChain().getLinks().get(i);
-                dh.add(object("theta", Math.toDegrees(step.getTheta()), "d", step.getD(), "r", step.getR(), "alpha", Math.toDegrees(step.getAlpha())));
-            }
-            String[] engine = limb.getGitDhEngine();
-            boolean defaultDh = engine != null && engine.length >= 2 && CARL_GIT.equals(engine[0]) && "DefaultDhSolver.groovy".equals(engine[1]);
-            limbs.add(object("name", name, "solver", defaultDh ? "default_dh" : "unsupported", "engine", engine(engine),
-                "role", base.getLegs().contains(limb) ? "leg" : base.getSteerable().contains(limb) ? "steerable" : base.getDrivable().contains(limb) ? "fixed" : "appendage",
-                "links", linkNames, "dh", dh, "base_transform", matrix(limb.getRobotToFiducialTransform()),
-                "fiducial_to_global", matrix(limb.getFiducialToGlobalTransform())));
-        }
-        return object("schema_version", 1, "id", id, "radio", radio(channel), "boards", boards, "links", links, "limbs", limbs,
-            "robot_to_fiducial", matrix(base.getRobotToFiducialTransform()), "fiducial_to_global", matrix(base.getFiducialToGlobalTransform()),
-            "imu_from_centroid", matrix(base.getIMUFromCentroid()), "drive", object("type", "unsupported", "reason", "Walking engine has not been verified for firmware"), "walking", object("supported", false, "engine", engine(base.getGitWalkingEngine()),
-            "reason", "Walking engine requires an explicitly supported firmware implementation"));
-    }
+	/** Builds configuration without loading firmware or connecting hardware. */
+	public Map<String, Object> configuration(MobileBaseBuilder builder, String id, int channel) {
+		if (channel < 0 || channel > 83)
+			throw new IllegalArgumentException("Radio channel must be 0..83");
+		MobileBase base = builder.getMobileBase();
+		List<Map<String, Object>> boards = new ArrayList<>();
+		Map<String, Integer> capacities = new LinkedHashMap<>();
+		for (AddRobotController controller : builder.getControllers()) {
+			String board = component(controller.getName());
+			if (board.getBytes(StandardCharsets.UTF_8).length > 32)
+				throw new IllegalArgumentException("Radio board id exceeds 32 UTF-8 bytes: " + board);
+			ControllerOption option = controller.getController();
+			int count = servoCount(option);
+			if (capacities.put(board, count) != null)
+				throw new IllegalArgumentException("Duplicate board " + board);
+			boards.add(
+					object("id", board, "type", supported(option) ? "wukong" : option.getType(), "servo_count", count));
+		}
+		List<Map<String, Object>> links = new ArrayList<>();
+		List<Map<String, Object>> limbs = new ArrayList<>();
+		Set<String> used = new HashSet<>();
+		Set<String> limbNames = new HashSet<>();
+		for (DHParameterKinematics limb : base.getAllDHChains()) {
+			String name = limb.getScriptingName();
+			if (!limbNames.add(name))
+				throw new IllegalArgumentException("Duplicate limb " + name);
+			List<String> linkNames = new ArrayList<>();
+			List<Map<String, Object>> dh = new ArrayList<>();
+			for (int i = 0; i < limb.getNumberOfLinks(); i++) {
+				LinkConfiguration c = limb.getLinkConfiguration(i);
+				String board = c.getDeviceScriptingName();
+				Integer capacity = capacities.get(board);
+				if (capacity == null)
+					throw new IllegalArgumentException("Unknown controller board " + board);
+				if (c.getHardwareIndex() < 0 || c.getHardwareIndex() >= capacity)
+					throw new IllegalArgumentException(
+							"Board-local channel out of range: " + board + "/" + c.getHardwareIndex());
+				if (!used.add(board + "/" + c.getHardwareIndex()))
+					throw new IllegalArgumentException("Duplicate board channel");
+				if (!Double.isFinite(c.getScale()) || c.getScale() == 0 || c.getLowerLimit() > c.getUpperLimit())
+					throw new IllegalArgumentException("Invalid calibration for " + c.getName());
+				String linkName = name + "/" + i;
+				linkNames.add(linkName);
+				links.add(object("name", linkName, "source_name", c.getName(), "board", board, "channel",
+						c.getHardwareIndex(), "kind", c.isPrismatic() ? "prismatic" : c.isTool() ? "motor" : "revolute",
+						"scale", c.getScale(), "offset", c.getStaticOffset(), "lower", c.getLowerLimit(), "upper",
+						c.getUpperLimit(), "lower_velocity", c.getLowerVelocity(), "upper_velocity",
+						c.getUpperVelocity(), "device_min", c.getDeviceTheoreticalMin(), "device_max",
+						c.getDeviceTheoreticalMax(), "type", c.getTypeString(), "passive", c.isPassive(), "mass_kg",
+						c.getMassKg(), "center_of_mass", matrix(c.getCenterOfMassFromCentroid()), "imu_from_centroid",
+						matrix(c.getimuFromCentroid()), "fiducial_transform", matrix(c.getLinkFiducialTransform())));
+				DHLink step = limb.getChain().getLinks().get(i);
+				dh.add(object("theta", Math.toDegrees(step.getTheta()), "d", step.getD(), "r", step.getR(), "alpha",
+						Math.toDegrees(step.getAlpha())));
+			}
+			String[] engine = limb.getGitDhEngine();
+			boolean defaultDh = engine != null && engine.length >= 2 && CARL_GIT.equals(engine[0])
+					&& "DefaultDhSolver.groovy".equals(engine[1]);
+			limbs.add(object("name", name, "solver", defaultDh ? "default_dh" : "unsupported", "engine", engine(engine),
+					"role",
+					base.getLegs().contains(limb)
+							? "leg"
+							: base.getSteerable().contains(limb)
+									? "steerable"
+									: base.getDrivable().contains(limb) ? "fixed" : "appendage",
+					"links", linkNames, "dh", dh, "base_transform", matrix(limb.getRobotToFiducialTransform()),
+					"fiducial_to_global", matrix(limb.getFiducialToGlobalTransform())));
+		}
+		return object("schema_version", 1, "id", id, "radio", radio(channel), "boards", boards, "links", links, "limbs",
+				limbs, "robot_to_fiducial", matrix(base.getRobotToFiducialTransform()), "fiducial_to_global",
+				matrix(base.getFiducialToGlobalTransform()), "imu_from_centroid", matrix(base.getIMUFromCentroid()),
+				"drive", object("type", "unsupported", "reason", "Walking engine has not been verified for firmware"),
+				"walking", object("supported", false, "engine", engine(base.getGitWalkingEngine()), "reason",
+						"Walking engine requires an explicitly supported firmware implementation"));
+	}
 
-    @SuppressWarnings("unchecked")
-    private static List<Map<String, Object>> linkConfigurations(Map<String, Object> config) {
-        return (List<Map<String, Object>>) config.get("links");
-    }
+	@SuppressWarnings("unchecked")
+	private static List<Map<String, Object>> linkConfigurations(Map<String, Object> config) {
+		return (List<Map<String, Object>>) config.get("links");
+	}
 
-    private static void copyRuntime(Path source, Path target, String entryPoint) throws IOException {
-        try (java.nio.file.DirectoryStream<Path> files = Files.newDirectoryStream(source, "*.py")) {
-            for (Path file : files) {
-                String name = file.getFileName().toString();
-                if (!name.startsWith("test_") && !name.equals("controller_main.py") && !name.equals("receiver_main.py"))
-                    copyFile(file, target.resolve(name));
-            }
-        }
-        Path main = source.resolve(entryPoint);
-        if (Files.isRegularFile(main, LinkOption.NOFOLLOW_LINKS)) copyFile(main, target.resolve("main.py"));
-    }
+	private static void copyRuntime(Path source, Path target, String entryPoint) throws IOException {
+		try (java.nio.file.DirectoryStream<Path> files = Files.newDirectoryStream(source, "*.py")) {
+			for (Path file : files) {
+				String name = file.getFileName().toString();
+				if (!name.startsWith("test_") && !name.equals("controller_main.py") && !name.equals("receiver_main.py"))
+					copyFile(file, target.resolve(name));
+			}
+		}
+		Path main = source.resolve(entryPoint);
+		if (Files.isRegularFile(main, LinkOption.NOFOLLOW_LINKS))
+			copyFile(main, target.resolve("main.py"));
+	}
 
-    private static Map<String, Object> engine(String[] source) {
-        return source != null && source.length >= 2 ? object("git", source[0], "file", source[1]) : object("status", "unspecified");
-    }
-    private static Object matrix(TransformNR transform) {
-        return transform == null ? object("status", "unspecified") : transform.getMatrixTransform().getArrayCopy();
-    }
-    private static int servoCount(ControllerOption option) {
-        return supported(option) ? 8 : option.getProvides() == null ? 0 : option.getProvides().getServoChannels();
-    }
-    private static boolean supported(ControllerOption option) { return "Micro:BIT ElecFreak".equals(option.getType()); }
-    private static boolean present(String value) { return value != null && !value.trim().isEmpty(); }
-    private static Map<String, Object> radio(int channel) { return object("group", 1, "channel", channel); }
-    private static Map<String, Object> object(Object... pairs) {
-        Map<String, Object> result = new LinkedHashMap<>();
-        for (int i = 0; i < pairs.length; i += 2) result.put((String) pairs[i], pairs[i + 1]);
-        return result;
-    }
-    private static String component(String name) {
-        if (!present(name) || ".".equals(name) || "..".equals(name) || name.indexOf('/') >= 0 || name.indexOf('\\') >= 0 || name.indexOf(':') >= 0 || name.indexOf('\0') >= 0)
-            throw new IllegalArgumentException("Expected a single filename component: " + name);
-        return name;
-    }
-    private static void directory(Path path) throws IOException {
-        if (Files.exists(path, LinkOption.NOFOLLOW_LINKS) && !Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Not a directory: " + path);
-        if (path.getParent() != null && !Files.exists(path.getParent(), LinkOption.NOFOLLOW_LINKS)) directory(path.getParent());
-        Files.createDirectories(path);
-    }
-    private static void writeJson(Path path, Object value) throws IOException {
-        if (Files.exists(path, LinkOption.NOFOLLOW_LINKS) && !Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Not a regular file: " + path);
-        Files.write(path, new GsonBuilder().setPrettyPrinting().create().toJson(value).getBytes(StandardCharsets.UTF_8));
-    }
-    private static void copyMissing(Path source, Path destination) throws IOException {
-        directory(destination);
-        if (!Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)) {
-            copyFile(source, destination.resolve(source.getFileName()));
-            return;
-        }
-        Files.walkFileTree(source, new SimpleFileVisitor<Path>() {
-            @Override public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
-                if (dir.getFileName().toString().equals(".git")) return FileVisitResult.SKIP_SUBTREE;
-                directory(destination.resolve(source.relativize(dir)));
-                return FileVisitResult.CONTINUE;
-            }
-            @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                copyFile(file, destination.resolve(source.relativize(file)));
-                return FileVisitResult.CONTINUE;
-            }
-        });
-    }
-    private static void copyFile(Path source, Path target) throws IOException {
-        if (!Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Template is not a regular file: " + source);
-        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) Files.copy(source, target);
-        else if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Not a regular file: " + target);
-    }
+	private static Map<String, Object> engine(String[] source) {
+		return source != null && source.length >= 2
+				? object("git", source[0], "file", source[1])
+				: object("status", "unspecified");
+	}
+
+	private static Object matrix(TransformNR transform) {
+		return transform == null ? object("status", "unspecified") : transform.getMatrixTransform().getArrayCopy();
+	}
+
+	private static int servoCount(ControllerOption option) {
+		return supported(option) ? 8 : option.getProvides() == null ? 0 : option.getProvides().getServoChannels();
+	}
+
+	private static boolean supported(ControllerOption option) {
+		return "Micro:BIT ElecFreak".equals(option.getType());
+	}
+
+	private static boolean present(String value) {
+		return value != null && !value.trim().isEmpty();
+	}
+
+	private static Map<String, Object> radio(int channel) {
+		return object("group", 1, "channel", channel);
+	}
+
+	private static Map<String, Object> object(Object... pairs) {
+		Map<String, Object> result = new LinkedHashMap<>();
+		for (int i = 0; i < pairs.length; i += 2)
+			result.put((String) pairs[i], pairs[i + 1]);
+		return result;
+	}
+
+	private static String component(String name) {
+		if (!present(name) || ".".equals(name) || "..".equals(name) || name.indexOf('/') >= 0 || name.indexOf('\\') >= 0
+				|| name.indexOf(':') >= 0 || name.indexOf('\0') >= 0)
+			throw new IllegalArgumentException("Expected a single filename component: " + name);
+		return name;
+	}
+
+	private static void directory(Path path) throws IOException {
+		if (Files.exists(path, LinkOption.NOFOLLOW_LINKS) && !Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS))
+			throw new IOException("Not a directory: " + path);
+		if (path.getParent() != null && !Files.exists(path.getParent(), LinkOption.NOFOLLOW_LINKS))
+			directory(path.getParent());
+		Files.createDirectories(path);
+	}
+
+	private static void writeJson(Path path, Object value) throws IOException {
+		if (Files.exists(path, LinkOption.NOFOLLOW_LINKS) && !Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS))
+			throw new IOException("Not a regular file: " + path);
+		Files.write(path,
+				new GsonBuilder().setPrettyPrinting().create().toJson(value).getBytes(StandardCharsets.UTF_8));
+	}
+
+	private static void copyMissing(Path source, Path destination) throws IOException {
+		directory(destination);
+		if (!Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)) {
+			copyFile(source, destination.resolve(source.getFileName()));
+			return;
+		}
+		Files.walkFileTree(source, new SimpleFileVisitor<Path>() {
+			@Override
+			public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
+				if (dir.getFileName().toString().equals(".git"))
+					return FileVisitResult.SKIP_SUBTREE;
+				directory(destination.resolve(source.relativize(dir)));
+				return FileVisitResult.CONTINUE;
+			}
+
+			@Override
+			public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+				copyFile(file, destination.resolve(source.relativize(file)));
+				return FileVisitResult.CONTINUE;
+			}
+		});
+	}
+
+	private static void copyFile(Path source, Path target) throws IOException {
+		if (!Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS))
+			throw new IOException("Template is not a regular file: " + source);
+		if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS))
+			Files.copy(source, target);
+		else if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
+			throw new IOException("Not a regular file: " + target);
+	}
 }
