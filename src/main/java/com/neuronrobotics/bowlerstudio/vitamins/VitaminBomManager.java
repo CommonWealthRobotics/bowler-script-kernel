@@ -340,4 +340,16 @@ public class VitaminBomManager {
 		return count;
 	}
 
+	public java.util.List<VitaminLocation> getVitamins() {
+		ArrayList<VitaminLocation> snapshot = new ArrayList<>();
+		for (ArrayList<VitaminLocation> group : database.values()) {
+			for (VitaminLocation vitamin : group) {
+				VitaminLocation copy = new VitaminLocation(vitamin, vitamin.getName());
+				copy.setLocation(vitamin.getLocation().copy());
+				snapshot.add(copy);
+			}
+		}
+		return java.util.Collections.unmodifiableList(snapshot);
+	}
+
 }

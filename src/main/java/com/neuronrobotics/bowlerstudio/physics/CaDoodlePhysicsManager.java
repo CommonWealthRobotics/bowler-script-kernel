@@ -422,6 +422,7 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 		private final Map<LinkConfiguration, ArrayList<CSG>> linkParts = new IdentityHashMap<LinkConfiguration, ArrayList<CSG>>();
 		private final Map<MobileBase, Boolean> visibleBases = new IdentityHashMap<MobileBase, Boolean>();
 		private final Map<MobileBase, String> baseNames = new IdentityHashMap<MobileBase, String>();
+		private final Map<String, MobileBase> animatedBases = new LinkedHashMap<String, MobileBase>();
 		private final Set<MobileBase> followers = Collections.newSetFromMap(new IdentityHashMap<MobileBase, Boolean>());
 		private final Set<LinkConfiguration> requiredLinks = Collections
 				.newSetFromMap(new IdentityHashMap<LinkConfiguration, Boolean>());
@@ -518,6 +519,7 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 			bases.clear();
 			bases.addAll(projectBases);
 			baseNames.clear();
+			animatedBases.clear();
 			visibleBases.clear();
 			linkParts.clear();
 			requiredLinks.clear();
@@ -562,6 +564,7 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 			if (!visited.add(base))
 				return Boolean.TRUE.equals(visibleBases.get(base));
 			baseNames.put(base, "robot-" + baseNames.size());
+			animatedBases.put(baseNames.get(base), base);
 
 			robotFrames.add((Affine) base.getRootListener());
 			boolean present = hasVisibleFrame((Affine) base.getRootListener());
@@ -798,6 +801,8 @@ public class CaDoodlePhysicsManager implements AutoCloseable {
 					manager.addIRenderSynchronizationEvent(renderSync);
 				renderSyncRegistered = true;
 			}
+			if (animatedBases.containsKey(name))
+				display.updateBasePose(animatedBases.get(name), pose.copy());
 			displayedPoses.put(name, pose);
 			applyPose(name, pose);
 		}

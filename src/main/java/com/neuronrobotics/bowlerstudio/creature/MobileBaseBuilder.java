@@ -38,6 +38,11 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 public class MobileBaseBuilder {
+	/** Collects firmware templates and regenerates project-local robot configuration. */
+	public File getFirmware(CaDoodleFile project) throws Exception {
+		return new com.neuronrobotics.bowlerstudio.creature.firmware.FirmwareExporter().export(project, this);
+	}
+
 	private static final Object CONTROLLER_SCRIPT_LOCK = new Object();
 
 	/** Returns the project-local controller; copies missing mapping defaults. */

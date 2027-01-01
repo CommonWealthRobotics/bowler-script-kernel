@@ -592,8 +592,7 @@ public class CaDoodleFile {
 	public void updateBoM() {
 		if (bom == null)
 			return;
-		getBom().clear();
-		getBom().save();
+		bom.clear();
 		for (CSG c : getCurrentState()) {
 			String type = null;
 			String size = null;
@@ -610,13 +609,14 @@ public class CaDoodleFile {
 					size = p.getStrValue();
 				}
 				if (type != null && size != null) {
-					getBom().addVitamin(new VitaminLocation(false, c.getName(), type, size, new TransformNR()));
+					bom.addVitamin(new VitaminLocation(false, c.getName(), type, size, new TransformNR()), false);
 					break;
 				}
 			}
 
 		}
-		getBom().save();
+		RobotBillOfMaterials.collect(bom, getMobileBases());
+		bom.save();
 	}
 
 	public static VitaminBomManager getBillOfMaterials(CaDoodleFile cf) {
@@ -2024,6 +2024,7 @@ public class CaDoodleFile {
 		if (bom == null) {
 			bom = CaDoodleFile.getBillOfMaterials(this);
 		}
+		updateBoM();
 		return bom;
 	}
 

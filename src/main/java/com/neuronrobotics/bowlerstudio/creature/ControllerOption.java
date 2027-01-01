@@ -163,6 +163,14 @@ public class ControllerOption {
 		throw new FileNotFoundException();
 	}
 
+	public String getFirmwareGit() {
+		return firmwareGit;
+	}
+
+	public String getFirmwareFile() {
+		return firmwareFile;
+	}
+
 	public String getType() {
 		return type;
 	}
