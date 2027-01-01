@@ -38,9 +38,10 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 public class MobileBaseBuilder {
+	private static final com.neuronrobotics.bowlerstudio.creature.firmware.FirmwareExporter FIRMWARE_EXPORTER = new com.neuronrobotics.bowlerstudio.creature.firmware.FirmwareExporter();
 	/** Collects firmware templates and regenerates project-local robot configuration. */
 	public File getFirmware(CaDoodleFile project) throws Exception {
-		return new com.neuronrobotics.bowlerstudio.creature.firmware.FirmwareExporter().export(project, this);
+		return FIRMWARE_EXPORTER.export(project, this);
 	}
 
 	private static final Object CONTROLLER_SCRIPT_LOCK = new Object();

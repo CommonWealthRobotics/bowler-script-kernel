@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -31,6 +32,7 @@ import com.neuronrobotics.sdk.addons.kinematics.math.TransformNR;
 
 /** Project-local firmware collection; scripts are user-owned, JSON is generated. */
 public final class FirmwareExporter {
+	private static final int MAX_RADIO_ID_BYTES = (251 - 6 - 40) / 2;
 	public static final String CARL_GIT = "https://github.com/madhephaestus/carl-the-hexapod.git";
 	public interface TemplateResolver {
 		File resolve(String git, String path) throws Exception;
@@ -108,8 +110,9 @@ public final class FirmwareExporter {
 					boardLinks.add(link);
 			}
 			writeJson(board.resolve("receiver_config.json"),
-					object("schema_version", 1, "robot", selected, "board", controller.getName(), "radio", radio(names.indexOf(selected)),
-							"servo_count", servoCount(controller.getController()), "links", boardLinks));
+					object("schema_version", 1, "robot", selected, "board", controller.getName(), "radio",
+							radio(names.indexOf(selected)), "servo_count", servoCount(controller.getController()),
+							"links", boardLinks));
 		}
 		return destination.toFile();
 	}
@@ -119,15 +122,18 @@ public final class FirmwareExporter {
 		if (channel < 0 || channel > 83)
 			throw new IllegalArgumentException("Radio channel must be 0..83");
 		component(id);
-		if (id.getBytes(StandardCharsets.UTF_8).length > 32)
-			throw new IllegalArgumentException("Radio robot id exceeds 32 UTF-8 bytes: " + id);
+		if (id.getBytes(StandardCharsets.UTF_8).length > MAX_RADIO_ID_BYTES)
+			throw new IllegalArgumentException("Radio robot id exceeds " + MAX_RADIO_ID_BYTES + " UTF-8 bytes: " + id);
 		MobileBase base = builder.getMobileBase();
+		if (!base.getParallelGroupNames().isEmpty())
+			throw new IllegalArgumentException("Parallel mechanisms require a firmware solver implementation");
 		List<Map<String, Object>> boards = new ArrayList<>();
 		Map<String, Integer> capacities = new LinkedHashMap<>();
 		for (AddRobotController controller : builder.getControllers()) {
 			String board = component(controller.getName());
-			if (board.getBytes(StandardCharsets.UTF_8).length > 32)
-				throw new IllegalArgumentException("Radio board id exceeds 32 UTF-8 bytes: " + board);
+			if (board.getBytes(StandardCharsets.UTF_8).length > MAX_RADIO_ID_BYTES)
+				throw new IllegalArgumentException(
+						"Radio board id exceeds " + MAX_RADIO_ID_BYTES + " UTF-8 bytes: " + board);
 			ControllerOption option = controller.getController();
 			int count = servoCount(option);
 			if (capacities.put(board, count) != null)
@@ -146,15 +152,18 @@ public final class FirmwareExporter {
 			List<String> linkNames = new ArrayList<>();
 			List<Map<String, Object>> dh = new ArrayList<>();
 			for (int i = 0; i < limb.getNumberOfLinks(); i++) {
+				if (limb.getFollowerMobileBase(i) != null)
+					throw new IllegalArgumentException(
+							"Follower mobile bases require a firmware solver implementation");
 				LinkConfiguration c = limb.getLinkConfiguration(i);
 				String board = c.getDeviceScriptingName();
 				Integer capacity = capacities.get(board);
 				if (capacity == null)
 					throw new IllegalArgumentException("Unknown controller board " + board);
-				if (c.getHardwareIndex() < 0 || c.getHardwareIndex() >= capacity)
+				if (c.getHardwareIndex() < 0 || c.getHardwareIndex() >= (c.isTool() ? 2 : capacity))
 					throw new IllegalArgumentException(
 							"Board-local channel out of range: " + board + "/" + c.getHardwareIndex());
-				if (!used.add(board + "/" + c.getHardwareIndex()))
+				if (!used.add(board + "/" + (c.isTool() ? "motor/" : "servo/") + c.getHardwareIndex()))
 					throw new IllegalArgumentException("Duplicate board channel");
 				if (!Double.isFinite(c.getScale()) || c.getScale() == 0 || !Double.isFinite(c.getStaticOffset())
 						|| !Double.isFinite(c.getLowerLimit()) || !Double.isFinite(c.getUpperLimit())
@@ -167,6 +176,9 @@ public final class FirmwareExporter {
 						"scale", c.getScale(), "offset", c.getStaticOffset(), "lower", c.getLowerLimit(), "upper",
 						c.getUpperLimit()));
 				DHLink step = limb.getChain().getLinks().get(i);
+				if (!Double.isFinite(step.getTheta()) || !Double.isFinite(step.getAlpha())
+						|| !Double.isFinite(step.getD()) || !Double.isFinite(step.getR()))
+					throw new IllegalArgumentException("DH parameters must be finite");
 				dh.add(object("theta", Math.toDegrees(step.getTheta()), "d", step.getD(), "r", step.getR(), "alpha",
 						Math.toDegrees(step.getAlpha())));
 			}
@@ -183,12 +195,46 @@ public final class FirmwareExporter {
 					"links", linkNames, "dh", dh, "base_transform", matrix(limb.getRobotToFiducialTransform()),
 					"fiducial_to_global", matrix(limb.getFiducialToGlobalTransform())));
 		}
+		boolean walkingSupported = supportedWalking(base, builder);
 		return object("schema_version", 1, "id", id, "radio", radio(channel), "boards", boards, "links", links, "limbs",
 				limbs, "robot_to_fiducial", matrix(base.getRobotToFiducialTransform()), "fiducial_to_global",
 				matrix(base.getFiducialToGlobalTransform()), "imu_from_centroid", matrix(base.getIMUFromCentroid()),
-				"drive", object("type", "unsupported", "reason", "Walking engine has not been verified for firmware"),
-				"walking", object("supported", false, "engine", engine(base.getGitWalkingEngine()), "reason",
-						"Walking engine requires an explicitly supported firmware implementation"));
+				"drive",
+				object("type", walkingSupported ? "carl_dynamic_walking" : "unsupported", "reason",
+						walkingSupported
+								? "Configured Carl walking engine"
+								: "Walking engine or topology requires a firmware implementation"),
+				"walking", object("supported", walkingSupported, "engine", engine(base.getGitWalkingEngine())));
+	}
+
+	private static boolean supportedWalking(MobileBase base, MobileBaseBuilder builder) {
+		String[] engine = base.getGitWalkingEngine();
+		if (engine == null || engine.length < 2 || !CARL_GIT.equals(engine[0])
+				|| !"WalkingDriveEngine.groovy".equals(engine[1]) || base.getLegs().isEmpty()
+				|| base.getAllDHChains().size() != base.getLegs().size())
+			return false;
+		for (AddRobotController controller : builder.getControllers())
+			if (!supported(controller.getController()))
+				return false;
+		for (DHParameterKinematics limb : base.getLegs()) {
+			String[] solver = limb.getGitDhEngine();
+			if (solver == null || solver.length < 2 || !CARL_GIT.equals(solver[0])
+					|| !"DefaultDhSolver.groovy".equals(solver[1]) || limb.getNumberOfLinks() != 3)
+				return false;
+			List<DHLink> chain = limb.getChain().getLinks();
+			double expectedAlpha = chain.get(2).getTheta() < 0 ? Math.PI / 2 : -Math.PI / 2;
+			if (Math.abs(chain.get(0).getAlpha() - expectedAlpha) > 1e-8 || Math.abs(chain.get(1).getAlpha()) > 1e-8
+					|| Math.abs(chain.get(1).getD()) > 1e-8 || Math.abs(chain.get(2).getD()) > 1e-8
+					|| chain.get(1).getR() <= 0 || chain.get(2).getR() <= 0)
+				return false;
+			for (int i = 0; i < 3; i++) {
+				LinkConfiguration link = limb.getLinkConfiguration(i);
+				if (link.isPrismatic() || link.isTool() || link.isPassive() || link.getLowerLimit() < 0
+						|| link.getUpperLimit() > 180)
+					return false;
+			}
+		}
+		return true;
 	}
 
 	@SuppressWarnings("unchecked")
@@ -200,7 +246,13 @@ public final class FirmwareExporter {
 		try (java.nio.file.DirectoryStream<Path> files = Files.newDirectoryStream(source, "*.py")) {
 			for (Path file : files) {
 				String name = file.getFileName().toString();
-				if (!name.startsWith("test_") && !name.equals("controller_main.py") && !name.equals("receiver_main.py"))
+				boolean receiver = "receiver_main.py".equals(entryPoint);
+				boolean required = receiver
+						? Arrays.asList("receiver.py", "protocol.py", "config.py", "AbstractLink.py", "wukong.py")
+								.contains(name)
+						: !Arrays.asList("receiver.py", "wukong.py", "controller_main.py", "receiver_main.py")
+								.contains(name);
+				if (required && !name.startsWith("test_"))
 					copyFile(file, target.resolve(name));
 			}
 		}
@@ -216,7 +268,14 @@ public final class FirmwareExporter {
 	}
 
 	private static Object matrix(TransformNR transform) {
-		return transform == null ? object("status", "unspecified") : transform.getMatrixTransform().getArrayCopy();
+		if (transform == null)
+			throw new IllegalArgumentException("A kinematic frame is required");
+		double[][] matrix = transform.getMatrixTransform().getArrayCopy();
+		for (double[] row : matrix)
+			for (double value : row)
+				if (!Double.isFinite(value))
+					throw new IllegalArgumentException("Kinematic frames must be finite");
+		return matrix;
 	}
 
 	private static int servoCount(ControllerOption option) {
