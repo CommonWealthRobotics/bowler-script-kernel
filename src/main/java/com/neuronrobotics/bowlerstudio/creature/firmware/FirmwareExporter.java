@@ -16,7 +16,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 import com.google.gson.GsonBuilder;
@@ -72,10 +71,9 @@ public final class FirmwareExporter {
 		if (!Files.isDirectory(parent) || project.getSelf().isDirectory())
 			throw new IOException("Project parent directory does not exist");
 		Path destination = parent.resolve("Firmware");
-		List<DeviceProject> receivers = new ArrayList<>();
+		Map<String, DeviceProject> devices = new LinkedHashMap<>();
 		Map<String, Path> templates = new LinkedHashMap<>();
-		Set<String> deviceNames = new HashSet<>();
-		Optional<Path> transmitterTemplate = Optional.empty();
+		Map<AddRobotController, Integer> numbers = FirmwareProjects.controllerNumbers(project);
 		for (int i = 0; i < names.size(); i++) {
 			String robotName = names.get(i);
 			Map<String, Object> config = robots.get(i);
@@ -83,30 +81,6 @@ public final class FirmwareExporter {
 				ControllerOption option = controller.getController();
 				if (!supported(option))
 					throw new IOException("Unsupported micro:bit controller: " + option.getType());
-				String git = option.getFirmwareGit();
-				String source = option.getFirmwareFile();
-				if (present(git) != present(source))
-					throw new IOException("Incomplete firmware metadata for " + option.getType());
-				if (!present(git)) {
-					git = CARL_GIT;
-					source = "Firmware";
-				}
-				String sourceKey = git + "\0" + source;
-				Path template = templates.get(sourceKey);
-				if (template == null) {
-					File resolved = resolver.resolve(git, source);
-					if (resolved == null)
-						throw new IOException("Firmware template not found: " + git + "/" + source);
-					template = resolved.toPath();
-					requireProject(template.resolve("Controller"));
-					requireProject(template.resolve("Robot"));
-					templates.put(sourceKey, template);
-				}
-				if (!transmitterTemplate.isPresent())
-					transmitterTemplate = Optional.of(template.resolve("Controller"));
-				String deviceName = robotName + "-" + component(controller.getName()) + "-Robot";
-				if (!deviceNames.add(deviceName))
-					throw new IllegalArgumentException("Duplicate firmware device directory: " + deviceName);
 				List<Map<String, Object>> boardLinks = new ArrayList<>();
 				for (Map<String, Object> link : linkConfigurations(config))
 					if (controller.getName().equals(link.get("board"))) {
@@ -114,20 +88,51 @@ public final class FirmwareExporter {
 						receiverLink.remove("fiducial_transform");
 						boardLinks.add(receiverLink);
 					}
-				receivers.add(new DeviceProject(template.resolve("Robot"), destination.resolve(deviceName),
-						object("schema_version", 1, "robot", robotName, "board", controller.getName(), "radio",
-								radio(i), "servo_count", 8, "links", boardLinks)));
+				Set<String> controllerNames = new HashSet<>();
+				for (FirmwareDirectory firmware : FirmwareProjects.directories(option)) {
+					String deviceName = FirmwareProjects.folderName(firmware, numbers.get(controller),
+							option.getType());
+					String key = deviceName.toLowerCase(java.util.Locale.ROOT);
+					if (!controllerNames.add(key))
+						throw new IOException("Duplicate firmware device directory: " + deviceName);
+					String sourceKey = firmware.getGit() + "\0" + firmware.getDirectory();
+					boolean shared = firmware.getScope() == FirmwareDirectory.Scope.SHARED;
+					DeviceProject existing = devices.get(key);
+					if (existing != null) {
+						if (!shared || !existing.shared || !sourceKey.equals(existing.sourceKey)
+								|| !deviceName.equals(existing.destination.getFileName().toString()))
+							throw new IOException("Conflicting firmware device directory: " + deviceName);
+						continue;
+					}
+					Path template = templates.get(sourceKey);
+					if (template == null) {
+						File resolved = resolver.resolve(firmware.getGit(), firmware.getDirectory());
+						if (resolved == null)
+							throw new IOException("Firmware template not found: " + firmware.getGit() + "/"
+									+ firmware.getDirectory());
+						template = resolved.toPath();
+						requireProject(template);
+						templates.put(sourceKey, template);
+					}
+					Map<String, Object> configuration = shared
+							? object("schema_version", 1, "robots", robots)
+							: object("schema_version", 1, "robot", robotName, "board", controller.getName(), "radio",
+									radio(i), "servo_count", 8, "links", boardLinks);
+					devices.put(key,
+							new DeviceProject(template, destination.resolve(deviceName), configuration, sourceKey,
+									shared,
+									new FirmwareOwnership(firmware.getScope(), robotName, controller.getName())));
+				}
 			}
 		}
+		for (DeviceProject device : devices.values())
+			device.ownership.validate(device.destination);
 		directory(destination);
-		if (transmitterTemplate.isPresent()) {
-			Path transmitter = destination.resolve("Controller");
-			copyMissing(transmitterTemplate.get(), transmitter);
-			writeJson(transmitter.resolve("controller.json"), object("schema_version", 1, "robots", robots));
-		}
-		for (DeviceProject receiver : receivers) {
-			copyMissing(receiver.template, receiver.destination);
-			writeJson(receiver.destination.resolve("receiver_config.json"), receiver.configuration);
+		for (DeviceProject device : devices.values()) {
+			copyMissing(device.template, device.destination);
+			device.ownership.write(device.destination);
+			writeJson(device.destination.resolve(device.shared ? "controller.json" : "receiver_config.json"),
+					device.configuration);
 		}
 		return destination.toFile();
 	}
@@ -142,11 +147,18 @@ public final class FirmwareExporter {
 		final Path template;
 		final Path destination;
 		final Map<String, Object> configuration;
+		final String sourceKey;
+		final boolean shared;
+		final FirmwareOwnership ownership;
 
-		DeviceProject(Path template, Path destination, Map<String, Object> configuration) {
+		DeviceProject(Path template, Path destination, Map<String, Object> configuration, String sourceKey,
+				boolean shared, FirmwareOwnership ownership) {
 			this.template = template;
 			this.destination = destination;
 			this.configuration = configuration;
+			this.sourceKey = sourceKey;
+			this.shared = shared;
+			this.ownership = ownership;
 		}
 	}
 
@@ -377,7 +389,8 @@ public final class FirmwareExporter {
 			@Override
 			public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
 				if (!file.getFileName().toString().startsWith("test_")
-						&& !file.getFileName().toString().endsWith(".pyc"))
+						&& !file.getFileName().toString().endsWith(".pyc")
+						&& !file.getFileName().toString().equals(FirmwareOwnership.FILE_NAME))
 					copyFile(file, destination.resolve(source.relativize(file)), history);
 				return FileVisitResult.CONTINUE;
 			}

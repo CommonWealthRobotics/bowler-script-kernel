@@ -20,6 +20,8 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.Expose;
 import com.google.gson.reflect.TypeToken;
+import com.neuronrobotics.bowlerstudio.creature.firmware.FirmwareDirectory;
+import com.neuronrobotics.bowlerstudio.creature.firmware.FirmwareExporter;
 import com.neuronrobotics.bowlerstudio.scripting.ScriptingEngine;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleFile;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.AddRobotController;
@@ -60,6 +62,10 @@ public class ControllerOption {
 	String firmwareGit;
 	@Expose(serialize = true, deserialize = true)
 	String firmwareFile;
+	@Expose(serialize = true, deserialize = true)
+	String pluginType = "Jython";
+	@Expose(serialize = true, deserialize = true)
+	List<FirmwareDirectory> firmwareDirectories;
 	@Expose(serialize = true, deserialize = true)
 	ControllerFeatures provides;
 	@Expose(serialize = true, deserialize = true)
@@ -169,6 +175,30 @@ public class ControllerOption {
 
 	public String getFirmwareFile() {
 		return firmwareFile;
+	}
+
+	public String getPluginType() {
+		return pluginType;
+	}
+
+	public List<FirmwareDirectory> getFirmwareDirectories() {
+		if (firmwareDirectories != null)
+			return java.util.Collections.unmodifiableList(firmwareDirectories);
+		String git = getFirmwareGit();
+		String directory = getFirmwareFile();
+		boolean hasGit = git != null && !git.trim().isEmpty();
+		boolean hasDirectory = directory != null && !directory.trim().isEmpty();
+		if (hasGit != hasDirectory)
+			throw new IllegalArgumentException("Incomplete firmware metadata for " + getType());
+		if (!hasGit) {
+			if (!"Micro:BIT ElecFreak".equals(getType()))
+				return java.util.Collections.emptyList();
+			git = FirmwareExporter.CARL_GIT;
+			directory = "Firmware";
+		}
+		return java.util.Collections.unmodifiableList(Arrays.asList(
+				new FirmwareDirectory("Controller", git, directory + "/Controller", FirmwareDirectory.Scope.SHARED),
+				new FirmwareDirectory("Robot", git, directory + "/Robot", FirmwareDirectory.Scope.CONTROLLER)));
 	}
 
 	public String getType() {
