@@ -3,10 +3,8 @@ package com.neuronrobotics.bowlerstudio.scripting.cadoodle;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -100,6 +98,7 @@ public class CaDoodleFile {
 	// private List<CSG> currentState = new ArrayList<CSG>();
 	private volatile double percentInitialized = 0;
 	private final HashMap<CaDoodleOperation, List<CSG>> cache = new HashMap<CaDoodleOperation, List<CSG>>();
+	private final HashMap<Integer, FrozenRobotSnapshot.Capture> frozenRobotSnapshots = new HashMap<>();
 	private Optional<OperationExecution> executingOperation = Optional.empty();
 
 	private static final class OperationExecution {
@@ -182,6 +181,7 @@ public class CaDoodleFile {
 		// clearCache(op);
 		// }
 		cache.clear();
+		frozenRobotSnapshots.clear();
 		clearListeners();
 		toProcess.clear();
 		img = null;
@@ -225,57 +225,60 @@ public class CaDoodleFile {
 		return frozenIndex;
 	}
 
-	public void clearFrozenIndex(int fi) {
+	public synchronized void clearFrozenIndex(int fi) {
+		if (fi > 0 && fi < getOperations().size()) {
+			try {
+				FrozenStepCache.delete(toOperationCacheFile(getOperations().get(fi)), fi);
+			} catch (IOException failure) {
+				throw new IllegalStateException("Unable to remove frozen step " + fi, failure);
+			}
+		}
 		getFrozenSteps().remove(fi);
-		if (frozenIndex == fi) {
-			CaDoodleOperation op = getOperations().get(frozenIndex);
-			File cacheFile = toOperationCacheFile(op);
-			if (cacheFile.exists())
-				cacheFile.delete();
+		int latest = -1;
+		for (Integer index : getFrozenSteps()) {
+			if (index != null && index > latest && index > 0 && index < getOperations().size())
+				latest = index;
 		}
-		int myfi = -1;
-		for (Integer i : getFrozenSteps()) {
-			if (i > myfi && i > 0)
-				myfi = i;
-		}
-		this.frozenIndex = myfi;
+		frozenIndex = latest;
 		fireSaveSuggestion();
 	}
 
-	public void setFrozenIndex(int fi) {
+	public synchronized void setFrozenIndex(int fi) {
+		if (fi >= getOperations().size() || fi < -1)
+			throw new IllegalArgumentException("Frozen boundary is outside the timeline: " + fi);
 		if (fi > 0) {
-			CaDoodleOperation op = getOperations().get(fi - 1);
-			List<CSG> cachedCopy = getStateAtOperation(op);
-			File cacheFile = toOperationCacheFile(getOperations().get(fi));
-			if (cacheFile.exists())
-				cacheFile.delete();
-			try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(cacheFile))) {
-				oos.writeObject(cachedCopy);
-				Log.debug("Saved " + cacheFile.getAbsolutePath());
-				for (int i = 0; i < fi; i++) {
-					CaDoodleOperation optoRm = getOperations().get(i);
-					if (optoRm == op)
-						break;
-					List<CSG> back = cache.remove(optoRm);
-					if (back != null)
-						back.clear();
-				}
-				System.gc();
-			} catch (Exception ex) {
-				Log.error(ex);
+			CaDoodleOperation operation = getOperations().get(fi - 1);
+			FrozenRobotSnapshot.Capture captured = frozenRobotSnapshots.get(fi);
+			List<CSG> objects = captured == null ? cache.get(operation) : captured.objects();
+			if (objects == null)
+				throw new IllegalStateException("Regenerate the step before freezing its geometry");
+			if (captured == null) {
+				if (!getRobots().isEmpty())
+					throw new IllegalStateException("Regenerate the step before freezing its robot state");
+				captured = FrozenRobotSnapshot.Capture.at(this, objects, fi);
 			}
+			objects = captured.objects();
+			FrozenRobotSnapshot snapshot = captured.requireSnapshot();
+			try {
+				FrozenStepCache.write(toOperationCacheFile(getOperations().get(fi)), fi, objects, snapshot);
+			} catch (IOException failure) {
+				throw new IllegalStateException("Unable to save frozen step " + fi, failure);
+			}
+			for (int i = 0; i < fi - 1; i++) {
+				List<CSG> old = cache.remove(getOperations().get(i));
+				if (old != null && old != objects)
+					old.clear();
+			}
+			frozenRobotSnapshots.keySet().removeIf(index -> index < fi);
+			getFrozenSteps().add(fi);
 		}
-		this.frozenIndex = fi;
-		if (fi > 0)
-			if (!getFrozenSteps().contains(fi))
-				getFrozenSteps().add(fi);
+		frozenIndex = fi;
 		fireSaveSuggestion();
-
 	}
 
 	public boolean isNameInFrozenCache(String name) {
 		Optional<List<String>> names = getFrozenCacheNames();
-		if (names.isEmpty())
+		if (!names.isPresent())
 			return false;
 		for (String s : names.get()) {
 			if (s.contentEquals(name))
@@ -285,10 +288,11 @@ public class CaDoodleFile {
 	}
 
 	public Optional<List<String>> getFrozenCacheNames() {
-		if (frozenIndex < 1)
+		if (frozenIndex < 1 || frozenIndex >= getOperations().size())
 			return Optional.empty();
-		List<CSG> state = getStateAtOperation(getOperations().get(frozenIndex));
-		if (state.size() == 0)
+		FrozenRobotSnapshot.Capture captured = frozenRobotSnapshots.get(frozenIndex);
+		List<CSG> state = captured == null ? cache.get(getOperations().get(frozenIndex - 1)) : captured.objects();
+		if (state == null || state.isEmpty())
 			return Optional.empty();
 		ArrayList<String> names = new ArrayList<String>();
 		for (CSG c : state)
@@ -297,39 +301,52 @@ public class CaDoodleFile {
 	}
 
 	public Optional<List<CSG>> getFrozenCache() {
-		if (frozenIndex < 1)
+		if (frozenIndex < 1 || frozenIndex >= getOperations().size())
 			return Optional.empty();
-		CaDoodleOperation op = getOperations().get(frozenIndex - 1);
 		File cacheFile = toOperationCacheFile(getOperations().get(frozenIndex));
-		if (!cacheFile.exists())
+		if (!cacheFile.isFile())
 			return Optional.empty();
-		Log.debug("Loading Cached Objects from file: " + cacheFile.getAbsolutePath());
-		// Log.error(new Exception());
-		ObjectInputStream ois = null;
 		try {
-			ois = new ObjectInputStream(new FileInputStream(cacheFile));
-			Optional<List<CSG>> ofNullable = Optional.ofNullable((List<CSG>) ois.readObject());
-			if (ofNullable.isPresent())
-				cache.put(op, ofNullable.get());
-			ois.close();
-			return ofNullable;
-		} catch (ClassNotFoundException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-			if (ois != null)
+			FrozenStepCache.Loaded loaded = FrozenStepCache.read(cacheFile, frozenIndex);
+			if (loaded.snapshot.isPresent()) {
+				FrozenRobotSnapshot.Restored restored = loaded.snapshot.get().prepare(this, loaded.objects,
+						frozenIndex);
+				restored.install();
 				try {
-					ois.close();
-				} catch (IOException e1) {
-					// TODO Auto-generated catch block
-					e1.printStackTrace();
+					initializeFrozenRobotRuntimes();
+				} catch (RuntimeException runtimeFailure) {
+					reportFailure(runtimeFailure);
 				}
-			return Optional.empty();
-		} catch (Exception e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
+				frozenRobotSnapshots.put(frozenIndex,
+						FrozenRobotSnapshot.Capture.loaded(loaded.snapshot.get(), loaded.objects));
+			} else {
+				for (int i = 0; i < frozenIndex; i++) {
+					if (getOperations().get(i) instanceof MakeRobot) {
+						Log.warning("Frozen robot cache has no frame mapping; replaying the timeline");
+						return Optional.empty();
+					}
+				}
+				for (CSG part : loaded.objects) {
+					if (part.getMobileBaseName().isPresent())
+						return Optional.empty();
+				}
+			}
+			cache.put(getOperations().get(frozenIndex - 1), loaded.objects);
+			Log.debug("Loaded frozen geometry and robot state from " + cacheFile.getAbsolutePath());
+			return Optional.of(loaded.objects);
+		} catch (IOException | ClassNotFoundException | RuntimeException failure) {
+			Log.error(failure);
 			return Optional.empty();
 		}
+	}
 
+	/** Load live motion/render support without replaying frozen modeling operations or generating CAD. */
+	protected void initializeFrozenRobotRuntimes() {
+		for (MobileBaseBuilder builder : getRobots().values()) {
+			if (!builder.getMobileBase().isAvailable())
+				builder.getMobileBase().connect();
+			builder.getCadManager();
+		}
 	}
 
 	private static final Pattern NON_LATIN = Pattern.compile("[^\\w\\-.]");
@@ -434,6 +451,10 @@ public class CaDoodleFile {
 		// if (cacheFile.exists())
 		// cacheFile.delete();
 
+		for (int i = 0; i < getOperations().size(); i++) {
+			if (getOperations().get(i) == key)
+				frozenRobotSnapshots.remove(i + 1);
+		}
 		List<CSG> back = cache.remove(key);
 		if (back != null)
 			back.clear();
@@ -517,6 +538,7 @@ public class CaDoodleFile {
 		if (indexStarting > opperations.size())
 			indexStarting = opperations.size();
 		int starting = 0;
+		frozenRobotSnapshots.clear();
 		if (frozenIndex < 0)
 			getFrozenSteps().clear();
 		int size = getOperations().size();
@@ -713,11 +735,11 @@ public class CaDoodleFile {
 									process = executeOperation(op, previouState, currentIndex2);
 								} catch (Throwable failure) {
 									// Preserve the failed timeline step without retaining stale geometry;
-									storeResultInCache(op, previouState);
+									storeResultInCache(op, previouState, currentIndex2 + 1);
 									fireOnUpdate(op);
 									throw failure;
 								}
-								storeResultInCache(op, process);
+								storeResultInCache(op, process, currentIndex2 + 1);
 								fireOnUpdate(op);
 								setSaveImage(getStateAtOperation(op), op);
 							} catch (Throwable tr) {
@@ -787,7 +809,7 @@ public class CaDoodleFile {
 			Log.error("Nothing returned in the process step?");
 		}
 		int currentIndex2 = getCurrentIndex();
-		storeResultInCache(op, process);
+		storeResultInCache(op, process, currentIndex2 + 1);
 		setCurrentIndex(currentIndex2 + 1);
 		fireOnUpdate(op);
 
@@ -1085,6 +1107,15 @@ public class CaDoodleFile {
 	}
 
 	private void storeResultInCache(CaDoodleOperation op, List<CSG> process) {
+		storeResultInCache(op, process, opToIndex(op) + 1);
+	}
+
+	private void storeResultInCache(CaDoodleOperation op, List<CSG> process, int boundary) {
+		storeGeometryInCache(op, process);
+		frozenRobotSnapshots.put(boundary, FrozenRobotSnapshot.Capture.at(this, cache.get(op), boundary));
+	}
+
+	private void storeGeometryInCache(CaDoodleOperation op, List<CSG> process) {
 		ArrayList<CSG> cachedCopy = new ArrayList<CSG>();
 		HashSet<String> names = new HashSet<>();
 		for (CSG c : process) {
@@ -1249,7 +1280,11 @@ public class CaDoodleFile {
 
 	private void cacheRefreshedGeometry(List<CSG> previous, List<CSG> refreshed) {
 		if (refreshed != previous) {
-			storeResultInCache(getCurrentOperation(), refreshed);
+			storeGeometryInCache(getCurrentOperation(), refreshed);
+			FrozenRobotSnapshot.Capture captured = frozenRobotSnapshots.get(getCurrentIndex());
+			if (captured != null)
+				frozenRobotSnapshots.put(getCurrentIndex(),
+						captured.forObjects(cache.get(getCurrentOperation()), getCsgDBinstance()));
 			boundsCache.clear();
 		}
 	}

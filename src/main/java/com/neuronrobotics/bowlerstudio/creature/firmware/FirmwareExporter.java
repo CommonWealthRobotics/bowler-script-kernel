@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -108,8 +109,11 @@ public final class FirmwareExporter {
 					throw new IllegalArgumentException("Duplicate firmware device directory: " + deviceName);
 				List<Map<String, Object>> boardLinks = new ArrayList<>();
 				for (Map<String, Object> link : linkConfigurations(config))
-					if (controller.getName().equals(link.get("board")))
-						boardLinks.add(link);
+					if (controller.getName().equals(link.get("board"))) {
+						Map<String, Object> receiverLink = new LinkedHashMap<>(link);
+						receiverLink.remove("fiducial_transform");
+						boardLinks.add(receiverLink);
+					}
 				receivers.add(new DeviceProject(template.resolve("Robot"), destination.resolve(deviceName),
 						object("schema_version", 1, "robot", robotName, "board", controller.getName(), "radio",
 								radio(i), "servo_count", 8, "links", boardLinks)));
@@ -119,7 +123,7 @@ public final class FirmwareExporter {
 		if (transmitterTemplate.isPresent()) {
 			Path transmitter = destination.resolve("Controller");
 			copyMissing(transmitterTemplate.get(), transmitter);
-			writeJson(transmitter.resolve("controller_config.json"), object("schema_version", 1, "robots", robots));
+			writeJson(transmitter.resolve("controller.json"), object("schema_version", 1, "robots", robots));
 		}
 		for (DeviceProject receiver : receivers) {
 			copyMissing(receiver.template, receiver.destination);
@@ -181,6 +185,10 @@ public final class FirmwareExporter {
 			String name = limb.getScriptingName();
 			if (!limbNames.add(name))
 				throw new IllegalArgumentException("Duplicate limb " + name);
+			double[] initialJoints = limb.getCurrentJointSpaceVector();
+			if (initialJoints == null || initialJoints.length != limb.getNumberOfLinks())
+				throw new IllegalArgumentException("Current joint vector does not match limb " + name);
+			initialJoints = initialJoints.clone();
 			List<String> linkNames = new ArrayList<>();
 			List<Map<String, Object>> dh = new ArrayList<>();
 			for (int i = 0; i < limb.getNumberOfLinks(); i++) {
@@ -188,6 +196,9 @@ public final class FirmwareExporter {
 					throw new IllegalArgumentException(
 							"Follower mobile bases require a firmware solver implementation");
 				LinkConfiguration c = limb.getLinkConfiguration(i);
+				if (c.isPassive() || !c.getSlaveLinks().isEmpty())
+					throw new IllegalArgumentException(
+							"Passive and slave actuators require a firmware implementation: " + c.getName());
 				String board = c.getDeviceScriptingName();
 				Integer capacity = capacities.get(board);
 				if (capacity == null)
@@ -204,12 +215,18 @@ public final class FirmwareExporter {
 				if (wukongBoards.contains(board) && (c.getLowerLimit() < (c.isTool() ? -100 : 0)
 						|| c.getUpperLimit() > (c.isTool() ? 100 : 180)))
 					throw new IllegalArgumentException("Calibration exceeds WuKong hardware range for " + c.getName());
+				double current = initialJoints[i];
+				double hardwarePosition = current / c.getScale() + c.getStaticOffset();
+				if (!Double.isFinite(current) || !Double.isFinite(hardwarePosition)
+						|| hardwarePosition < c.getLowerLimit() || hardwarePosition > c.getUpperLimit())
+					throw new IllegalArgumentException(
+							"Current joint position exceeds calibrated limits for " + c.getName());
 				String linkName = name + "/" + i;
 				linkNames.add(linkName);
 				links.add(object("name", linkName, "source_name", c.getName(), "board", board, "channel",
 						c.getHardwareIndex(), "kind", c.isPrismatic() ? "prismatic" : c.isTool() ? "motor" : "revolute",
 						"scale", c.getScale(), "offset", c.getStaticOffset(), "lower", c.getLowerLimit(), "upper",
-						c.getUpperLimit()));
+						c.getUpperLimit(), "fiducial_transform", matrix(c.getLinkFiducialTransform())));
 				DHLink step = limb.getChain().getLinks().get(i);
 				if (!Double.isFinite(step.getTheta()) || !Double.isFinite(step.getAlpha())
 						|| !Double.isFinite(step.getD()) || !Double.isFinite(step.getR()))
@@ -227,8 +244,9 @@ public final class FirmwareExporter {
 							: base.getSteerable().contains(limb)
 									? "steerable"
 									: base.getDrivable().contains(limb) ? "fixed" : "appendage",
-					"links", linkNames, "dh", dh, "base_transform", matrix(limb.getRobotToFiducialTransform()),
-					"fiducial_to_global", matrix(limb.getFiducialToGlobalTransform())));
+					"links", linkNames, "dh", dh, "initial_joints", initialJoints, "base_transform",
+					matrix(limb.getRobotToFiducialTransform()), "fiducial_to_global",
+					matrix(limb.getFiducialToGlobalTransform())));
 		}
 		boolean walkingSupported = supportedWalking(base, builder);
 		return object("schema_version", 1, "id", id, "radio", radio(channel), "boards", boards, "links", links, "limbs",
@@ -340,9 +358,10 @@ public final class FirmwareExporter {
 	}
 
 	private static void copyMissing(Path source, Path destination) throws IOException {
+		FirmwareTemplateHistory history = FirmwareTemplateHistory.load(source);
 		directory(destination);
 		if (!Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)) {
-			copyFile(source, destination.resolve(source.getFileName()));
+			copyFile(source, destination.resolve(source.getFileName()), history);
 			return;
 		}
 		Files.walkFileTree(source, new SimpleFileVisitor<Path>() {
@@ -359,18 +378,20 @@ public final class FirmwareExporter {
 			public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
 				if (!file.getFileName().toString().startsWith("test_")
 						&& !file.getFileName().toString().endsWith(".pyc"))
-					copyFile(file, destination.resolve(source.relativize(file)));
+					copyFile(file, destination.resolve(source.relativize(file)), history);
 				return FileVisitResult.CONTINUE;
 			}
 		});
 	}
 
-	private static void copyFile(Path source, Path target) throws IOException {
+	private static void copyFile(Path source, Path target, FirmwareTemplateHistory history) throws IOException {
 		if (!Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS))
 			throw new IOException("Template is not a regular file: " + source);
 		if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS))
 			Files.copy(source, target);
 		else if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS))
 			throw new IOException("Not a regular file: " + target);
+		else if (history.mayReplace(source, target))
+			Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
 	}
 }

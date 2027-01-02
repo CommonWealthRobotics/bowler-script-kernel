@@ -114,6 +114,39 @@ public class MobileBaseBuilder {
 	private CSGDatabaseInstance db;
 	private String name;
 
+	private MobileBaseBuilder() {
+	}
+
+	static MobileBaseBuilder restoreSnapshot(CaDoodleFile file, MobileBase base, String name, String source,
+			String xmlName, Map<String, Map<Integer, Boolean>> channels, List<CaDoodleOperation> operations) {
+		MobileBaseBuilder builder = new MobileBaseBuilder();
+		builder.db = file.getCsgDBinstance();
+		builder.mobileBase = base;
+		builder.name = name;
+		builder.gitURL = source;
+		builder.xmlName = xmlName;
+		builder.deviceChannelMap = channels;
+		builder.operations.addAll(operations);
+		base.setGitSelfSource(new String[]{source, xmlName != null ? xmlName : name});
+		return builder;
+	}
+
+	String snapshotName() {
+		return name != null ? name : mobileBase.getScriptingName();
+	}
+
+	String snapshotSource() {
+		return gitURL;
+	}
+
+	String snapshotXmlName() {
+		return xmlName;
+	}
+
+	Map<String, Map<Integer, Boolean>> snapshotChannels() {
+		return deviceChannelMap;
+	}
+
 	// Constructor for creating a new MobileBase
 	public MobileBaseBuilder(CSGDatabaseInstance db, String gitURL, String name) {
 		this.db = db;

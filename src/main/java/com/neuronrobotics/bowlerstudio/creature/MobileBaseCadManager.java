@@ -746,68 +746,9 @@ public class MobileBaseCadManager implements Runnable {
 		}
 	}
 
-	private void updateMobileBase(MobileBase b, TransformNR baseLoc, HashMap<Affine, TransformNR> map2,
+	private void updateMobileBase(MobileBase b, TransformNR baseLoc, HashMap<Affine, TransformNR> frames,
 			HashMap<DHParameterKinematics, double[]> jointPoses) {
-		TransformNR back = updateBase(b, baseLoc, map2);
-		for (DHParameterKinematics k : b.getAllDHChains()) {
-			updateLimb(k, back, map2, jointPoses);
-		}
-
-	}
-
-	private void updateLimb(DHParameterKinematics k, TransformNR baseLoc, HashMap<Affine, TransformNR> map2,
-			HashMap<DHParameterKinematics, double[]> jointPoses) {
-		TransformNR worldFromLimb = baseLoc.times(k.getRobotToFiducialTransform());
-		ArrayList<TransformNR> ll = k.getChain().getChainInFrame(jointPoses.get(k), worldFromLimb);
-
-		for (int i = 0; i < ll.size(); i++) {
-			int index = i;
-			Affine a;
-			DHLink dhLink = k.getChain().getLinks().get(index);
-			if (dhLink.getListener() == null) {
-				dhLink.setListener(new Affine());
-			}
-			try {
-				a = (Affine) dhLink.getListener();
-			} catch (java.lang.ClassCastException ex) {
-				a = new Affine();
-				dhLink.setListener(a);
-			}
-			AbstractLink abstractLink = k.getAbstractLink(i);
-			if (abstractLink.getGlobalPositionListener() == null) {
-				abstractLink.setGlobalPositionListener(a);
-			}
-
-			Affine af = a;
-			TransformNR nr = ll.get(index);
-			if (nr != null && af != null)
-				map2.put(af, nr);
-			MobileBase slv = k.getSlaveMobileBase(i);
-			if (slv != null) {
-				// slv.setRootListener(af);
-				updateMobileBase(slv, nr, map2, jointPoses);
-			}
-		}
-	}
-
-	private TransformNR updateBase(MobileBase base, TransformNR baseLoc, HashMap<Affine, TransformNR> map2) {
-		if (base == null)
-			return null;
-		TransformNR forwardOffset = baseLoc.times(base.getRobotToFiducialTransform());
-		synchronized (base) {
-			if (base.getRootListener() == null)
-				base.setRootListener(new Affine());
-			map2.put((Affine) base.getRootListener(), forwardOffset);
-		}
-		for (DHParameterKinematics k : base.getAllDHChains()) {
-			if (k.getRootListener() == null) {
-				k.setRootListener(new Affine());
-			}
-			TransformNR fo = forwardOffset.times(k.getRobotToFiducialTransform());
-			if (fo != null)
-				map2.put((Affine) k.getRootListener(), fo);
-		}
-		return forwardOffset;
+		RobotKinematicFrames.collect(b, baseLoc, frames, jointPoses);
 	}
 
 	protected MobileBaseCadManager(CSGDatabaseInstance csgDatabaseInstance, MobileBase base, IMobileBaseUI myUI) {
@@ -819,6 +760,11 @@ public class MobileBaseCadManager implements Runnable {
 
 	private Object scriptFromFileInfo(CSGDatabaseInstance db, String name, String[] args, Runnable runner)
 			throws Throwable {
+		return scriptFromFileInfo(db, name, args, runner, (script, source) -> script);
+	}
+
+	private <T> T scriptFromFileInfo(CSGDatabaseInstance db, String name, String[] args, Runnable runner,
+			java.util.function.BiFunction<Object, File, T> result) throws Throwable {
 		String key = args[0] + ":" + args[1];
 		try {
 			File f = ScriptingEngine.fileFromGit(args[0], args[1]);
@@ -826,7 +772,7 @@ public class MobileBaseCadManager implements Runnable {
 				build(db, key, f);
 				// Timeline-managed CAD invalidates and reloads scripts during its own replay
 				if (!getAutoRegen())
-					return cadScriptCache.get(key);
+					return result.apply(cadScriptCache.get(key), f);
 				FileChangeWatcher watcher = FileChangeWatcher.watch(f);
 				Exception ex = new Exception("CAD script declared here and regenerated");
 				IFileChangeListener l = new IFileChangeListener() {
@@ -871,7 +817,7 @@ public class MobileBaseCadManager implements Runnable {
 					}
 				});
 			}
-			return cadScriptCache.get(key);
+			return result.apply(cadScriptCache.get(key), f);
 		} catch (GitAPIException | IOException e) {
 			// Auto-generated catch block
 			com.neuronrobotics.sdk.common.Log.error(e);
@@ -917,38 +863,58 @@ public class MobileBaseCadManager implements Runnable {
 	protected IgenerateBody getIgenerateBody(CSGDatabaseInstance csgDatabaseInstance, MobileBase b) throws Throwable {
 		if (isConfigMode())
 			return getConfigurationDisplay(csgDatabaseInstance);
-		Object cadForBodyEngine = scriptFromFileInfo(getDb(), b.getScriptingName(), b.getGitCadEngine(), () -> {
+		CSGDatabaseInstance database = getDb();
+		return scriptFromFileInfo(database, b.getScriptingName(), b.getGitCadEngine(), () -> {
 			run();
 			generateCad(csgDatabaseInstance);
+		}, (script, source) -> {
+			if (script instanceof IgenerateBody) {
+				IgenerateBody generator = (IgenerateBody) script;
+				return (IgenerateBody) robot -> reportCadExecution(database, source,
+						() -> generator.generateBody(robot));
+			}
+			return null;
 		});
-		if (IgenerateBody.class.isInstance(cadForBodyEngine)) {
-			return (IgenerateBody) cadForBodyEngine;
-		}
-		return null;
 	}
 
 	protected IgenerateCad getIgenerateCad(CSGDatabaseInstance csgDatabaseInstance, DHParameterKinematics dh)
 			throws Throwable {
 		if (isConfigMode())
 			return getConfigurationDisplay(csgDatabaseInstance);
-		Object cadForBodyEngine = scriptFromFileInfo(getDb(), dh.getScriptingName(), dh.getGitCadEngine(), () -> {
+		CSGDatabaseInstance database = getDb();
+		return scriptFromFileInfo(database, dh.getScriptingName(), dh.getGitCadEngine(), () -> {
 			run();
 			generateCad(csgDatabaseInstance);
-		});
-		if (IgenerateCad.class.isInstance(cadForBodyEngine)) {
-			return (IgenerateCad) cadForBodyEngine;
-		}
-		return null;
+		}, (script, source) -> script instanceof IgenerateCad
+				? reportingGenerator(database, (IgenerateCad) script, source)
+				: null);
 	}
 
 	public IgenerateBed getIgenerateBed() throws Throwable {
-		Object cadForBodyEngine = scriptFromFileInfo(getDb(), base.getScriptingName(), base.getGitCadEngine(), () -> {
+		CSGDatabaseInstance database = getDb();
+		return scriptFromFileInfo(database, base.getScriptingName(), base.getGitCadEngine(), () -> {
 			run();
+		}, (script, source) -> {
+			if (!(script instanceof IgenerateBed))
+				return null;
+			IgenerateBed generator = (IgenerateBed) script;
+			return new IgenerateBed() {
+				@Override
+				public ArrayList<CSG> arrangeBed(MobileBase robot) {
+					return reportCadExecution(database, source, () -> generator.arrangeBed(robot));
+				}
+
+				@Override
+				public ArrayList<CSG> generateBody(MobileBase robot) {
+					return reportCadExecution(database, source, () -> generator.generateBody(robot));
+				}
+
+				@Override
+				public ArrayList<CSG> generateCad(DHParameterKinematics limb, int index) {
+					return reportCadExecution(database, source, () -> generator.generateCad(limb, index));
+				}
+			};
 		});
-		if (IgenerateBed.class.isInstance(cadForBodyEngine)) {
-			return (IgenerateBed) cadForBodyEngine;
-		}
-		return null;
 	}
 
 	protected ICadGenerator getConfigurationDisplay(CSGDatabaseInstance csgDatabaseInstance) throws Throwable {
@@ -1365,6 +1331,35 @@ public class MobileBaseCadManager implements Runnable {
 
 	protected KinematicsCadCache getKinematicsCadCache() {
 		return new KinematicsCadCache(ScriptingEngine.getWorkspace().toPath());
+	}
+
+	private static <T> T reportCadExecution(CSGDatabaseInstance database, File source,
+			java.util.function.Supplier<T> invocation) {
+		try {
+			return invocation.get();
+		} catch (RuntimeException | Error failure) {
+			com.neuronrobotics.bowlerstudio.scripting.ScriptErrorReporter.reportExecution(database, source, failure);
+			throw failure;
+		}
+	}
+
+	private static IgenerateCad reportingGenerator(CSGDatabaseInstance database, IgenerateCad generator, File source) {
+		if (generator instanceof ICachedCadGenerator) {
+			ICachedCadGenerator cached = (ICachedCadGenerator) generator;
+			return new ICachedCadGenerator() {
+				@Override
+				public ArrayList<CSG> generateCad(DHParameterKinematics limb, int index,
+						java.util.Map<File, CSG> parts) {
+					return reportCadExecution(database, source, () -> cached.generateCad(limb, index, parts));
+				}
+
+				@Override
+				public ArrayList<CSG> generateCad(DHParameterKinematics limb, int index) {
+					return reportCadExecution(database, source, () -> cached.generateCad(limb, index));
+				}
+			};
+		}
+		return (limb, index) -> reportCadExecution(database, source, () -> generator.generateCad(limb, index));
 	}
 
 	private ArrayList<CSG> generateLinkCad(IgenerateCad generator, DHParameterKinematics limb, int linkIndex) {

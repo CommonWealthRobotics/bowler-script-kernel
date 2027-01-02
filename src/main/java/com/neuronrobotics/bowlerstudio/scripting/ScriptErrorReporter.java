@@ -20,11 +20,14 @@ public final class ScriptErrorReporter {
 		public final Optional<CSGDatabaseInstance> database;
 		public final Optional<File> source;
 		public final Throwable cause;
+		public final boolean execution;
 
-		private Failure(Optional<CSGDatabaseInstance> database, Optional<File> source, Throwable cause) {
+		private Failure(Optional<CSGDatabaseInstance> database, Optional<File> source, Throwable cause,
+				boolean execution) {
 			this.database = Objects.requireNonNull(database);
 			this.source = Objects.requireNonNull(source);
 			this.cause = Objects.requireNonNull(cause);
+			this.execution = execution;
 		}
 	}
 
@@ -40,7 +43,15 @@ public final class ScriptErrorReporter {
 	}
 
 	public static void report(Optional<CSGDatabaseInstance> database, Optional<File> source, Throwable cause) {
-		Failure failure = new Failure(database, source, cause);
+		publish(new Failure(database, source, cause, false));
+	}
+
+	/** Reports only failures caught at a script invocation boundary. */
+	public static void reportExecution(CSGDatabaseInstance database, File source, Throwable cause) {
+		publish(new Failure(Optional.of(database), Optional.of(source), cause, true));
+	}
+
+	private static void publish(Failure failure) {
 		for (Consumer<Failure> listener : listeners) {
 			try {
 				listener.accept(failure);

@@ -511,7 +511,7 @@ public class ScriptingEngine {// this subclasses boarder pane for the widgets
 			try {
 				return iScriptingLanguage.inlineScriptRun(instance, code, args);
 			} catch (Exception | Error failure) {
-				ScriptErrorReporter.report(java.util.Optional.of(instance), java.util.Optional.of(code), failure);
+				ScriptErrorReporter.reportExecution(instance, code, failure);
 				throw failure;
 			}
 		}

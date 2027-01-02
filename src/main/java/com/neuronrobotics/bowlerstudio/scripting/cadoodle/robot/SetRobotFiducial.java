@@ -142,6 +142,11 @@ public class SetRobotFiducial extends CaDoodleOperation implements ICadoodleOper
 		return undo;
 	}
 
+	/** Restore the history flag without moving the model. */
+	public void restoreUndoState(boolean undone) {
+		undo = undone;
+	}
+
 	/** Absolute snapshots make rebuilds independent of current limb identities and prior replay. */
 	public void applySnapshot(MobileBase base, boolean before) {
 		if (RobotFiducialEdit.creatorIsAuthoritative(this))

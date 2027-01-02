@@ -5,6 +5,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Map;
 import java.util.LinkedHashMap;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.CalibrationStandRefresh;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.robot.RobotBodyTransforms;
 import com.neuronrobotics.sdk.addons.kinematics.MobileBase;
 import com.neuronrobotics.bowlerstudio.creature.MobileBaseBuilder;
@@ -52,6 +56,11 @@ public class MoveCenter extends CaDoodleOperation implements ICadoodleOperationU
 	@Override
 	public void redo() {
 		restore(robotAfter);
+	}
+
+	/** Robot pose targets recorded by this operation; excludes geometry-only movement. */
+	public Set<String> getMovedRobotNames() {
+		return Collections.unmodifiableSet(new LinkedHashSet<>(robotAfter.keySet()));
 	}
 
 	@Override
@@ -198,7 +207,7 @@ public class MoveCenter extends CaDoodleOperation implements ICadoodleOperationU
 			}
 		}, 1);
 
-		return back;
+		return CalibrationStandRefresh.afterBaseMove(getCaDoodleFile(), this, back);
 	}
 
 	public boolean isWorkplaneNotOrigin(TransformNR w) {

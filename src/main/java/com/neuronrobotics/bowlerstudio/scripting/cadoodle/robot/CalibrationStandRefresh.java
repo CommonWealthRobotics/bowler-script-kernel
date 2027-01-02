@@ -13,6 +13,7 @@ import java.util.Set;
 import com.neuronrobotics.bowlerkernel.Bezier3d.BezierEditor;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleFile;
 import com.neuronrobotics.bowlerstudio.scripting.cadoodle.CaDoodleOperation;
+import com.neuronrobotics.bowlerstudio.scripting.cadoodle.MoveCenter;
 
 import eu.mihosoft.vrl.v3d.CSG;
 
@@ -25,13 +26,24 @@ public final class CalibrationStandRefresh {
 		if (state.isEmpty()
 				|| file.getOperations().stream().noneMatch(operation -> operation instanceof CalibrationStand))
 			return state;
-		int index = file.getExecutingOperationIndex(modification).orElseGet(() -> {
-			int registered = file.getOperations().indexOf(modification);
-			return registered >= 0 ? registered : file.getCurrentIndex();
-		});
 		Set<String> robots = new HashSet<>();
 		robots.add(modification.getBuilderName());
-		return refresh(file, state, index, robots, false);
+		return refresh(file, state, executionIndex(file, modification), robots, false);
+	}
+
+	public static List<CSG> afterBaseMove(CaDoodleFile file, MoveCenter movement, List<CSG> state) {
+		Set<String> robots = movement.getMovedRobotNames();
+		if (robots.isEmpty() || state.isEmpty()
+				|| file.getOperations().stream().noneMatch(operation -> operation instanceof CalibrationStand))
+			return state;
+		return refresh(file, state, executionIndex(file, movement), robots, false);
+	}
+
+	private static int executionIndex(CaDoodleFile file, CaDoodleOperation operation) {
+		return file.getExecutingOperationIndex(operation).orElseGet(() -> {
+			int registered = file.getOperations().indexOf(operation);
+			return registered >= 0 ? registered : file.getCurrentIndex();
+		});
 	}
 
 	public static List<CSG> afterHistoryChange(CaDoodleFile file, Collection<CaDoodleOperation> crossed,
@@ -42,6 +54,8 @@ public final class CalibrationStandRefresh {
 				robots.add(((ModifyLimb) operation).getBuilderName());
 			else if (operation instanceof CalibrationStand)
 				robots.add(((CalibrationStand) operation).getRobotName());
+			else if (operation instanceof MoveCenter)
+				robots.addAll(((MoveCenter) operation).getMovedRobotNames());
 		return BezierEditor.withoutPersistence(() -> refresh(file, state, file.getCurrentIndex(), robots, true));
 	}
 

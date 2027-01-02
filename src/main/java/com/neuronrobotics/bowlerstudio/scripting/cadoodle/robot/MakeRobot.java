@@ -143,6 +143,11 @@ public class MakeRobot extends AbstractAddFrom {
 		this.assignedAsBase = assignedAsBase;
 	}
 
+	/** Binds a prepared frozen builder without creating or rebuilding robot state. */
+	public void restoreBuilder(MobileBaseBuilder builder) {
+		this.builder = Objects.requireNonNull(builder, "builder");
+	}
+
 	/**
 	 * @return the builder
 	 */
