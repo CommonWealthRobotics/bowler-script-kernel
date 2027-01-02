@@ -704,6 +704,12 @@ public class DownloadManager {
 							if (type.toLowerCase().contains("dmg")) {
 								dmgExtract(jvmArchive, getBindir() + targetdir, exeInZip);
 							}
+							if ("pkg".equalsIgnoreCase(type)) {
+								new MacPackageExtractor().extract(jvmArchive.toPath(), dest.toPath());
+							}
+							if ("whl".equalsIgnoreCase(type)) {
+								new PythonWheelInstaller().install(jvmArchive.toPath(), dest.toPath());
+							}
 							if (type.toLowerCase().contains("appimage") || type.toLowerCase().contains("exe")
 									|| type.toLowerCase().contains("msi") || type.toLowerCase().contains("jar")) {
 								standaloneEXE(type, name, targetdir, cmd);
@@ -813,6 +819,9 @@ public class DownloadManager {
 
 			}
 			errorTxt += exeType + ".json not found!\n";
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new RuntimeException("Editor installation interrupted for " + exeType, e);
 		} catch (Exception e) {
 			e.printStackTrace();
 			throw new RuntimeException(e);
