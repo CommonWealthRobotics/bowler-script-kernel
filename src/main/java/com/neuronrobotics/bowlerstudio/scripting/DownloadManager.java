@@ -1476,6 +1476,7 @@ public class DownloadManager {
 				throw new RuntimeException("No Application insalled");
 			}
 			downloadEvents.startDownload();
+			folder.getParentFile().mkdirs();
 			rawFileDownload(pis, folder, exe);
 			com.neuronrobotics.sdk.common.Log.debug("Finished downloading " + filename);
 			psudoSplash.onLogUpdate((int) (1 * 100) + " %  " + filename, null);

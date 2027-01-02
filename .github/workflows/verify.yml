@@ -72,14 +72,14 @@ jobs:
         jdkFile: ${{ env.JVM_ARCHIVE }}
     - name: Shadow Jar
       timeout-minutes: 30
-      run: ./gradlew spotlessCheck shadowJar
+      run: ./gradlew spotlessCheck shadowJar -x spotlessApply
     - name: initialize the X11 DISPLAY variable
       timeout-minutes: 30
       run:
         export DISPLAY=:0
     - name: Build/Test with Gradle
       timeout-minutes: 30
-      run: xvfb-run -s '-screen 0 1024x768x24' ./gradlew test
+      run: xvfb-run -s '-screen 0 1024x768x24' ./gradlew test -x spotlessApply
 
     - name: Test Bezier
       timeout-minutes: 30
@@ -99,17 +99,24 @@ jobs:
       timeout-minutes: 30
       run:  xvfb-run -s '-screen 0 1024x768x24' java --enable-preview -Dprism.order=sw -Dprism.verbose=true -jar build/libs/bowler-kernel.jar -g https://github.com/Hephaestus-Arm/HephaestusArm2.git hephaestus.xml
 
+    - name: Download and verify bundled Thonny
+      run: java --enable-preview -cp build/libs/bowler-kernel.jar groovy.ui.GroovyMain .github/scripts/bundle-thonny.groovy
+
     - name: Zip BowlerStudioInstall
       timeout-minutes: 30
       if: startsWith(github.ref, 'refs/tags/')
       run: |
         mkdir -p artifacts
-        find "$HOME/bin/BowlerStudioInstall" -maxdepth 1 -type f \( -iname "*.zip" -o -iname "*.tar" -o -iname "*.tar.gz" -o -iname "*.tar.xz" -o -iname "*.tgz" -o -iname "*.gz" -o -iname "*.xz" -o -iname "*.7z" -o -iname "*.rar" \) -delete
+        find "$HOME/bin/BowlerStudioInstall" -maxdepth 1 -type f \( -iname "*.zip" -o -iname "*.tar" -o -iname "*.tar.gz" -o -iname "*.tar.xz" -o -iname "*.tgz" -o -iname "*.gz" -o -iname "*.xz" -o -iname "*.7z" -o -iname "*.rar" -o -iname "*.pkg" -o -iname "*.whl" \) -delete
         cd "$HOME/bin/BowlerStudioInstall"
         rm -rf eclipse/plugins/org.eclipse.justj.openjdk*
         zip -r  -9  "$RUNNER_TEMP/BowlerStudioInstall-linux.zip" .
         cd "$GITHUB_WORKSPACE"
         mv "$RUNNER_TEMP/BowlerStudioInstall-linux.zip" artifacts/BowlerStudioInstall-linux.zip
+    - name: Verify Thonny in linux release archive
+      if: startsWith(github.ref, 'refs/tags/')
+      run: java --enable-preview -cp build/libs/bowler-kernel.jar groovy.ui.GroovyMain .github/scripts/bundle-thonny.groovy artifacts/BowlerStudioInstall-linux.zip
+
     - name: List BowlerStudioInstall
       timeout-minutes: 30
       if: startsWith(github.ref, 'refs/tags/')
@@ -169,7 +176,7 @@ jobs:
 
     - name: Shadow Jar
       timeout-minutes: 30
-      run: ./gradlew.bat spotlessCheck test shadowJar
+      run: ./gradlew.bat spotlessCheck test shadowJar -x spotlessApply
 
     - name: Confirm Shadow Jar exists
       timeout-minutes: 30
@@ -182,11 +189,14 @@ jobs:
           exit 1
         }
 
+    - name: Download and verify bundled Thonny
+      run: java --enable-preview -cp build/libs/bowler-kernel.jar groovy.ui.GroovyMain .github/scripts/bundle-thonny.groovy
+
     - name: Zip BowlerStudioInstall
       timeout-minutes: 60
       run: |
         New-Item -ItemType Directory -Force -Path artifacts | Out-Null
-        Get-ChildItem -Path "$HOME\bin\BowlerStudioInstall" -File | Where-Object { $_.Extension -in ".zip",".sfx",".tar",".gz",".tgz",".xz",".7z",".rar" -or $_.Name -match '\.(tar\.gz|tar\.xz)$' } | Remove-Item -Force
+        Get-ChildItem -Path "$HOME\bin\BowlerStudioInstall" -File | Where-Object { $_.Extension -in ".zip",".sfx",".tar",".gz",".tgz",".xz",".7z",".rar",".pkg",".whl" -or $_.Name -match '\.(tar\.gz|tar\.xz)$' } | Remove-Item -Force
         Get-ChildItem -Path "$HOME\bin\BowlerStudioInstall\eclipse\plugins" -Directory -Filter "org.eclipse.justj.openjdk*" -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
         $tempZip = Join-Path $Env:RUNNER_TEMP "BowlerStudioInstall-windows.zip"
         $7z = Get-Command 7z.exe -ErrorAction SilentlyContinue
@@ -197,6 +207,9 @@ jobs:
         Pop-Location
         Move-Item -Force $tempZip "artifacts\BowlerStudioInstall-windows.zip"
         Get-ChildItem -Path "$HOME\bin\BowlerStudioInstall"
+
+    - name: Verify Thonny in windows release archive
+      run: java --enable-preview -cp build/libs/bowler-kernel.jar groovy.ui.GroovyMain .github/scripts/bundle-thonny.groovy artifacts/BowlerStudioInstall-windows.zip
 
     - name: Upload BowlerStudioInstall artifact (Windows)
       timeout-minutes: 30
@@ -273,7 +286,7 @@ jobs:
 
     - name: Shadow Jar
       timeout-minutes: 30
-      run: ./gradlew spotlessCheck test shadowJar
+      run: ./gradlew spotlessCheck test shadowJar -x spotlessApply
 
     - name: Test Bezier
       timeout-minutes: 30
@@ -291,17 +304,24 @@ jobs:
       timeout-minutes: 30
       run: java --enable-preview -Dprism.order=sw -Dprism.verbose=true -jar build/libs/bowler-kernel.jar -g https://github.com/Hephaestus-Arm/HephaestusArm2.git hephaestus.xml
 
+    - name: Download and verify bundled Thonny
+      run: java --enable-preview -cp build/libs/bowler-kernel.jar groovy.ui.GroovyMain .github/scripts/bundle-thonny.groovy
+
     - name: Zip BowlerStudioInstall
       timeout-minutes: 30
       if: startsWith(github.ref, 'refs/tags/')
       run: |
         mkdir -p artifacts
-        find "$HOME/bin/BowlerStudioInstall" -maxdepth 1 -type f \( -iname "*.zip" -o -iname "*.dmg" -o -iname "*.tar" -o -iname "*.tar.gz" -o -iname "*.tar.xz" -o -iname "*.tgz" -o -iname "*.gz" -o -iname "*.xz" -o -iname "*.7z" -o -iname "*.rar" \) -delete
+        find "$HOME/bin/BowlerStudioInstall" -maxdepth 1 -type f \( -iname "*.zip" -o -iname "*.dmg" -o -iname "*.tar" -o -iname "*.tar.gz" -o -iname "*.tar.xz" -o -iname "*.tgz" -o -iname "*.gz" -o -iname "*.xz" -o -iname "*.7z" -o -iname "*.rar" -o -iname "*.pkg" -o -iname "*.whl" \) -delete
         cd "$HOME/bin/BowlerStudioInstall"
         rm -rf eclipse/plugins/org.eclipse.justj.openjdk*
         zip -r -9 "$RUNNER_TEMP/BowlerStudioInstall-macos-arm.zip" .
         cd "$GITHUB_WORKSPACE"
         mv "$RUNNER_TEMP/BowlerStudioInstall-macos-arm.zip" artifacts/BowlerStudioInstall-macos-arm.zip
+    - name: Verify Thonny in macos-arm release archive
+      if: startsWith(github.ref, 'refs/tags/')
+      run: java --enable-preview -cp build/libs/bowler-kernel.jar groovy.ui.GroovyMain .github/scripts/bundle-thonny.groovy artifacts/BowlerStudioInstall-macos-arm.zip
+
     - name: List BowlerStudioInstall
       timeout-minutes: 30
       if: startsWith(github.ref, 'refs/tags/')
@@ -433,7 +453,7 @@ jobs:
         java-version: '25'
 
     - name: Regenerate lockfiles
-      run: ./gradlew --no-daemon --write-locks lockClasspaths
+      run: ./gradlew --no-daemon --write-locks lockClasspaths -x spotlessApply
 
     - name: Fail if lockfiles changed
       run: |
